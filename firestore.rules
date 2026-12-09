@@ -1,0 +1,176 @@
+rules_version = '2';
+
+// MUSC TOGO — règles de sécurité Firestore (tâche T11).
+//
+// Principe du guide technique : le serveur décide. Le client peut créer son
+// propre profil et modifier ses informations personnelles ; tout ce qui donne
+// des droits (statut d'adhésion, rôle, numéro de membre, paiements, échéance
+// de cotisation) n'est écrit que par les Cloud Functions (SDK Admin, qui ne
+// passe pas par ces règles).
+//
+// Droits, d'après le jeton de connexion (custom claims posés par les Functions) :
+//   token.member == true  → membre validé par le bureau
+//   token.role            → 'treasurer' | 'board' | 'superadmin' (absent sinon)
+//
+// Profils du parcours utilisateur : visiteur (pas de compte), inscrit (compte
+// sans adhésion validée), membre, trésorier, bureau, super administrateur.
+// Modèle de données détaillé : docs/MODELE-DONNEES.md.
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // ---------- Fonctions communes ----------
+
+    function signedIn() {
+      return request.auth != null;
+    }
+    function isSelf(uid) {
+      return signedIn() && request.auth.uid == uid;
+    }
+    function role() {
+      return signedIn() && 'role' in request.auth.token ? request.auth.token.role : '';
+    }
+    function isSuperAdmin() {
+      return role() == 'superadmin';
+    }
+    function isBoard() {
+      return role() in ['board', 'superadmin'];
+    }
+    function isTreasurer() {
+      return role() in ['treasurer', 'superadmin'];
+    }
+    function isStaff() {
+      return role() in ['treasurer', 'board', 'superadmin'];
+    }
+    function isMember() {
+      return signedIn() && request.auth.token.get('member', false) == true;
+    }
+    // Contenu « public » : visible sans compte (parcours §1.3, point 5 encore
+    // ouvert). Contenu « members » : membres et bureau seulement.
+    function canReadAudience(audience) {
+      return audience == 'public' || isMember() || isStaff();
+    }
+
+    // Champs qu'un utilisateur peut écrire lui-même dans son profil.
+    function selfEditableFields() {
+      return ['firstName', 'lastName', 'photoUrl', 'city', 'fcmTokens', 'updatedAt'];
+    }
+    function validProfile(data) {
+      return data.firstName is string && data.firstName.size() > 0 && data.firstName.size() <= 60
+        && data.lastName is string && data.lastName.size() > 0 && data.lastName.size() <= 60
+        && data.city is string && data.city.size() > 0 && data.city.size() <= 60
+        && (!('photoUrl' in data) || data.photoUrl == null || data.photoUrl is string)
+        && (!('fcmTokens' in data) || (data.fcmTokens is list && data.fcmTokens.size() <= 10));
+    }
+
+    // ---------- Utilisateurs ----------
+
+    match /users/{uid} {
+      // Chacun lit son profil ; trésorier, bureau et super admin lisent tous les profils.
+      allow read: if isSelf(uid) || isStaff();
+
+      // Création du profil à l'inscription (parcours §2) : toujours « inscrit »,
+      // sans rôle, sans numéro de membre ; le téléphone est celui du compte.
+      allow create: if isSelf(uid)
+        && request.resource.data.keys().hasOnly(
+             ['firstName', 'lastName', 'photoUrl', 'city', 'phone', 'fcmTokens',
+              'membershipStatus', 'createdAt', 'updatedAt'])
+        && validProfile(request.resource.data)
+        && request.resource.data.membershipStatus == 'none'
+        && request.resource.data.phone == request.auth.token.phone_number
+        && request.resource.data.createdAt == request.time;
+
+      // Modification : seulement les informations personnelles.
+      allow update: if isSelf(uid)
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(selfEditableFields())
+        && validProfile(request.resource.data);
+
+      // Suppression du compte : par le serveur (anonymisation, historique financier conservé).
+      allow delete: if false;
+    }
+
+    // ---------- Actualités et annonces (T13) ----------
+
+    match /posts/{postId} {
+      allow read: if canReadAudience(resource.data.audience);
+      allow create, update: if isBoard()
+        && request.resource.data.audience in ['public', 'members']
+        && request.resource.data.title is string && request.resource.data.title.size() > 0
+        && request.resource.data.body is string
+        && request.resource.data.pinned is bool
+        && request.resource.data.authorUid == request.auth.uid;
+      allow delete: if isBoard();
+    }
+
+    // ---------- Matchs (T14) ----------
+    // Alimentés par le serveur (API de données sportives) ; lecture pour tous.
+
+    match /matches/{matchId} {
+      allow read: if true;
+      allow write: if false;
+    }
+
+    // ---------- Événements (T15) ----------
+
+    match /events/{eventId} {
+      allow read: if canReadAudience(resource.data.audience);
+      allow create, update: if isBoard()
+        && request.resource.data.audience in ['public', 'members']
+        && request.resource.data.title is string && request.resource.data.title.size() > 0
+        && request.resource.data.startsAt is timestamp
+        && request.resource.data.capacity is int && request.resource.data.capacity >= 0
+        && request.resource.data.priceXof is int && request.resource.data.priceXof >= 0;
+      allow delete: if isBoard();
+
+      // Inscriptions : chacun gère la sienne, pour un événement gratuit qu'il
+      // peut voir. Les événements payants passent par le paiement (serveur),
+      // et la liste d'attente sera gérée par une Function (onAttendeeWrite).
+      match /attendees/{uid} {
+        function event() {
+          return get(/databases/$(database)/documents/events/$(eventId)).data;
+        }
+        allow read: if isSelf(uid) || isBoard();
+        allow create: if isSelf(uid)
+          && canReadAudience(event().audience)
+          && event().priceXof == 0
+          && request.resource.data.keys().hasOnly(['status', 'createdAt'])
+          && request.resource.data.status == 'registered'
+          && request.resource.data.createdAt == request.time;
+        allow delete: if isSelf(uid) || isBoard();
+        allow update: if false;
+      }
+    }
+
+    // ---------- Paiements (T19, T20) ----------
+    // Écrits uniquement par le serveur (initiatePayment, paymentWebhook).
+
+    match /payments/{paymentId} {
+      allow read: if (signedIn() && resource.data.uid == request.auth.uid) || isTreasurer() || isBoard();
+      allow write: if false;
+    }
+
+    // ---------- Paramètres du club ----------
+    // Montant de la cotisation, préfixe des numéros de membre…
+
+    match /settings/{docId} {
+      allow read: if true;
+      allow write: if isSuperAdmin();
+    }
+
+    // ---------- Données internes du serveur ----------
+
+    match /counters/{docId} {
+      allow read, write: if false;
+    }
+
+    match /auditLog/{entryId} {
+      allow read: if isSuperAdmin();
+      allow write: if false;
+    }
+
+    // Tout le reste est fermé.
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

@@ -49,3 +49,10 @@ app.*.map.json
 
 # Logo du club : fourni localement, hors Git tant que son usage Play Store n est pas tranché.
 assets/images/logo.*
+
+# Firebase / Cloud Functions
+functions/node_modules/
+functions/lib/
+functions/.secret.local
+*-debug.log
+.firebase/
