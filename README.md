@@ -28,7 +28,7 @@ flutter run
 
 Prérequis : Flutter SDK, Android SDK (via Android Studio), un téléphone Android ou un émulateur.
 
-Le logo s'affiche si `assets/images/logo.png` existe (voir [assets/images/LISEZMOI.md](assets/images/LISEZMOI.md)) ; sinon un emblème texte provisoire le remplace.
+Le logo s'affiche si `assets/images/logo.jpg` existe (voir [assets/images/LISEZMOI.md](assets/images/LISEZMOI.md)) ; sinon un emblème texte provisoire le remplace.
 
 ## Vérifier
 

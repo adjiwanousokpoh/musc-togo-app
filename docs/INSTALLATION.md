@@ -10,7 +10,7 @@ Dernière mise à jour : 9 décembre 2026.
 |---|---|
 | Code de l'application | `OneDrive\Documents\MUSC-TOGO App\Code` (ce dépôt) |
 | Cahier des charges, documentation projet | `OneDrive\Documents\MUSC-TOGO App\Documentation` |
-| Logo et ressources graphiques | `OneDrive\Documents\MUSC-TOGO App\Images et ressources`. Le logo actuel est conservé (décision du 9 déc.) ; l'app le lit dans `assets/images/logo.png` (voir [assets/images/LISEZMOI.md](../assets/images/LISEZMOI.md)) |
+| Logo et ressources graphiques | `OneDrive\Documents\MUSC-TOGO App\Images et ressources`. Le logo actuel est conservé (décision du 9 déc.) ; l'app le lit dans `assets/images/logo.jpg` (voir [assets/images/LISEZMOI.md](../assets/images/LISEZMOI.md)) |
 | Flutter SDK | `C:\Users\so_ma\dev\flutter` |
 | Android SDK | `C:\Users\so_ma\AppData\Local\Android\Sdk` |
 | Android Studio | `C:\Program Files\Android\Android Studio` |

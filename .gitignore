@@ -48,4 +48,4 @@ app.*.map.json
 .widget_preview/
 
 # Logo du club : fourni localement, hors Git tant que son usage Play Store n est pas tranché.
-assets/images/logo.png
+assets/images/logo.*
