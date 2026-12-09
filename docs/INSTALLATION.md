@@ -26,6 +26,7 @@ Le code n'est pas dans OneDrive : un projet Flutter produit des milliers de fich
 | Flutter (canal stable) | 3.50.2 (Dart 3.14.2) | `git clone -b stable https://github.com/flutter/flutter.git` | Framework de l'application |
 | Android Studio | dernière version winget | `winget install Google.AndroidStudio` | Émulateur Android, Java (JBR) |
 | Android command-line tools | — | archive officielle Google dans `Sdk\cmdline-tools\latest` | Installe et met à jour le SDK Android |
+| SDK Android | API 36, platform-tools 37, émulateur 37.3 | `sdkmanager` ; licences acceptées depuis Git Bash (`yes \| sdkmanager.bat --licenses`), car la saisie automatique ne passe pas depuis PowerShell | Compilation Android, émulateur |
 
 ## Configuration
 
@@ -74,8 +75,9 @@ flutter doctor
 
 ## Reste à faire
 
-- [ ] Terminer l'installation du SDK Android (plateforme, build-tools, émulateur) et accepter les licences (`flutter doctor --android-licenses`)
-- [ ] Créer un émulateur Android ou brancher un téléphone en mode développeur
+- [x] SDK Android installé et licences acceptées ; `flutter doctor` : Android OK (Visual Studio absent : inutile, il ne sert qu'aux applications Windows)
+- [x] Émulateur `musctogo_pixel` créé (Pixel 6, API 36)
+- [ ] Brancher un vrai téléphone Android d'entrée de gamme (mode développeur) pour les tests
 - [ ] Créer un dépôt Git distant privé au nom du fan club (GitHub ou GitLab) et y pousser le code
 - [x] Back-end : Firebase (décision du 9 déc., voir 00-etat-du-projet.md)
 - [ ] Faire remplir par le bureau la colonne Priorité du cahier des charges pour fixer le contenu de la V1
