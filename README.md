@@ -9,6 +9,10 @@ Le cahier des charges complet se trouve dans OneDrive :
 
 Chaque fonctionnalité y porte un identifiant (M1-01, M2-04…) à reprendre dans les commits, les tickets et les tests.
 
+## Installation
+
+Voir [docs/INSTALLATION.md](docs/INSTALLATION.md) : outils installés, configuration, reste à faire.
+
 ## Technologies
 
 - Flutter (application mobile et back-office web)
