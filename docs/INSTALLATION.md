@@ -8,14 +8,16 @@ Dernière mise à jour : 9 décembre 2026.
 
 | Élément | Emplacement |
 |---|---|
-| Code de l'application | `C:\Users\so_ma\Projets\musctogo` |
+| Code de l'application | `OneDrive\Documents\MUSC-TOGO App\Code` (ce dépôt) |
 | Cahier des charges, documentation projet | `OneDrive\Documents\MUSC-TOGO App\Documentation` |
-| Logo et ressources graphiques | `OneDrive\Documents\MUSC-TOGO App\Images et ressources` (le logo actuel ne doit pas être utilisé dans l'app : c'est l'écusson Manchester United recoloré) |
+| Logo et ressources graphiques | `OneDrive\Documents\MUSC-TOGO App\Images et ressources`. Le logo actuel est conservé (décision du 9 déc.) ; l'app le lit dans `assets/images/logo.png` (voir [assets/images/LISEZMOI.md](../assets/images/LISEZMOI.md)) |
 | Flutter SDK | `C:\Users\so_ma\dev\flutter` |
 | Android SDK | `C:\Users\so_ma\AppData\Local\Android\Sdk` |
 | Android Studio | `C:\Program Files\Android\Android Studio` |
 
-Le code n'est pas dans OneDrive : un projet Flutter produit des milliers de fichiers de compilation, que OneDrive synchroniserait en permanence et verrouillerait parfois. La sauvegarde du code se fait par Git (un dépôt distant privé au nom du fan club est à créer, voir « Reste à faire »).
+Le code est dans le dossier OneDrive du projet (décision d'Adjiwanou du 9 déc.) ; il y a été déplacé depuis `C:\Users\so_ma\Projets\musctogo` avec tout son historique Git. La sauvegarde de référence reste Git (un dépôt distant privé au nom du fan club est à créer, voir « Reste à faire »).
+
+Les dossiers `build/` et `.dart_tool/` sont des fichiers de compilation recréés à chaque build. Si une compilation échoue avec un fichier « verrouillé » ou « en cours d'utilisation », c'est en général OneDrive qui le synchronise : suspendre la synchronisation OneDrive le temps de la compilation (icône OneDrive → Suspendre la synchronisation), puis relancer.
 
 ## Outils installés
 
@@ -57,7 +59,7 @@ Après une modification de ces variables, il faut fermer et rouvrir VS Code et l
 flutter create --org tg.muscutogo --project-name musctogo --platforms android,ios,web musctogo
 ```
 
-- Identifiant de l'application : `tg.muscutogo.musctogo`
+- Identifiant de l'application : `tg.musctogo.app` (renommé depuis `tg.muscutogo.musctogo` le 9 déc.) ; nom affiché : MUSC TOGO
 - Plateformes : Android, iPhone (iOS), web (pour le back-office)
 - Premier commit Git : « Initialisation du projet Flutter MUSCU-TOGO »
 
@@ -81,4 +83,4 @@ flutter doctor
 - [ ] Créer un dépôt Git distant privé au nom du fan club (GitHub ou GitLab) et y pousser le code
 - [x] Back-end : Firebase (décision du 9 déc., voir 00-etat-du-projet.md)
 - [ ] Faire remplir par le bureau la colonne Priorité du cahier des charges pour fixer le contenu de la V1
-- [ ] Identifiant de l'application : `tg.muscutogo.musctogo` contient encore « muscu » ; à renommer (par exemple `tg.musctogo.app`) avant la première publication
+- [x] Identifiant de l'application renommé en `tg.musctogo.app`
