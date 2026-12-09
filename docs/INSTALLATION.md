@@ -1,6 +1,6 @@
 # Installation de l'environnement de développement
 
-Ce document décrit ce qui a été installé sur le poste de développement (Windows 11) pour le projet MUSCU-TOGO, et comment refaire l'installation sur un autre ordinateur.
+Ce document décrit ce qui a été installé sur le poste de développement (Windows 11) pour le projet MUSC TOGO, et comment refaire l'installation sur un autre ordinateur.
 
 Dernière mise à jour : 9 décembre 2026.
 
@@ -10,7 +10,7 @@ Dernière mise à jour : 9 décembre 2026.
 |---|---|
 | Code de l'application | `C:\Users\so_ma\Projets\musctogo` |
 | Cahier des charges, documentation projet | `OneDrive\Documents\MUSC-TOGO App\Documentation` |
-| Logo et ressources graphiques | `OneDrive\Documents\MUSC-TOGO App\Images et ressources` (copie du logo dans `assets/images/`) |
+| Logo et ressources graphiques | `OneDrive\Documents\MUSC-TOGO App\Images et ressources` (le logo actuel ne doit pas être utilisé dans l'app : c'est l'écusson Manchester United recoloré) |
 | Flutter SDK | `C:\Users\so_ma\dev\flutter` |
 | Android SDK | `C:\Users\so_ma\AppData\Local\Android\Sdk` |
 | Android Studio | `C:\Program Files\Android\Android Studio` |
@@ -77,5 +77,6 @@ flutter doctor
 - [ ] Terminer l'installation du SDK Android (plateforme, build-tools, émulateur) et accepter les licences (`flutter doctor --android-licenses`)
 - [ ] Créer un émulateur Android ou brancher un téléphone en mode développeur
 - [ ] Créer un dépôt Git distant privé au nom du fan club (GitHub ou GitLab) et y pousser le code
-- [ ] Choisir le back-end : Firebase ou Supabase
+- [x] Back-end : Firebase (décision du 9 déc., voir 00-etat-du-projet.md)
 - [ ] Faire remplir par le bureau la colonne Priorité du cahier des charges pour fixer le contenu de la V1
+- [ ] Identifiant de l'application : `tg.muscutogo.musctogo` contient encore « muscu » ; à renommer (par exemple `tg.musctogo.app`) avant la première publication

@@ -1,10 +1,10 @@
-# MUSCU-TOGO
+# MUSC TOGO
 
-Application mobile du fan club MUSCU-TOGO (Android d'abord, puis iPhone) et back-office web.
+Application mobile du fan club MUSC TOGO (Android d'abord, iPhone en V2).
 
 ## Documentation
 
-Le cahier des charges complet se trouve dans OneDrive :
+La documentation de référence est dans OneDrive, `Documents\MUSC-TOGO App\Documentation` (commencer par `00-etat-du-projet.md`). Ancien cahier des charges :
 `Documents\MUSC-TOGO App\Documentation\Cahier des charges MUSCU-TOGO - complet.docx`
 
 Chaque fonctionnalité y porte un identifiant (M1-01, M2-04…) à reprendre dans les commits, les tickets et les tests.
@@ -16,7 +16,7 @@ Voir [docs/INSTALLATION.md](docs/INSTALLATION.md) : outils installés, configura
 ## Technologies
 
 - Flutter (application mobile et back-office web)
-- Back-end : Firebase ou Supabase (à décider)
+- Back-end : Firebase (Auth SMS, Firestore, Storage, FCM, Cloud Functions)
 - Paiements : agrégateur Mobile Money (Flooz, T-Money)
 
 ## Lancer le projet
