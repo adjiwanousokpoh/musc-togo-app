@@ -1,0 +1,58 @@
+import 'package:freezed_annotation/freezed_annotation.dart';
+
+part 'app_user.freezed.dart';
+part 'app_user.g.dart';
+
+/// Statut d'adhésion (parcours utilisateur) : un compte créé n'est pas un membre.
+enum MembershipStatus {
+  /// Inscrit, sans demande (ou redevenu inscrit après un retrait).
+  none,
+
+  /// Demande d'adhésion en attente de validation par le bureau.
+  pending,
+
+  /// Membre validé.
+  member,
+
+  /// Demande refusée (motif dans [AppUser.refusalReason]) ; peut redemander.
+  refused,
+}
+
+/// Rôles donnés par le super administrateur, en plus de la qualité de membre.
+enum UserRole { treasurer, board, superadmin }
+
+@freezed
+abstract class MembershipRequest with _$MembershipRequest {
+  const factory MembershipRequest({
+    required DateTime requestedAt,
+    required bool claimsExistingMember,
+  }) = _MembershipRequest;
+
+  factory MembershipRequest.fromJson(Map<String, dynamic> json) => _$MembershipRequestFromJson(json);
+}
+
+/// Profil d'une personne (document Firestore `users/{uid}`).
+@freezed
+abstract class AppUser with _$AppUser {
+  const factory AppUser({
+    required String uid,
+    required String firstName,
+    required String lastName,
+    required String phone,
+    required String city,
+    String? photoUrl,
+    @Default(MembershipStatus.none) MembershipStatus membershipStatus,
+    MembershipRequest? membershipRequest,
+    String? refusalReason,
+    String? memberNumber,
+    DateTime? memberSince,
+    UserRole? role,
+    DateTime? paidUntil,
+  }) = _AppUser;
+
+  const AppUser._();
+
+  factory AppUser.fromJson(Map<String, dynamic> json) => _$AppUserFromJson(json);
+
+  String get fullName => '$firstName $lastName';
+}

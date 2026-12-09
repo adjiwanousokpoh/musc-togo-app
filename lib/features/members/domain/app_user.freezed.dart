@@ -1,0 +1,618 @@
+// GENERATED CODE - DO NOT MODIFY BY HAND
+// coverage:ignore-file
+// ignore_for_file: type=lint, type=warning, deprecated_member_use, deprecated_member_use_from_same_package
+// ignore_for_file: unused_element, deprecated_member_use, deprecated_member_use_from_same_package, use_function_type_syntax_for_parameters, unnecessary_const, avoid_init_to_null, invalid_override_different_default_values_named, prefer_expression_function_bodies, annotate_overrides, invalid_annotation_target, unnecessary_question_mark
+
+part of 'app_user.dart';
+
+// **************************************************************************
+// FreezedGenerator
+// **************************************************************************
+
+// GENERATED CODE - DO NOT MODIFY BY HAND
+// dart format off
+T _$identity<T>(T value) => value;
+
+/// @nodoc
+mixin _$MembershipRequest {
+
+ DateTime get requestedAt; bool get claimsExistingMember;
+/// Create a copy of MembershipRequest
+/// with the given fields replaced by the non-null parameter values.
+@JsonKey(includeFromJson: false, includeToJson: false)
+@pragma('vm:prefer-inline')
+$MembershipRequestCopyWith<MembershipRequest> get copyWith => _$MembershipRequestCopyWithImpl<MembershipRequest>(this as MembershipRequest, _$identity);
+
+  /// Serializes this MembershipRequest to a JSON map.
+  Map<String, dynamic> toJson();
+
+
+@override
+bool operator ==(Object other) {
+  final _this = this as MembershipRequest;
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is MembershipRequest&&(identical(other.requestedAt, _this.requestedAt) || other.requestedAt == _this.requestedAt)&&(identical(other.claimsExistingMember, _this.claimsExistingMember) || other.claimsExistingMember == _this.claimsExistingMember));
+}
+
+@JsonKey(includeFromJson: false, includeToJson: false)
+@override
+int get hashCode {
+  final _this = this as MembershipRequest;
+  return Object.hash(runtimeType,_this.requestedAt,_this.claimsExistingMember);
+}
+
+@override
+String toString() {
+  final _this = this as MembershipRequest;
+  return 'MembershipRequest(requestedAt: ${_this.requestedAt}, claimsExistingMember: ${_this.claimsExistingMember})';
+}
+
+
+}
+
+/// @nodoc
+abstract mixin class $MembershipRequestCopyWith<$Res>  {
+  factory $MembershipRequestCopyWith(MembershipRequest value, $Res Function(MembershipRequest) _then) = _$MembershipRequestCopyWithImpl;
+@useResult
+$Res call({
+ DateTime requestedAt, bool claimsExistingMember
+});
+
+
+
+
+}
+/// @nodoc
+class _$MembershipRequestCopyWithImpl<$Res>
+    implements $MembershipRequestCopyWith<$Res> {
+  _$MembershipRequestCopyWithImpl(this._self, this._then);
+
+  final MembershipRequest _self;
+  final $Res Function(MembershipRequest) _then;
+
+/// Create a copy of MembershipRequest
+/// with the given fields replaced by the non-null parameter values.
+@pragma('vm:prefer-inline') @override $Res call({Object? requestedAt = null,Object? claimsExistingMember = null,}) {
+  return _then(MembershipRequest(
+requestedAt: null == requestedAt ? _self.requestedAt : requestedAt // ignore: cast_nullable_to_non_nullable
+as DateTime,claimsExistingMember: null == claimsExistingMember ? _self.claimsExistingMember : claimsExistingMember // ignore: cast_nullable_to_non_nullable
+as bool,
+  ));
+}
+
+}
+
+
+/// Adds pattern-matching-related methods to [MembershipRequest].
+extension MembershipRequestPatterns on MembershipRequest {
+/// A variant of `map` that fallback to returning `orElse`.
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case final Subclass value:
+///     return ...;
+///   case _:
+///     return orElse();
+/// }
+/// ```
+
+@optionalTypeArgs TResult maybeMap<TResult extends Object?>(TResult Function( _MembershipRequest value)?  $default,{required TResult orElse(),}){
+final _that = this;
+switch (_that) {
+case _MembershipRequest() when $default != null:
+return $default(_that);case _:
+  return orElse();
+
+}
+}
+/// A `switch`-like method, using callbacks.
+///
+/// Callbacks receives the raw object, upcasted.
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case final Subclass value:
+///     return ...;
+///   case final Subclass2 value:
+///     return ...;
+/// }
+/// ```
+
+@optionalTypeArgs TResult map<TResult extends Object?>(TResult Function( _MembershipRequest value)  $default,){
+final _that = this;
+switch (_that) {
+case _MembershipRequest():
+return $default(_that);case _:
+  throw StateError('Unexpected subclass');
+
+}
+}
+/// A variant of `map` that fallback to returning `null`.
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case final Subclass value:
+///     return ...;
+///   case _:
+///     return null;
+/// }
+/// ```
+
+@optionalTypeArgs TResult? mapOrNull<TResult extends Object?>(TResult? Function( _MembershipRequest value)?  $default,){
+final _that = this;
+switch (_that) {
+case _MembershipRequest() when $default != null:
+return $default(_that);case _:
+  return null;
+
+}
+}
+/// A variant of `when` that fallback to an `orElse` callback.
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case Subclass(:final field):
+///     return ...;
+///   case _:
+///     return orElse();
+/// }
+/// ```
+
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( DateTime requestedAt,  bool claimsExistingMember)?  $default,{required TResult orElse(),}) {final _that = this;
+switch (_that) {
+case _MembershipRequest() when $default != null:
+return $default(_that.requestedAt,_that.claimsExistingMember);case _:
+  return orElse();
+
+}
+}
+/// A `switch`-like method, using callbacks.
+///
+/// As opposed to `map`, this offers destructuring.
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case Subclass(:final field):
+///     return ...;
+///   case Subclass2(:final field2):
+///     return ...;
+/// }
+/// ```
+
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( DateTime requestedAt,  bool claimsExistingMember)  $default,) {final _that = this;
+switch (_that) {
+case _MembershipRequest():
+return $default(_that.requestedAt,_that.claimsExistingMember);case _:
+  throw StateError('Unexpected subclass');
+
+}
+}
+/// A variant of `when` that fallback to returning `null`
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case Subclass(:final field):
+///     return ...;
+///   case _:
+///     return null;
+/// }
+/// ```
+
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( DateTime requestedAt,  bool claimsExistingMember)?  $default,) {final _that = this;
+switch (_that) {
+case _MembershipRequest() when $default != null:
+return $default(_that.requestedAt,_that.claimsExistingMember);case _:
+  return null;
+
+}
+}
+
+}
+
+/// @nodoc
+@JsonSerializable()
+
+class _MembershipRequest implements MembershipRequest {
+  const _MembershipRequest({required this.requestedAt, required this.claimsExistingMember});
+  factory _MembershipRequest.fromJson(Map<String, dynamic> json) => _$MembershipRequestFromJson(json);
+
+@override final  DateTime requestedAt;
+@override final  bool claimsExistingMember;
+
+/// Create a copy of MembershipRequest
+/// with the given fields replaced by the non-null parameter values.
+@override @JsonKey(includeFromJson: false, includeToJson: false)
+@pragma('vm:prefer-inline')
+_$MembershipRequestCopyWith<_MembershipRequest> get copyWith => __$MembershipRequestCopyWithImpl<_MembershipRequest>(this, _$identity);
+
+@override
+Map<String, dynamic> toJson() {
+  return _$MembershipRequestToJson(this, );
+}
+
+@override
+bool operator ==(Object other) {
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _MembershipRequest&&(identical(other.requestedAt, requestedAt) || other.requestedAt == requestedAt)&&(identical(other.claimsExistingMember, claimsExistingMember) || other.claimsExistingMember == claimsExistingMember));
+}
+
+@JsonKey(includeFromJson: false, includeToJson: false)
+@override
+int get hashCode {
+    return Object.hash(runtimeType,requestedAt,claimsExistingMember);
+}
+
+@override
+String toString() {
+    return 'MembershipRequest(requestedAt: $requestedAt, claimsExistingMember: $claimsExistingMember)';
+}
+
+
+}
+
+/// @nodoc
+abstract mixin class _$MembershipRequestCopyWith<$Res> implements $MembershipRequestCopyWith<$Res> {
+  factory _$MembershipRequestCopyWith(_MembershipRequest value, $Res Function(_MembershipRequest) _then) = __$MembershipRequestCopyWithImpl;
+@override @useResult
+$Res call({
+ DateTime requestedAt, bool claimsExistingMember
+});
+
+
+
+
+}
+/// @nodoc
+class __$MembershipRequestCopyWithImpl<$Res>
+    implements _$MembershipRequestCopyWith<$Res> {
+  __$MembershipRequestCopyWithImpl(this._self, this._then);
+
+  final _MembershipRequest _self;
+  final $Res Function(_MembershipRequest) _then;
+
+/// Create a copy of MembershipRequest
+/// with the given fields replaced by the non-null parameter values.
+@override @pragma('vm:prefer-inline') $Res call({Object? requestedAt = null,Object? claimsExistingMember = null,}) {
+  return _then(_MembershipRequest(
+requestedAt: null == requestedAt ? _self.requestedAt : requestedAt // ignore: cast_nullable_to_non_nullable
+as DateTime,claimsExistingMember: null == claimsExistingMember ? _self.claimsExistingMember : claimsExistingMember // ignore: cast_nullable_to_non_nullable
+as bool,
+  ));
+}
+
+
+}
+
+
+/// @nodoc
+mixin _$AppUser {
+
+ String get uid; String get firstName; String get lastName; String get phone; String get city; String? get photoUrl; MembershipStatus get membershipStatus; MembershipRequest? get membershipRequest; String? get refusalReason; String? get memberNumber; DateTime? get memberSince; UserRole? get role; DateTime? get paidUntil;
+/// Create a copy of AppUser
+/// with the given fields replaced by the non-null parameter values.
+@JsonKey(includeFromJson: false, includeToJson: false)
+@pragma('vm:prefer-inline')
+$AppUserCopyWith<AppUser> get copyWith => _$AppUserCopyWithImpl<AppUser>(this as AppUser, _$identity);
+
+  /// Serializes this AppUser to a JSON map.
+  Map<String, dynamic> toJson();
+
+
+@override
+bool operator ==(Object other) {
+  final _this = this as AppUser;
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is AppUser&&(identical(other.uid, _this.uid) || other.uid == _this.uid)&&(identical(other.firstName, _this.firstName) || other.firstName == _this.firstName)&&(identical(other.lastName, _this.lastName) || other.lastName == _this.lastName)&&(identical(other.phone, _this.phone) || other.phone == _this.phone)&&(identical(other.city, _this.city) || other.city == _this.city)&&(identical(other.photoUrl, _this.photoUrl) || other.photoUrl == _this.photoUrl)&&(identical(other.membershipStatus, _this.membershipStatus) || other.membershipStatus == _this.membershipStatus)&&(identical(other.membershipRequest, _this.membershipRequest) || other.membershipRequest == _this.membershipRequest)&&(identical(other.refusalReason, _this.refusalReason) || other.refusalReason == _this.refusalReason)&&(identical(other.memberNumber, _this.memberNumber) || other.memberNumber == _this.memberNumber)&&(identical(other.memberSince, _this.memberSince) || other.memberSince == _this.memberSince)&&(identical(other.role, _this.role) || other.role == _this.role)&&(identical(other.paidUntil, _this.paidUntil) || other.paidUntil == _this.paidUntil));
+}
+
+@JsonKey(includeFromJson: false, includeToJson: false)
+@override
+int get hashCode {
+  final _this = this as AppUser;
+  return Object.hash(runtimeType,_this.uid,_this.firstName,_this.lastName,_this.phone,_this.city,_this.photoUrl,_this.membershipStatus,_this.membershipRequest,_this.refusalReason,_this.memberNumber,_this.memberSince,_this.role,_this.paidUntil);
+}
+
+@override
+String toString() {
+  final _this = this as AppUser;
+  return 'AppUser(uid: ${_this.uid}, firstName: ${_this.firstName}, lastName: ${_this.lastName}, phone: ${_this.phone}, city: ${_this.city}, photoUrl: ${_this.photoUrl}, membershipStatus: ${_this.membershipStatus}, membershipRequest: ${_this.membershipRequest}, refusalReason: ${_this.refusalReason}, memberNumber: ${_this.memberNumber}, memberSince: ${_this.memberSince}, role: ${_this.role}, paidUntil: ${_this.paidUntil})';
+}
+
+
+}
+
+/// @nodoc
+abstract mixin class $AppUserCopyWith<$Res>  {
+  factory $AppUserCopyWith(AppUser value, $Res Function(AppUser) _then) = _$AppUserCopyWithImpl;
+@useResult
+$Res call({
+ String uid, String firstName, String lastName, String phone, String city, String? photoUrl, MembershipStatus membershipStatus, MembershipRequest? membershipRequest, String? refusalReason, String? memberNumber, DateTime? memberSince, UserRole? role, DateTime? paidUntil
+});
+
+
+$MembershipRequestCopyWith<$Res>? get membershipRequest;
+
+}
+/// @nodoc
+class _$AppUserCopyWithImpl<$Res>
+    implements $AppUserCopyWith<$Res> {
+  _$AppUserCopyWithImpl(this._self, this._then);
+
+  final AppUser _self;
+  final $Res Function(AppUser) _then;
+
+/// Create a copy of AppUser
+/// with the given fields replaced by the non-null parameter values.
+@pragma('vm:prefer-inline') @override $Res call({Object? uid = null,Object? firstName = null,Object? lastName = null,Object? phone = null,Object? city = null,Object? photoUrl = freezed,Object? membershipStatus = null,Object? membershipRequest = freezed,Object? refusalReason = freezed,Object? memberNumber = freezed,Object? memberSince = freezed,Object? role = freezed,Object? paidUntil = freezed,}) {
+  return _then(AppUser(
+uid: null == uid ? _self.uid : uid // ignore: cast_nullable_to_non_nullable
+as String,firstName: null == firstName ? _self.firstName : firstName // ignore: cast_nullable_to_non_nullable
+as String,lastName: null == lastName ? _self.lastName : lastName // ignore: cast_nullable_to_non_nullable
+as String,phone: null == phone ? _self.phone : phone // ignore: cast_nullable_to_non_nullable
+as String,city: null == city ? _self.city : city // ignore: cast_nullable_to_non_nullable
+as String,photoUrl: freezed == photoUrl ? _self.photoUrl : photoUrl // ignore: cast_nullable_to_non_nullable
+as String?,membershipStatus: null == membershipStatus ? _self.membershipStatus : membershipStatus // ignore: cast_nullable_to_non_nullable
+as MembershipStatus,membershipRequest: freezed == membershipRequest ? _self.membershipRequest : membershipRequest // ignore: cast_nullable_to_non_nullable
+as MembershipRequest?,refusalReason: freezed == refusalReason ? _self.refusalReason : refusalReason // ignore: cast_nullable_to_non_nullable
+as String?,memberNumber: freezed == memberNumber ? _self.memberNumber : memberNumber // ignore: cast_nullable_to_non_nullable
+as String?,memberSince: freezed == memberSince ? _self.memberSince : memberSince // ignore: cast_nullable_to_non_nullable
+as DateTime?,role: freezed == role ? _self.role : role // ignore: cast_nullable_to_non_nullable
+as UserRole?,paidUntil: freezed == paidUntil ? _self.paidUntil : paidUntil // ignore: cast_nullable_to_non_nullable
+as DateTime?,
+  ));
+}
+/// Create a copy of AppUser
+/// with the given fields replaced by the non-null parameter values.
+@override
+@pragma('vm:prefer-inline')
+$MembershipRequestCopyWith<$Res>? get membershipRequest {
+    if (_self.membershipRequest == null) {
+    return null;
+  }
+
+  return $MembershipRequestCopyWith<$Res>(_self.membershipRequest!, (value) {
+    return _then(_self.copyWith(membershipRequest: value));
+  });
+}
+}
+
+
+/// Adds pattern-matching-related methods to [AppUser].
+extension AppUserPatterns on AppUser {
+/// A variant of `map` that fallback to returning `orElse`.
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case final Subclass value:
+///     return ...;
+///   case _:
+///     return orElse();
+/// }
+/// ```
+
+@optionalTypeArgs TResult maybeMap<TResult extends Object?>(TResult Function( _AppUser value)?  $default,{required TResult orElse(),}){
+final _that = this;
+switch (_that) {
+case _AppUser() when $default != null:
+return $default(_that);case _:
+  return orElse();
+
+}
+}
+/// A `switch`-like method, using callbacks.
+///
+/// Callbacks receives the raw object, upcasted.
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case final Subclass value:
+///     return ...;
+///   case final Subclass2 value:
+///     return ...;
+/// }
+/// ```
+
+@optionalTypeArgs TResult map<TResult extends Object?>(TResult Function( _AppUser value)  $default,){
+final _that = this;
+switch (_that) {
+case _AppUser():
+return $default(_that);case _:
+  throw StateError('Unexpected subclass');
+
+}
+}
+/// A variant of `map` that fallback to returning `null`.
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case final Subclass value:
+///     return ...;
+///   case _:
+///     return null;
+/// }
+/// ```
+
+@optionalTypeArgs TResult? mapOrNull<TResult extends Object?>(TResult? Function( _AppUser value)?  $default,){
+final _that = this;
+switch (_that) {
+case _AppUser() when $default != null:
+return $default(_that);case _:
+  return null;
+
+}
+}
+/// A variant of `when` that fallback to an `orElse` callback.
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case Subclass(:final field):
+///     return ...;
+///   case _:
+///     return orElse();
+/// }
+/// ```
+
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String uid,  String firstName,  String lastName,  String phone,  String city,  String? photoUrl,  MembershipStatus membershipStatus,  MembershipRequest? membershipRequest,  String? refusalReason,  String? memberNumber,  DateTime? memberSince,  UserRole? role,  DateTime? paidUntil)?  $default,{required TResult orElse(),}) {final _that = this;
+switch (_that) {
+case _AppUser() when $default != null:
+return $default(_that.uid,_that.firstName,_that.lastName,_that.phone,_that.city,_that.photoUrl,_that.membershipStatus,_that.membershipRequest,_that.refusalReason,_that.memberNumber,_that.memberSince,_that.role,_that.paidUntil);case _:
+  return orElse();
+
+}
+}
+/// A `switch`-like method, using callbacks.
+///
+/// As opposed to `map`, this offers destructuring.
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case Subclass(:final field):
+///     return ...;
+///   case Subclass2(:final field2):
+///     return ...;
+/// }
+/// ```
+
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String uid,  String firstName,  String lastName,  String phone,  String city,  String? photoUrl,  MembershipStatus membershipStatus,  MembershipRequest? membershipRequest,  String? refusalReason,  String? memberNumber,  DateTime? memberSince,  UserRole? role,  DateTime? paidUntil)  $default,) {final _that = this;
+switch (_that) {
+case _AppUser():
+return $default(_that.uid,_that.firstName,_that.lastName,_that.phone,_that.city,_that.photoUrl,_that.membershipStatus,_that.membershipRequest,_that.refusalReason,_that.memberNumber,_that.memberSince,_that.role,_that.paidUntil);case _:
+  throw StateError('Unexpected subclass');
+
+}
+}
+/// A variant of `when` that fallback to returning `null`
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case Subclass(:final field):
+///     return ...;
+///   case _:
+///     return null;
+/// }
+/// ```
+
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String uid,  String firstName,  String lastName,  String phone,  String city,  String? photoUrl,  MembershipStatus membershipStatus,  MembershipRequest? membershipRequest,  String? refusalReason,  String? memberNumber,  DateTime? memberSince,  UserRole? role,  DateTime? paidUntil)?  $default,) {final _that = this;
+switch (_that) {
+case _AppUser() when $default != null:
+return $default(_that.uid,_that.firstName,_that.lastName,_that.phone,_that.city,_that.photoUrl,_that.membershipStatus,_that.membershipRequest,_that.refusalReason,_that.memberNumber,_that.memberSince,_that.role,_that.paidUntil);case _:
+  return null;
+
+}
+}
+
+}
+
+/// @nodoc
+@JsonSerializable()
+
+class _AppUser extends AppUser {
+  const _AppUser({required this.uid, required this.firstName, required this.lastName, required this.phone, required this.city, this.photoUrl, this.membershipStatus = MembershipStatus.none, this.membershipRequest, this.refusalReason, this.memberNumber, this.memberSince, this.role, this.paidUntil}): super._();
+  factory _AppUser.fromJson(Map<String, dynamic> json) => _$AppUserFromJson(json);
+
+@override final  String uid;
+@override final  String firstName;
+@override final  String lastName;
+@override final  String phone;
+@override final  String city;
+@override final  String? photoUrl;
+@override@JsonKey() final  MembershipStatus membershipStatus;
+@override final  MembershipRequest? membershipRequest;
+@override final  String? refusalReason;
+@override final  String? memberNumber;
+@override final  DateTime? memberSince;
+@override final  UserRole? role;
+@override final  DateTime? paidUntil;
+
+/// Create a copy of AppUser
+/// with the given fields replaced by the non-null parameter values.
+@override @JsonKey(includeFromJson: false, includeToJson: false)
+@pragma('vm:prefer-inline')
+_$AppUserCopyWith<_AppUser> get copyWith => __$AppUserCopyWithImpl<_AppUser>(this, _$identity);
+
+@override
+Map<String, dynamic> toJson() {
+  return _$AppUserToJson(this, );
+}
+
+@override
+bool operator ==(Object other) {
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _AppUser&&(identical(other.uid, uid) || other.uid == uid)&&(identical(other.firstName, firstName) || other.firstName == firstName)&&(identical(other.lastName, lastName) || other.lastName == lastName)&&(identical(other.phone, phone) || other.phone == phone)&&(identical(other.city, city) || other.city == city)&&(identical(other.photoUrl, photoUrl) || other.photoUrl == photoUrl)&&(identical(other.membershipStatus, membershipStatus) || other.membershipStatus == membershipStatus)&&(identical(other.membershipRequest, membershipRequest) || other.membershipRequest == membershipRequest)&&(identical(other.refusalReason, refusalReason) || other.refusalReason == refusalReason)&&(identical(other.memberNumber, memberNumber) || other.memberNumber == memberNumber)&&(identical(other.memberSince, memberSince) || other.memberSince == memberSince)&&(identical(other.role, role) || other.role == role)&&(identical(other.paidUntil, paidUntil) || other.paidUntil == paidUntil));
+}
+
+@JsonKey(includeFromJson: false, includeToJson: false)
+@override
+int get hashCode {
+    return Object.hash(runtimeType,uid,firstName,lastName,phone,city,photoUrl,membershipStatus,membershipRequest,refusalReason,memberNumber,memberSince,role,paidUntil);
+}
+
+@override
+String toString() {
+    return 'AppUser(uid: $uid, firstName: $firstName, lastName: $lastName, phone: $phone, city: $city, photoUrl: $photoUrl, membershipStatus: $membershipStatus, membershipRequest: $membershipRequest, refusalReason: $refusalReason, memberNumber: $memberNumber, memberSince: $memberSince, role: $role, paidUntil: $paidUntil)';
+}
+
+
+}
+
+/// @nodoc
+abstract mixin class _$AppUserCopyWith<$Res> implements $AppUserCopyWith<$Res> {
+  factory _$AppUserCopyWith(_AppUser value, $Res Function(_AppUser) _then) = __$AppUserCopyWithImpl;
+@override @useResult
+$Res call({
+ String uid, String firstName, String lastName, String phone, String city, String? photoUrl, MembershipStatus membershipStatus, MembershipRequest? membershipRequest, String? refusalReason, String? memberNumber, DateTime? memberSince, UserRole? role, DateTime? paidUntil
+});
+
+
+@override $MembershipRequestCopyWith<$Res>? get membershipRequest;
+
+}
+/// @nodoc
+class __$AppUserCopyWithImpl<$Res>
+    implements _$AppUserCopyWith<$Res> {
+  __$AppUserCopyWithImpl(this._self, this._then);
+
+  final _AppUser _self;
+  final $Res Function(_AppUser) _then;
+
+/// Create a copy of AppUser
+/// with the given fields replaced by the non-null parameter values.
+@override @pragma('vm:prefer-inline') $Res call({Object? uid = null,Object? firstName = null,Object? lastName = null,Object? phone = null,Object? city = null,Object? photoUrl = freezed,Object? membershipStatus = null,Object? membershipRequest = freezed,Object? refusalReason = freezed,Object? memberNumber = freezed,Object? memberSince = freezed,Object? role = freezed,Object? paidUntil = freezed,}) {
+  return _then(_AppUser(
+uid: null == uid ? _self.uid : uid // ignore: cast_nullable_to_non_nullable
+as String,firstName: null == firstName ? _self.firstName : firstName // ignore: cast_nullable_to_non_nullable
+as String,lastName: null == lastName ? _self.lastName : lastName // ignore: cast_nullable_to_non_nullable
+as String,phone: null == phone ? _self.phone : phone // ignore: cast_nullable_to_non_nullable
+as String,city: null == city ? _self.city : city // ignore: cast_nullable_to_non_nullable
+as String,photoUrl: freezed == photoUrl ? _self.photoUrl : photoUrl // ignore: cast_nullable_to_non_nullable
+as String?,membershipStatus: null == membershipStatus ? _self.membershipStatus : membershipStatus // ignore: cast_nullable_to_non_nullable
+as MembershipStatus,membershipRequest: freezed == membershipRequest ? _self.membershipRequest : membershipRequest // ignore: cast_nullable_to_non_nullable
+as MembershipRequest?,refusalReason: freezed == refusalReason ? _self.refusalReason : refusalReason // ignore: cast_nullable_to_non_nullable
+as String?,memberNumber: freezed == memberNumber ? _self.memberNumber : memberNumber // ignore: cast_nullable_to_non_nullable
+as String?,memberSince: freezed == memberSince ? _self.memberSince : memberSince // ignore: cast_nullable_to_non_nullable
+as DateTime?,role: freezed == role ? _self.role : role // ignore: cast_nullable_to_non_nullable
+as UserRole?,paidUntil: freezed == paidUntil ? _self.paidUntil : paidUntil // ignore: cast_nullable_to_non_nullable
+as DateTime?,
+  ));
+}
+
+/// Create a copy of AppUser
+/// with the given fields replaced by the non-null parameter values.
+@override
+@pragma('vm:prefer-inline')
+$MembershipRequestCopyWith<$Res>? get membershipRequest {
+    if (_self.membershipRequest == null) {
+    return null;
+  }
+
+  return $MembershipRequestCopyWith<$Res>(_self.membershipRequest!, (value) {
+    return _then(_self.copyWith(membershipRequest: value));
+  });
+}
+}
+
+// dart format on

@@ -1,18 +1,5 @@
-import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:material_ui/material_ui.dart';
-import 'package:shared_preferences/shared_preferences.dart';
+import 'app/bootstrap.dart';
+import 'app/config.dart';
 
-import 'app/app.dart';
-import 'core/storage/preferences.dart';
-
-Future<void> main() async {
-  WidgetsFlutterBinding.ensureInitialized();
-  final prefs = await SharedPreferences.getInstance();
-
-  runApp(
-    ProviderScope(
-      overrides: [sharedPreferencesProvider.overrideWithValue(prefs)],
-      child: const MuscTogoApp(),
-    ),
-  );
-}
+/// Point d'entrée par défaut (`flutter run` sans -t) : version dev.
+Future<void> main() => bootstrap(AppConfig.dev);

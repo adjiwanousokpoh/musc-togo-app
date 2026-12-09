@@ -1,0 +1,493 @@
+import 'dart:async';
+import 'dart:convert';
+
+import 'package:cryptography/cryptography.dart';
+
+import '../../features/auth/domain/auth_repository.dart';
+import '../../features/events/domain/club_event.dart';
+import '../../features/events/domain/event_repository.dart';
+import '../../features/matches/domain/football_match.dart';
+import '../../features/matches/domain/match_repository.dart';
+import '../../features/members/domain/app_user.dart';
+import '../../features/members/domain/member_card_repository.dart';
+import '../../features/members/domain/profile.dart';
+import '../../features/members/domain/user_repository.dart';
+import '../../features/payments/domain/payment.dart';
+import '../../features/payments/domain/payment_repository.dart';
+import '../../features/posts/domain/post.dart';
+import '../../features/posts/domain/post_repository.dart';
+import '../audience.dart';
+import 'backend_exception.dart';
+
+/// Back-end de démonstration, en mémoire, sans réseau.
+///
+/// Remplace Firebase tant que le projet n'existe pas (T05) et sert aux tests.
+/// Il reproduit les règles du serveur (functions/ et firestore.rules) : mêmes
+/// profils, mêmes refus, mêmes numéros de membre, carte signée en Ed25519,
+/// paiement Mobile Money simulé. Les comptes de démonstration sont ceux de
+/// functions/scripts/seed.ts ; le code SMS est toujours [demoSmsCode].
+class DemoBackend
+    implements
+        AuthRepository,
+        UserRepository,
+        MembershipRepository,
+        MemberCardRepository,
+        PostRepository,
+        EventRepository,
+        MatchRepository,
+        PaymentRepository {
+  DemoBackend({
+    DateTime Function()? clock,
+    this.paymentDelay = const Duration(seconds: 3),
+    bool seed = true,
+  }) : _clock = clock ?? DateTime.now {
+    if (seed) _seed();
+  }
+
+  static const demoSmsCode = '123456';
+  static const maxCodeAttempts = 3;
+
+  /// Un numéro payeur qui finit par 0000 simule un paiement refusé (solde insuffisant).
+  static const failingPayerSuffix = '0000';
+
+  final DateTime Function() _clock;
+  final Duration paymentDelay;
+
+  final _changes = StreamController<void>.broadcast(sync: true);
+  final _users = <String, AppUser>{};
+  final _phoneToUid = <String, String>{};
+  final _posts = <String, Post>{};
+  final _events = <String, ClubEvent>{};
+  final _attendees = <String, Set<String>>{};
+  final _matches = <String, FootballMatch>{};
+  final _payments = <String, Payment>{};
+  final _pendingCodes = <String, ({String phone, int attempts, DateTime expiresAt})>{};
+  int _nextMemberSequence = 1;
+  int _nextId = 1;
+  String? _currentUid;
+
+  /// Cotisation de démonstration (montant FICTIF : la vraie n'est pas fixée, T03).
+  int duesAmountXof = 12000;
+  int duesPeriodMonths = 12;
+  String memberNumberPrefix = 'MUSC';
+
+  late final Future<SimpleKeyPair> _cardKeyPair = Ed25519().newKeyPair();
+
+  /// Clé publique de la démo, pour vérifier ses cartes (remplace celle de la config).
+  Future<String> cardPublicKeyBase64() async {
+    final publicKey = await (await _cardKeyPair).extractPublicKey();
+    return base64Encode(publicKey.bytes);
+  }
+
+  void dispose() => _changes.close();
+
+  // ---------------------------------------------------------------- outils
+
+  DateTime get _now => _clock();
+  String _newId(String prefix) => '$prefix-${_nextId++}';
+  void _notify() => _changes.add(null);
+
+  /// Flux qui émet la valeur actuelle, puis à chaque changement.
+  Stream<T> _watch<T>(T Function() read) async* {
+    yield read();
+    await for (final _ in _changes.stream) {
+      yield read();
+    }
+  }
+
+  AppUser _requireCurrentUser() {
+    final uid = _currentUid;
+    final user = uid == null ? null : _users[uid];
+    if (uid == null) throw const BackendException('unauthenticated', 'Connecte-toi pour continuer.');
+    if (user == null) throw const BackendException('failed-precondition', 'Complète ton profil pour continuer.');
+    return user;
+  }
+
+  Profile get _currentProfile => Profile.of(_currentUid == null ? null : _users[_currentUid]);
+
+  void _requireProfile(bool allowed) {
+    if (!allowed) throw const BackendException('permission-denied', "Tu n'as pas les droits pour cette action.");
+  }
+
+  AppUser _requireUser(String uid) =>
+      _users[uid] ?? (throw const BackendException('not-found', 'Personne introuvable.'));
+
+  // ---------------------------------------------------------------- AuthRepository
+
+  @override
+  String? get currentUid => _currentUid;
+
+  @override
+  Stream<String?> uidChanges() => _watch(() => _currentUid);
+
+  @override
+  Future<String> sendCode(String phoneE164) async {
+    final id = _newId('verif');
+    _pendingCodes[id] = (phone: phoneE164, attempts: 0, expiresAt: _now.add(const Duration(minutes: 5)));
+    return id;
+  }
+
+  @override
+  Future<void> confirmCode({required String verificationId, required String code}) async {
+    final pending = _pendingCodes[verificationId];
+    if (pending == null || !_now.isBefore(pending.expiresAt)) {
+      _pendingCodes.remove(verificationId);
+      throw const BackendException('code-expired', 'Ce code a expiré. Demande un nouveau code.');
+    }
+    if (code != demoSmsCode) {
+      final attempts = pending.attempts + 1;
+      if (attempts >= maxCodeAttempts) {
+        _pendingCodes.remove(verificationId);
+        throw const BackendException('too-many-attempts', 'Trop d’essais. Réessaie dans 15 minutes.');
+      }
+      _pendingCodes[verificationId] = (phone: pending.phone, attempts: attempts, expiresAt: pending.expiresAt);
+      throw const BackendException('invalid-code', 'Code incorrect. Vérifie le SMS et réessaie.');
+    }
+    _pendingCodes.remove(verificationId);
+    _currentUid = _phoneToUid[pending.phone] ??= _newId('uid');
+    _notify();
+  }
+
+  @override
+  Future<void> signOut() async {
+    _currentUid = null;
+    _notify();
+  }
+
+  /// Raccourci des tests : connecte directement un compte de démonstration.
+  void signInAs(String uid) {
+    _currentUid = uid;
+    _notify();
+  }
+
+  // ---------------------------------------------------------------- UserRepository
+
+  @override
+  Stream<AppUser?> watchUser(String uid) => _watch(() => _users[uid]);
+
+  @override
+  Future<void> createProfile({
+    required String uid,
+    required String phone,
+    required String firstName,
+    required String lastName,
+    required String city,
+  }) async {
+    if (uid != _currentUid) _requireProfile(false);
+    if (_users.containsKey(uid)) throw const BackendException('already-exists', 'Ce profil existe déjà.');
+    _users[uid] = AppUser(uid: uid, phone: phone, firstName: firstName, lastName: lastName, city: city);
+    _phoneToUid[phone] = uid;
+    _notify();
+  }
+
+  @override
+  Future<void> updateProfile(String uid, {String? firstName, String? lastName, String? city, String? photoUrl}) async {
+    if (uid != _currentUid) _requireProfile(false);
+    final user = _requireUser(uid);
+    _users[uid] = user.copyWith(
+      firstName: firstName ?? user.firstName,
+      lastName: lastName ?? user.lastName,
+      city: city ?? user.city,
+      photoUrl: photoUrl ?? user.photoUrl,
+    );
+    _notify();
+  }
+
+  // ---------------------------------------------------------------- MembershipRepository
+
+  @override
+  Future<void> requestMembership({required bool claimsExistingMember}) async {
+    final user = _requireCurrentUser();
+    if (user.membershipStatus == MembershipStatus.pending) {
+      throw const BackendException('already-exists', 'Ta demande est déjà en attente de validation.');
+    }
+    if (user.membershipStatus == MembershipStatus.member) {
+      throw const BackendException('already-exists', 'Tu es déjà membre.');
+    }
+    _users[user.uid] = user.copyWith(
+      membershipStatus: MembershipStatus.pending,
+      membershipRequest: MembershipRequest(requestedAt: _now, claimsExistingMember: claimsExistingMember),
+      refusalReason: null,
+    );
+    _notify();
+  }
+
+  @override
+  Stream<List<AppUser>> watchPendingRequests() {
+    _requireProfile(_currentProfile.canManageClub);
+    return _watch(() {
+      final pending = _users.values.where((u) => u.membershipStatus == MembershipStatus.pending).toList()
+        ..sort((a, b) => a.membershipRequest!.requestedAt.compareTo(b.membershipRequest!.requestedAt));
+      return pending;
+    });
+  }
+
+  AppUser _requirePending(String uid) {
+    _requireProfile(_currentProfile.canManageClub);
+    final user = _requireUser(uid);
+    if (user.membershipStatus != MembershipStatus.pending) {
+      throw const BackendException('failed-precondition', 'Cette demande a déjà été traitée.');
+    }
+    return user;
+  }
+
+  @override
+  Future<String?> approve(String uid) async {
+    final user = _requirePending(uid);
+    final number = user.memberNumber ??
+        '$memberNumberPrefix-${_now.toUtc().year}-${(_nextMemberSequence++).toString().padLeft(4, '0')}';
+    _users[uid] = user.copyWith(
+      membershipStatus: MembershipStatus.member,
+      memberNumber: number,
+      memberSince: user.memberSince ?? _now,
+      refusalReason: null,
+    );
+    _notify();
+    return number;
+  }
+
+  @override
+  Future<void> refuse(String uid, {required String reason}) async {
+    final user = _requirePending(uid);
+    if (reason.trim().isEmpty) {
+      throw const BackendException('invalid-argument', 'Indique le motif du refus.');
+    }
+    _users[uid] = user.copyWith(membershipStatus: MembershipStatus.refused, refusalReason: reason.trim());
+    _notify();
+  }
+
+  @override
+  Future<void> revoke(String uid, {required String reason}) async {
+    _requireProfile(_currentProfile.canManageClub);
+    final user = _requireUser(uid);
+    if (user.membershipStatus != MembershipStatus.member) {
+      throw const BackendException('failed-precondition', "Cette personne n'est pas membre.");
+    }
+    if (user.role == UserRole.superadmin) {
+      throw const BackendException('permission-denied', 'Impossible de retirer la qualité de membre du super administrateur.');
+    }
+    _users[uid] = user.copyWith(membershipStatus: MembershipStatus.none, role: null);
+    _notify();
+  }
+
+  @override
+  Future<void> setRole(String uid, UserRole? role) async {
+    _requireProfile(_currentProfile.canManageRoles);
+    if (role == UserRole.superadmin) {
+      throw const BackendException('invalid-argument', 'Rôle attendu : trésorier ou bureau.');
+    }
+    if (uid == _currentUid) {
+      throw const BackendException('failed-precondition', 'Le super administrateur ne change pas son propre rôle.');
+    }
+    final user = _requireUser(uid);
+    if (user.membershipStatus != MembershipStatus.member) {
+      throw const BackendException('failed-precondition', 'Un rôle ne peut être donné qu’à un membre.');
+    }
+    if (user.role == UserRole.superadmin) {
+      throw const BackendException('permission-denied', 'Le rôle de super administrateur ne se change pas ici.');
+    }
+    _users[uid] = user.copyWith(role: role);
+    _notify();
+  }
+
+  // ---------------------------------------------------------------- MemberCardRepository
+
+  @override
+  Future<String> fetchCardToken() async {
+    final user = _requireCurrentUser();
+    if (user.membershipStatus != MembershipStatus.member || user.memberNumber == null) {
+      throw const BackendException('failed-precondition', 'Ta carte sera disponible une fois ton adhésion validée.');
+    }
+    final issuedAt = _now.millisecondsSinceEpoch;
+    final payload = {
+      'v': 1,
+      'uid': user.uid,
+      'n': user.memberNumber,
+      'fn': user.firstName,
+      'ln': user.lastName,
+      'pu': user.paidUntil?.millisecondsSinceEpoch,
+      'iat': issuedAt,
+      'exp': issuedAt + const Duration(days: 400).inMilliseconds,
+    };
+    final body = base64Url.encode(utf8.encode(jsonEncode(payload))).replaceAll('=', '');
+    final signature = await Ed25519().sign(ascii.encode(body), keyPair: await _cardKeyPair);
+    return '$body.${base64Url.encode(signature.bytes).replaceAll('=', '')}';
+  }
+
+  // ---------------------------------------------------------------- PostRepository
+
+  bool _canSee(Audience audience, Profile profile) =>
+      audience == Audience.public || profile.canAccessMembersArea;
+
+  @override
+  Stream<List<Post>> watchPosts(Profile profile) => _watch(() {
+        final posts = _posts.values.where((p) => _canSee(p.audience, profile)).toList()
+          ..sort((a, b) {
+            if (a.pinned != b.pinned) return a.pinned ? -1 : 1;
+            return b.publishedAt.compareTo(a.publishedAt);
+          });
+        return posts;
+      });
+
+  // ---------------------------------------------------------------- EventRepository
+
+  @override
+  Stream<List<ClubEvent>> watchUpcoming(Profile profile) => _watch(() {
+        final events = _events.values
+            .where((e) => _canSee(e.audience, profile) && e.startsAt.isAfter(_now))
+            .toList()
+          ..sort((a, b) => a.startsAt.compareTo(b.startsAt));
+        return events;
+      });
+
+  @override
+  Stream<bool> watchIsRegistered(String eventId) =>
+      _watch(() => _currentUid != null && (_attendees[eventId]?.contains(_currentUid) ?? false));
+
+  @override
+  Future<void> register(String eventId) async {
+    final user = _requireCurrentUser();
+    final event = _events[eventId] ?? (throw const BackendException('not-found', 'Événement introuvable.'));
+    _requireProfile(_canSee(event.audience, Profile.of(user)));
+    if (!event.isFree) {
+      throw const BackendException('failed-precondition', 'Cet événement est payant : l’inscription passe par le paiement.');
+    }
+    final attendees = _attendees.putIfAbsent(eventId, () => <String>{});
+    if (event.capacity > 0 && attendees.length >= event.capacity && !attendees.contains(user.uid)) {
+      // Liste d'attente : à venir avec la Function onAttendeeWrite (point 4 du parcours).
+      throw const BackendException('resource-exhausted', 'Il n’y a plus de place pour cet événement.');
+    }
+    attendees.add(user.uid);
+    _notify();
+  }
+
+  @override
+  Future<void> unregister(String eventId) async {
+    final user = _requireCurrentUser();
+    _attendees[eventId]?.remove(user.uid);
+    _notify();
+  }
+
+  // ---------------------------------------------------------------- MatchRepository
+
+  @override
+  Stream<List<FootballMatch>> watchMatches() =>
+      _watch(() => _matches.values.toList()..sort((a, b) => a.kickoffAt.compareTo(b.kickoffAt)));
+
+  // ---------------------------------------------------------------- PaymentRepository
+
+  @override
+  Future<String> initiateDuesPayment({required PaymentMethod method, required String payerPhone}) async {
+    final user = _requireCurrentUser();
+    _requireProfile(Profile.of(user).canAccessMembersArea);
+    if (!RegExp(r'^\+[1-9]\d{7,14}$').hasMatch(payerPhone)) {
+      throw const BackendException('invalid-argument', 'Numéro de téléphone invalide (format +228XXXXXXXX).');
+    }
+    final id = _newId('pay');
+    _payments[id] = Payment(
+      id: id,
+      uid: user.uid,
+      amountXof: duesAmountXof,
+      method: method,
+      payerPhone: payerPhone,
+      status: PaymentStatus.pending,
+      createdAt: _now,
+    );
+    _notify();
+    Timer(paymentDelay, () => _completePayment(id, succeeded: !payerPhone.endsWith(failingPayerSuffix)));
+    return id;
+  }
+
+  /// Simule la notification de l'agrégateur (webhook) ; idempotent comme le serveur.
+  void _completePayment(String id, {required bool succeeded}) {
+    final payment = _payments[id];
+    if (payment == null || payment.status != PaymentStatus.pending || _changes.isClosed) return;
+    if (!succeeded) {
+      _payments[id] = payment.copyWith(status: PaymentStatus.failed, failureReason: 'solde_insuffisant', completedAt: _now);
+    } else {
+      final user = _users[payment.uid]!;
+      final current = user.paidUntil;
+      final start = (current != null && current.isAfter(_now) ? current : _now).toUtc();
+      final paidUntil = DateTime.utc(start.year, start.month + duesPeriodMonths, start.day, start.hour, start.minute);
+      _users[user.uid] = user.copyWith(paidUntil: paidUntil);
+      _payments[id] = payment.copyWith(status: PaymentStatus.succeeded, coversUntil: paidUntil, completedAt: _now);
+    }
+    _notify();
+  }
+
+  @override
+  Stream<Payment?> watchPayment(String paymentId) => _watch(() {
+        final payment = _payments[paymentId];
+        return payment != null && payment.uid == _currentUid ? payment : null;
+      });
+
+  @override
+  Stream<List<Payment>> watchMyPayments() => _watch(() {
+        final mine = _payments.values.where((p) => p.uid == _currentUid).toList()
+          ..sort((a, b) => b.createdAt.compareTo(a.createdAt));
+        return mine;
+      });
+
+  // ---------------------------------------------------------------- données de démonstration
+
+  void _seed() {
+    final now = _now;
+    DateTime days(int n) => now.add(Duration(days: n));
+
+    void person(String uid, String phone, String firstName, String lastName, String city,
+        {MembershipStatus status = MembershipStatus.none, UserRole? role, int? paidInDays, bool claims = false}) {
+      final isMember = status == MembershipStatus.member;
+      _users[uid] = AppUser(
+        uid: uid,
+        phone: phone,
+        firstName: firstName,
+        lastName: lastName,
+        city: city,
+        membershipStatus: status,
+        role: role,
+        memberNumber: isMember ? '$memberNumberPrefix-${now.toUtc().year}-${(_nextMemberSequence++).toString().padLeft(4, '0')}' : null,
+        memberSince: isMember ? days(-300) : null,
+        paidUntil: paidInDays == null ? null : days(paidInDays),
+        membershipRequest: status == MembershipStatus.pending
+            ? MembershipRequest(requestedAt: days(-2), claimsExistingMember: claims)
+            : null,
+        refusalReason: status == MembershipStatus.refused ? 'Inconnu du bureau (démo)' : null,
+      );
+      _phoneToUid[phone] = uid;
+    }
+
+    const m = MembershipStatus.member;
+    person('superadmin', '+22890000001', 'Président', 'Démo', 'Lomé', status: m, role: UserRole.superadmin, paidInDays: 200);
+    person('bureau', '+22890000002', 'Secrétaire', 'Démo', 'Lomé', status: m, role: UserRole.board, paidInDays: 120);
+    person('tresorier', '+22890000003', 'Trésorier', 'Démo', 'Kara', status: m, role: UserRole.treasurer, paidInDays: 30);
+    person('membre-a-jour', '+22890000004', 'Kossi', 'Agbéko', 'Lomé', status: m, paidInDays: 90);
+    person('membre-en-retard', '+22890000005', 'Ama', 'Mensah', 'Sokodé', status: m, paidInDays: -20);
+    person('membre-a-regler', '+22890000006', 'Yao', 'Kpodar', 'Kpalimé', status: m);
+    person('demande-1', '+22890000007', 'Afi', 'Lawson', 'Lomé', status: MembershipStatus.pending, claims: true);
+    person('demande-2', '+22890000008', 'Komla', 'Adjo', 'Atakpamé', status: MembershipStatus.pending);
+    person('inscrit', '+22890000009', 'Supporter', 'Démo', 'Lomé');
+    person('refuse', '+22890000010', 'Refusé', 'Démo', 'Lomé', status: MembershipStatus.refused);
+
+    for (final post in [
+      Post(id: 'bienvenue', title: 'Bienvenue sur l’app MUSC TOGO', body: 'Annonce de démonstration, visible par tous.', audience: Audience.public, pinned: true, publishedAt: days(0), authorUid: 'bureau'),
+      Post(id: 'ag', title: 'Assemblée générale', body: 'Annonce interne de démonstration, réservée aux membres.', audience: Audience.members, pinned: true, publishedAt: days(-1), authorUid: 'bureau'),
+      Post(id: 'projection', title: 'Projection du prochain match', body: 'Rendez-vous au bar partenaire (démo).', audience: Audience.public, publishedAt: days(-2), authorUid: 'bureau'),
+    ]) {
+      _posts[post.id] = post;
+    }
+
+    for (final match in [
+      FootballMatch(id: 'm1', competition: 'Premier League', opponent: 'Adversaire A (démo)', home: true, kickoffAt: days(3)),
+      FootballMatch(id: 'm2', competition: 'Coupe (démo)', opponent: 'Adversaire B (démo)', home: false, kickoffAt: days(-4), status: MatchStatus.finished, goalsFor: 2, goalsAgainst: 1),
+    ]) {
+      _matches[match.id] = match;
+    }
+
+    for (final event in [
+      ClubEvent(id: 'projection-m1', title: 'Projection : match du week-end (démo)', type: EventType.screening, audience: Audience.public, startsAt: days(3), location: 'Bar partenaire, Lomé', capacity: 60, matchId: 'm1'),
+      ClubEvent(id: 'sortie', title: 'Sortie des membres (démo)', type: EventType.outing, audience: Audience.members, startsAt: days(20), location: 'Kpalimé', capacity: 25, priceXof: 5000),
+    ]) {
+      _events[event.id] = event;
+    }
+  }
+}
