@@ -1,4 +1,4 @@
-package tg.muscutogo.musctogo
+package tg.musctogo.app
 
 import io.flutter.embedding.android.FlutterActivity
 

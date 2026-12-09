@@ -1,0 +1,40 @@
+{
+  "@@locale": "fr",
+
+  "appTitle": "MUSC TOGO",
+
+  "onboardingSkip": "Passer",
+  "onboardingNext": "Suivant",
+  "onboardingStart": "Commencer",
+
+  "onboarding1Title": "Bienvenue dans la famille MUSC TOGO",
+  "onboarding1Body": "Le fan club des supporters de Manchester United au Togo, désormais dans ta poche.",
+  "onboarding2Title": "Ta carte de membre, toujours sur toi",
+  "onboarding2Body": "Une carte numérique avec QR code, disponible même sans internet.",
+  "onboarding3Title": "Ta cotisation en quelques secondes",
+  "onboarding3Body": "Paiement par T-Money ou Moov Money (Flooz), reçu immédiat, plus de registre papier.",
+  "onboarding4Title": "Ne rate plus rien",
+  "onboarding4Body": "Projections de matchs, sorties, annonces du bureau et rappels avant chaque match.",
+
+  "onboardingPageLabel": "Page {current} sur {total}",
+  "@onboardingPageLabel": {
+    "placeholders": {
+      "current": {"type": "int"},
+      "total": {"type": "int"}
+    }
+  },
+
+  "welcomeTitle": "Bienvenue",
+  "welcomeSubtitle": "Le fan club des supporters de Manchester United au Togo.",
+  "welcomeCreateAccount": "Créer un compte",
+  "welcomeSignIn": "J'ai déjà un compte ? Se connecter",
+  "welcomeContinueAsGuest": "Continuer sans compte",
+
+  "signUpTitle": "Créer un compte",
+  "signInTitle": "Se connecter",
+  "homeTitle": "Accueil",
+
+  "comingSoonTitle": "Bientôt disponible",
+  "comingSoonBody": "Cet écran sera disponible dans une prochaine version de l'application.",
+  "back": "Retour"
+}

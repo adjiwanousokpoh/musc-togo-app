@@ -1,30 +1,96 @@
-// This is a basic Flutter widget test.
-//
-// To perform an interaction with a widget in your test, use the WidgetTester
-// utility in the flutter_test package. For example, you can send tap and scroll
-// gestures. You can also use WidgetTester to find child widgets in the widget
-// tree, read text, and verify that the values of widget properties are correct.
-
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:musctogo/app/app.dart';
+import 'package:musctogo/app/routes.dart';
+import 'package:musctogo/core/storage/preferences.dart';
+import 'package:musctogo/features/auth/domain/auth_state.dart';
+import 'package:musctogo/features/onboarding/presentation/splash_screen.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
-import 'package:musctogo/main.dart';
+Future<void> pumpApp(
+  WidgetTester tester, {
+  Map<String, Object> prefs = const {},
+  bool signedIn = false,
+}) async {
+  SharedPreferences.setMockInitialValues(prefs);
+  final instance = await SharedPreferences.getInstance();
+  await tester.pumpWidget(
+    ProviderScope(
+      overrides: [
+        sharedPreferencesProvider.overrideWithValue(instance),
+        isSignedInProvider.overrideWithValue(signedIn),
+      ],
+      child: const MuscTogoApp(),
+    ),
+  );
+}
+
+Future<void> waitForSplash(WidgetTester tester) async {
+  await tester.pump(SplashScreen.displayDuration);
+  await tester.pumpAndSettle();
+}
 
 void main() {
-  testWidgets('Counter increments smoke test', (WidgetTester tester) async {
-    // Build our app and trigger a frame.
-    await tester.pumpWidget(const MyApp());
+  group('routeAfterSplash (parcours §1.4)', () {
+    test('connecté → accueil, même au premier lancement', () {
+      expect(routeAfterSplash(isSignedIn: true, hasSeenOnboarding: false), Routes.home);
+      expect(routeAfterSplash(isSignedIn: true, hasSeenOnboarding: true), Routes.home);
+    });
 
-    // Verify that our counter starts at 0.
-    expect(find.text('0'), findsOneWidget);
-    expect(find.text('1'), findsNothing);
+    test('premier lancement non connecté → slides', () {
+      expect(routeAfterSplash(isSignedIn: false, hasSeenOnboarding: false), Routes.onboarding);
+    });
 
-    // Tap the '+' icon and trigger a frame.
-    await tester.tap(find.byIcon(Icons.add));
-    await tester.pump();
+    test('lancements suivants non connecté → bienvenue, sans slides', () {
+      expect(routeAfterSplash(isSignedIn: false, hasSeenOnboarding: true), Routes.welcome);
+    });
+  });
 
-    // Verify that our counter has incremented.
-    expect(find.text('0'), findsNothing);
-    expect(find.text('1'), findsOneWidget);
+  testWidgets('premier lancement : splash, 4 slides, puis bienvenue', (tester) async {
+    await pumpApp(tester);
+    expect(find.bySemanticsLabel('Logo MUSC TOGO'), findsOneWidget);
+
+    await waitForSplash(tester);
+    expect(find.text('Bienvenue dans la famille MUSC TOGO'), findsOneWidget);
+
+    for (var i = 0; i < 3; i++) {
+      await tester.tap(find.text('Suivant'));
+      await tester.pumpAndSettle();
+    }
+    expect(find.text('Ne rate plus rien'), findsOneWidget);
+
+    await tester.tap(find.text('Commencer'));
+    await tester.pumpAndSettle();
+    expect(find.text('Créer un compte'), findsOneWidget);
+    expect(find.text("J'ai déjà un compte ? Se connecter"), findsOneWidget);
+  });
+
+  testWidgets('« Passer » mène directement à l\'écran de bienvenue et ne remontre pas les slides',
+      (tester) async {
+    await pumpApp(tester);
+    await waitForSplash(tester);
+
+    await tester.tap(find.text('Passer'));
+    await tester.pumpAndSettle();
+    expect(find.text('Créer un compte'), findsOneWidget);
+
+    final prefs = await SharedPreferences.getInstance();
+    expect(prefs.getBool('onboarding_seen'), isTrue);
+  });
+
+  testWidgets('lancement suivant : splash puis bienvenue, sans slides', (tester) async {
+    await pumpApp(tester, prefs: {'onboarding_seen': true});
+    await waitForSplash(tester);
+
+    expect(find.text('Passer'), findsNothing);
+    expect(find.text('Créer un compte'), findsOneWidget);
+  });
+
+  testWidgets('personne connectée : splash puis accueil', (tester) async {
+    await pumpApp(tester, signedIn: true);
+    await waitForSplash(tester);
+
+    expect(find.widgetWithText(AppBar, 'Accueil'), findsOneWidget);
   });
 }

@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Rouge MUSC TOGO provisoire : à aligner sur la charte (voir lib/app/theme.dart). -->
+    <color name="musc_red">#D21034</color>
+</resources>

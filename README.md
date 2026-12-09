@@ -27,3 +27,30 @@ flutter run
 ```
 
 Prérequis : Flutter SDK, Android SDK (via Android Studio), un téléphone Android ou un émulateur.
+
+Le logo s'affiche si `assets/images/logo.png` existe (voir [assets/images/LISEZMOI.md](assets/images/LISEZMOI.md)) ; sinon un emblème texte provisoire le remplace.
+
+## Vérifier
+
+```
+flutter analyze
+flutter test
+```
+
+## Organisation du code
+
+Selon le guide technique développeur : un dossier par fonctionnalité, et un écran ne parle jamais directement à Firebase.
+
+```
+lib/
+├── main.dart                 démarrage : charge les préférences, lance l'app
+├── app/                      app, thème (rouge dominant), routes, routeur (go_router)
+├── core/                     éléments partagés : stockage local, logo, écran « bientôt disponible »
+├── features/<fonctionnalité>/
+│   ├── data/                 accès aux données (préférences, plus tard Firestore)
+│   ├── domain/               règles et état (Riverpod)
+│   └── presentation/         écrans
+└── l10n/app_fr.arb           tous les textes de l'interface (français)
+```
+
+Fait : splash screen, 4 slides au premier lancement, écran de bienvenue (parcours §1). La connexion (`features/auth/domain/auth_state.dart`) répond « non connecté » tant que Firebase (T05, T10) n'est pas branché.
