@@ -18,6 +18,7 @@ _FootballMatch _$FootballMatchFromJson(Map<String, dynamic> json) =>
           MatchStatus.scheduled,
       goalsFor: (json['goalsFor'] as num?)?.toInt(),
       goalsAgainst: (json['goalsAgainst'] as num?)?.toInt(),
+      venue: json['venue'] as String?,
     );
 
 Map<String, dynamic> _$FootballMatchToJson(_FootballMatch instance) =>
@@ -30,6 +31,7 @@ Map<String, dynamic> _$FootballMatchToJson(_FootballMatch instance) =>
       'status': _$MatchStatusEnumMap[instance.status]!,
       'goalsFor': instance.goalsFor,
       'goalsAgainst': instance.goalsAgainst,
+      'venue': instance.venue,
     };
 
 const _$MatchStatusEnumMap = {

@@ -94,6 +94,7 @@ abstract final class SupabaseRows {
       status: _enum(MatchStatus.values, row['status'], MatchStatus.scheduled),
       goalsFor: home ? homeScore : awayScore,
       goalsAgainst: home ? awayScore : homeScore,
+      venue: row['venue'] as String?,
     );
   }
 

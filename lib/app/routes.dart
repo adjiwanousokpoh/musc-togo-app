@@ -37,6 +37,8 @@ abstract final class Routes {
 
   static const community = '/communaute';
   static const memberDetail = '/communaute/membre';
+
+  static const matchDetail = '/matchs/detail';
 }
 
 /// Écran à afficher après le splash screen (parcours §1.4) :

@@ -1,27 +1,66 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../app/backend.dart';
+import '../../../app/routes.dart';
 import '../../../app/theme.dart';
 import '../domain/football_match.dart';
 
-class MatchesScreen extends ConsumerWidget {
+class MatchesScreen extends ConsumerStatefulWidget {
   const MatchesScreen({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<MatchesScreen> createState() => _MatchesScreenState();
+}
+
+class _MatchesScreenState extends ConsumerState<MatchesScreen> {
+  bool _syncing = true;
+  bool _syncFailed = false;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) => _sync());
+  }
+
+  Future<void> _sync() async {
+    if (mounted) setState(() => _syncing = true);
+    try {
+      await ref.read(matchRepositoryProvider).syncMatches();
+      if (mounted) {
+        setState(() {
+          _syncFailed = false;
+          _syncing = false;
+        });
+      }
+    } catch (_) {
+      if (mounted) {
+        setState(() {
+          _syncFailed = true;
+          _syncing = false;
+        });
+      }
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
     return SafeArea(
       child: StreamBuilder<List<FootballMatch>>(
         stream: ref.watch(matchRepositoryProvider).watchMatches(),
         builder: (context, snapshot) {
           final matches = snapshot.data ?? [];
-          final upcoming = matches.where((m) => m.status == MatchStatus.scheduled || m.status == MatchStatus.live).toList()
+          final upcoming = matches.where((m) => m.status == MatchStatus.scheduled || m.status == MatchStatus.live || m.status == MatchStatus.postponed).toList()
             ..sort((a, b) => a.kickoffAt.compareTo(b.kickoffAt));
           final past = matches.where((m) => m.status == MatchStatus.finished).toList()
             ..sort((a, b) => b.kickoffAt.compareTo(a.kickoffAt));
 
-          return ListView(
+          return RefreshIndicator(
+            onRefresh: _sync,
+            child: ListView(
+            physics: const AlwaysScrollableScrollPhysics(),
             padding: const EdgeInsets.only(left: 24, right: 24, top: 24, bottom: 120),
             children: [
               const Text(
@@ -29,6 +68,28 @@ class MatchesScreen extends ConsumerWidget {
                 style: TextStyle(fontSize: 28, fontWeight: FontWeight.w700, color: Color(0xFF111111), fontFamily: MuscFonts.text),
               ),
               const SizedBox(height: 24),
+              if (_syncFailed && matches.isNotEmpty)
+                const Padding(
+                  padding: EdgeInsets.only(bottom: 16),
+                  child: Text('Résultats enregistrés affichés. Actualisation impossible pour le moment.',
+                      style: TextStyle(fontSize: 13, color: Color(0xFF777777), fontFamily: MuscFonts.text)),
+                ),
+              if ((_syncing && matches.isEmpty) || (snapshot.connectionState == ConnectionState.waiting && !snapshot.hasData))
+                const Padding(
+                  padding: EdgeInsets.only(top: 64),
+                  child: Center(child: CircularProgressIndicator()),
+                ),
+              if ((snapshot.hasError || _syncFailed) && matches.isEmpty)
+                Padding(
+                  padding: const EdgeInsets.only(top: 48),
+                  child: Column(children: [
+                    const Text('Impossible de charger les matchs. Vérifie ta connexion puis réessaie.',
+                        textAlign: TextAlign.center,
+                        style: TextStyle(fontSize: 16, color: Color(0xFF555555), fontFamily: MuscFonts.text)),
+                    const SizedBox(height: 12),
+                    TextButton(onPressed: _sync, child: const Text('Réessayer')),
+                  ]),
+                ),
               if (upcoming.isNotEmpty) ...[
                 const Text(
                   'À venir',
@@ -37,7 +98,10 @@ class MatchesScreen extends ConsumerWidget {
                 const SizedBox(height: 12),
                 ...upcoming.map((m) => Padding(
                       padding: const EdgeInsets.only(bottom: 12),
-                      child: _UpcomingMatchCard(match: m),
+                      child: GestureDetector(
+                        onTap: () => context.push(Routes.matchDetail, extra: m),
+                        child: _UpcomingMatchCard(match: m),
+                      ),
                     )),
                 const SizedBox(height: 24),
               ],
@@ -49,10 +113,13 @@ class MatchesScreen extends ConsumerWidget {
                 const SizedBox(height: 12),
                 ...past.map((m) => Padding(
                       padding: const EdgeInsets.only(bottom: 12),
-                      child: _ResultMatchCard(match: m),
+                      child: GestureDetector(
+                        onTap: () => context.push(Routes.matchDetail, extra: m),
+                        child: _ResultMatchCard(match: m),
+                      ),
                     )),
               ],
-              if (matches.isEmpty)
+              if (snapshot.hasData && matches.isEmpty && !_syncing && !_syncFailed)
                 const Padding(
                   padding: EdgeInsets.only(top: 64),
                   child: Center(
@@ -61,7 +128,7 @@ class MatchesScreen extends ConsumerWidget {
                         Icon(Icons.sports_soccer_rounded, size: 64, color: Color(0xFFCCCCCC)),
                         SizedBox(height: 16),
                         Text(
-                          'Aucun match pour le moment',
+                          "Aucun match programmé pour l'instant.",
                           style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600, color: Color(0xFF555555), fontFamily: MuscFonts.text),
                         ),
                       ],
@@ -69,7 +136,7 @@ class MatchesScreen extends ConsumerWidget {
                   ),
                 ),
             ],
-          );
+          ));
         },
       ),
     );
@@ -82,8 +149,9 @@ class _UpcomingMatchCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final dateStr = DateFormat('EEEE d MMMM', 'fr_FR').format(match.kickoffAt);
-    final timeStr = DateFormat('HH:mm').format(match.kickoffAt);
+    final kickoffAtLome = match.kickoffAt.toUtc();
+    final dateStr = DateFormat('EEEE d MMMM', 'fr_FR').format(kickoffAtLome);
+    final timeStr = DateFormat('HH:mm').format(kickoffAtLome);
     final isLive = match.status == MatchStatus.live;
 
     return Container(
@@ -98,6 +166,10 @@ class _UpcomingMatchCard extends StatelessWidget {
             match.competition,
             style: TextStyle(fontSize: 13, color: Colors.white.withValues(alpha: 0.6), fontFamily: MuscFonts.text),
           ),
+          if (match.status == MatchStatus.postponed) ...[
+            const SizedBox(height: 6),
+            const Text('REPORTÉ', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: Color(0xFFF5E400), fontFamily: MuscFonts.text)),
+          ],
           const SizedBox(height: 16),
           Row(
             children: [
@@ -164,7 +236,7 @@ class _ResultMatchCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final dateStr = DateFormat('d MMM yyyy', 'fr_FR').format(match.kickoffAt);
+    final dateStr = DateFormat('d MMM yyyy', 'fr_FR').format(match.kickoffAt.toUtc());
     final gf = match.goalsFor ?? 0;
     final ga = match.goalsAgainst ?? 0;
     final result = gf > ga ? 'V' : (gf < ga ? 'D' : 'N');

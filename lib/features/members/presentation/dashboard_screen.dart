@@ -392,11 +392,14 @@ class _MatchesSection extends StatelessWidget {
           padding: const EdgeInsets.symmetric(horizontal: 24),
           child: Column(
             children: [
-              _SectionHeader(title: 'Prochains matchs', onSeeAll: () {}),
+              _SectionHeader(title: 'Prochains matchs', onSeeAll: () => context.go(Routes.matches)),
               const SizedBox(height: 12),
               ...upcoming.take(2).map((m) => Padding(
                     padding: const EdgeInsets.only(bottom: 12),
-                    child: _MatchCard(match: m),
+                    child: GestureDetector(
+                      onTap: () => context.push(Routes.matchDetail, extra: m),
+                      child: _MatchCard(match: m),
+                    ),
                   )),
             ],
           ),

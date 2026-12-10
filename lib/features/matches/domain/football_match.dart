@@ -17,6 +17,7 @@ abstract class FootballMatch with _$FootballMatch {
     @Default(MatchStatus.scheduled) MatchStatus status,
     int? goalsFor,
     int? goalsAgainst,
+    String? venue,
   }) = _FootballMatch;
 
   factory FootballMatch.fromJson(Map<String, dynamic> json) => _$FootballMatchFromJson(json);

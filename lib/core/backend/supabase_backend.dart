@@ -346,13 +346,9 @@ class SupabaseBackend
       );
 
   @override
-  Future<void> syncMatches() async {
-    try {
-      await _client.functions.invoke('sync-matches');
-    } on FunctionException catch (e) {
-      throw BackendException('unavailable', e.reasonPhrase ?? 'Les matchs ne peuvent pas être actualisés pour le moment.');
-    }
-  }
+  Future<void> syncMatches() => _guard(() async {
+        await _client.functions.invoke('sync-matches');
+      });
 
   // ---------------------------------------------------------------- PaymentRepository
 
