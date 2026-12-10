@@ -5,6 +5,11 @@ plugins {
 }
 
 android {
+    // Nom de l app par flavor (resValue app_name).
+    buildFeatures {
+        resValues = true
+    }
+
     namespace = "tg.musctogo.app"
     compileSdk = flutter.compileSdkVersion
     ndkVersion = flutter.ndkVersion
