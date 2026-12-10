@@ -26,6 +26,7 @@ abstract final class SupabaseRows {
       firstName: row['first_name'] as String,
       lastName: row['last_name'] as String,
       city: row['city'] as String,
+      country: (row['country'] as String?) ?? 'Togo',
       photoUrl: row['photo_url'] as String?,
       sex: row['sex'] == null ? null : _enum(Sex.values, row['sex'], Sex.male),
       sexVisible: (row['sex_visible'] as bool?) ?? false,

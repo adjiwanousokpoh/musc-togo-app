@@ -175,6 +175,7 @@ class SupabaseBackend
           'first_name': draft.firstName.trim(),
           'last_name': draft.lastName.trim(),
           'city': draft.city.trim(),
+          'country': draft.country,
           'photo_url': ?photoUrl,
           'sex': ?draft.sex?.name,
           'sex_visible': draft.sexVisible,
@@ -186,16 +187,54 @@ class SupabaseBackend
       });
 
   @override
-  Future<void> updateProfile(String uid, {String? firstName, String? lastName, String? city, String? photoUrl}) {
+  Future<void> updateProfile(
+    String uid, {
+    String? firstName,
+    String? lastName,
+    String? city,
+    String? country,
+    String? photoUrl,
+    Sex? sex,
+    bool? sexVisible,
+    DateTime? birthDate,
+    bool? birthDateVisible,
+    String? profession,
+    String? bio,
+    String? whatsappNumber,
+    bool? professionVisible,
+    bool? whatsappVisible,
+  }) {
     final changes = {
       'first_name': ?firstName?.trim(),
       'last_name': ?lastName?.trim(),
       'city': ?city?.trim(),
+      'country': ?country,
       'photo_url': ?photoUrl,
+      'sex': ?sex?.name,
+      'sex_visible': ?sexVisible,
+      'birth_date': ?(birthDate == null
+          ? null
+          : '${birthDate.year.toString().padLeft(4, '0')}-${birthDate.month.toString().padLeft(2, '0')}-${birthDate.day.toString().padLeft(2, '0')}'),
+      'birth_date_visible': ?birthDateVisible,
+      'profession': ?profession,
+      'bio': ?bio,
+      'whatsapp_number': ?whatsappNumber,
+      'profession_visible': ?professionVisible,
+      'whatsapp_visible': ?whatsappVisible,
     };
     if (changes.isEmpty) return Future.value();
     return _guard(() => _client.from('profiles').update(changes).eq('id', uid));
   }
+
+  @override
+  Stream<List<AppUser>> watchAllMembers() => _live(
+        _client
+            .from('profiles')
+            .stream(primaryKey: ['id'])
+            .eq('membership_status', 'member')
+            .order('last_name')
+            .map((rows) => rows.map(SupabaseRows.user).toList()),
+      );
 
   // ---------------------------------------------------------------- MembershipRepository
 

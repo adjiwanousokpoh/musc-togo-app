@@ -6,13 +6,14 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../app/routes.dart';
 import '../../../app/theme.dart';
+import '../../../core/widgets/location_picker.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../members/domain/app_user.dart';
 import '../../members/domain/user_repository.dart';
 import '../application/auth_flow.dart';
 import 'auth_widgets.dart';
 
-/// Inscription, étape 3 : photo, nom, sexe, date de naissance, ville.
+/// Inscription, étape 3 : photo, nom, sexe, date de naissance, pays, ville.
 class ProfileFormScreen extends ConsumerStatefulWidget {
   const ProfileFormScreen({super.key});
 
@@ -24,9 +25,10 @@ class _ProfileFormScreenState extends ConsumerState<ProfileFormScreen> {
   final _first = TextEditingController();
   final _last = TextEditingController();
   final _birth = TextEditingController();
-  final _city = TextEditingController();
   Uint8List? _photo;
   Sex? _sex;
+  String _country = 'Togo';
+  String? _city;
   var _sexVisible = false;
   var _birthVisible = true;
   var _submitted = false;
@@ -38,7 +40,8 @@ class _ProfileFormScreenState extends ConsumerState<ProfileFormScreen> {
     if (d != null) {
       _first.text = d.firstName;
       _last.text = d.lastName;
-      _city.text = d.city;
+      _city = d.city.isNotEmpty ? d.city : null;
+      _country = d.country.isNotEmpty ? d.country : 'Togo';
       _photo = d.photo;
       _sex = d.sex;
       _sexVisible = d.sexVisible;
@@ -57,11 +60,9 @@ class _ProfileFormScreenState extends ConsumerState<ProfileFormScreen> {
     _first.dispose();
     _last.dispose();
     _birth.dispose();
-    _city.dispose();
     super.dispose();
   }
 
-  /// JJ/MM/AAAA → date, ou null si invalide (âge entre 10 et 110 ans).
   DateTime? _parseBirth() {
     final parts = _birth.text.split('/');
     if (parts.length != 3 || parts[2].length != 4) return null;
@@ -97,7 +98,8 @@ class _ProfileFormScreenState extends ConsumerState<ProfileFormScreen> {
     final birth = _birth.text.isEmpty ? null : _parseBirth();
     if (_first.text.trim().isEmpty ||
         _last.text.trim().isEmpty ||
-        _city.text.trim().isEmpty ||
+        _country.isEmpty ||
+        (_city == null || _city!.trim().isEmpty) ||
         _sex == null ||
         (_birth.text.isNotEmpty && birth == null)) {
       return;
@@ -106,7 +108,8 @@ class _ProfileFormScreenState extends ConsumerState<ProfileFormScreen> {
           ProfileDraft(
             firstName: _first.text.trim(),
             lastName: _last.text.trim(),
-            city: _city.text.trim(),
+            city: _city!.trim(),
+            country: _country,
             sex: _sex,
             sexVisible: _sexVisible,
             birthDate: birth,
@@ -192,14 +195,22 @@ class _ProfileFormScreenState extends ConsumerState<ProfileFormScreen> {
           errorText: birthError,
         ),
         const SizedBox(height: 16),
-        FieldLabel(l10n.profileCity),
-        const SizedBox(height: 8),
-        WhiteField(
-          controller: _city,
-          hint: l10n.profileCityHint,
-          textCapitalization: TextCapitalization.words,
-          textInputAction: TextInputAction.done,
-          errorText: required(_city),
+        LocationPicker(
+          countryLabel: l10n.profileCountry,
+          cityLabel: l10n.profileCity,
+          currentCountry: _country,
+          currentCity: _city,
+          onCountryChanged: (country) {
+            setState(() {
+              _country = country;
+              _city = null;
+            });
+          },
+          onCityChanged: (city) {
+            setState(() => _city = city);
+          },
+          countryError: _submitted && _country.isEmpty ? l10n.fieldRequired : null,
+          cityError: _submitted && (_city == null || _city!.trim().isEmpty) ? l10n.fieldRequired : null,
         ),
         const SizedBox(height: 8),
       ],
@@ -207,7 +218,6 @@ class _ProfileFormScreenState extends ConsumerState<ProfileFormScreen> {
   }
 }
 
-/// Insère les « / » : 01011990 → 01/01/1990.
 class _DateFormatter extends TextInputFormatter {
   @override
   TextEditingValue formatEditUpdate(TextEditingValue oldValue, TextEditingValue newValue) {

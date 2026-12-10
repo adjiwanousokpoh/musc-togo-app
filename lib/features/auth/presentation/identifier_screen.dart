@@ -2,8 +2,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../app/config.dart';
 import '../../../app/routes.dart';
 import '../../../core/backend/backend_exception.dart';
+import '../../../core/backend/demo_backend.dart';
 import '../../../core/email.dart';
 import '../../../l10n/app_localizations.dart';
 import '../application/auth_flow.dart';
@@ -60,7 +62,14 @@ class _IdentifierScreenState extends ConsumerState<IdentifierScreen> {
       final flow = ref.read(authFlowProvider.notifier);
       if (ref.read(authFlowProvider).mode != widget.mode) flow.start(widget.mode);
       await flow.sendCode(email);
-      if (mounted) context.push(_signUp ? Routes.signUpCode : Routes.signInCode);
+      if (!mounted) return;
+      // En mode démo, bypass la vérification du code e-mail.
+      if (ref.read(appConfigProvider).backend == Backend.fake) {
+        final next = await flow.confirmCode(DemoBackend.demoCode);
+        if (mounted) context.go(next);
+        return;
+      }
+      context.push(_signUp ? Routes.signUpCode : Routes.signInCode);
     } on BackendException catch (e) {
       if (mounted) setState(() => _error = e.message);
     } finally {

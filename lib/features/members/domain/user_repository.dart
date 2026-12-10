@@ -8,6 +8,7 @@ class ProfileDraft {
     required this.firstName,
     required this.lastName,
     required this.city,
+    this.country = 'Togo',
     this.sex,
     this.sexVisible = false,
     this.birthDate,
@@ -18,6 +19,7 @@ class ProfileDraft {
   final String firstName;
   final String lastName;
   final String city;
+  final String country;
   final Sex? sex;
   final bool sexVisible;
   final DateTime? birthDate;
@@ -32,11 +34,29 @@ class ProfileDraft {
 abstract interface class UserRepository {
   Stream<AppUser?> watchUser(String uid);
 
+  Stream<List<AppUser>> watchAllMembers();
+
   /// Création du profil à l'inscription (parcours §2.4) : toujours « inscrit ».
   /// [email] ou [phone] : l'identifiant du compte de connexion.
   Future<void> createProfile({required String uid, String? email, String? phone, required ProfileDraft draft});
 
-  Future<void> updateProfile(String uid, {String? firstName, String? lastName, String? city, String? photoUrl});
+  Future<void> updateProfile(
+    String uid, {
+    String? firstName,
+    String? lastName,
+    String? city,
+    String? country,
+    String? photoUrl,
+    Sex? sex,
+    bool? sexVisible,
+    DateTime? birthDate,
+    bool? birthDateVisible,
+    String? profession,
+    String? bio,
+    String? whatsappNumber,
+    bool? professionVisible,
+    bool? whatsappVisible,
+  });
 }
 
 /// Adhésions et rôles : appels aux Cloud Functions.

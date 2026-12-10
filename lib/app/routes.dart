@@ -21,8 +21,17 @@ abstract final class Routes {
   /// Profil seul, tant que la demande n'est pas validée (parcours §2.11).
   static const myProfile = '/profil';
 
+  /// Profil complet (membre validé).
+  static const profile = '/mon-profil';
+  static const editProfile = '/mon-profil/modifier';
+  static const privacy = '/mon-profil/confidentialite';
+  static const helpContact = '/mon-profil/aide';
+
   /// App complète, membres validés.
   static const home = '/accueil';
+
+  static const community = '/communaute';
+  static const memberDetail = '/communaute/membre';
 }
 
 /// Écran à afficher après le splash screen (parcours §1.4) :

@@ -44,6 +44,7 @@ abstract class AppUser with _$AppUser {
     required String lastName,
     required String email,
     required String city,
+    @Default('Togo') String country,
 
     /// Contact facultatif (la connexion se fait par e-mail).
     String? phone,
@@ -56,6 +57,11 @@ abstract class AppUser with _$AppUser {
 
     /// Anniversaire (jour et mois seulement) visible des membres.
     @Default(false) bool birthDateVisible,
+    String? profession,
+    String? bio,
+    String? whatsappNumber,
+    @Default(true) bool professionVisible,
+    @Default(false) bool whatsappVisible,
     @Default(MembershipStatus.none) MembershipStatus membershipStatus,
     MembershipRequest? membershipRequest,
     String? refusalReason,

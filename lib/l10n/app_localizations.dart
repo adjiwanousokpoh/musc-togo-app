@@ -553,10 +553,22 @@ abstract class AppLocalizations {
   /// **'Date invalide. Exemple : 24/05/1995.'**
   String get profileBirthInvalid;
 
+  /// No description provided for @profileCountry.
+  ///
+  /// In fr, this message translates to:
+  /// **'Pays'**
+  String get profileCountry;
+
+  /// No description provided for @profileCountryHint.
+  ///
+  /// In fr, this message translates to:
+  /// **'Choisir un pays'**
+  String get profileCountryHint;
+
   /// No description provided for @profileCity.
   ///
   /// In fr, this message translates to:
-  /// **'Ville ou section'**
+  /// **'Ville'**
   String get profileCity;
 
   /// No description provided for @profileCityHint.
@@ -564,6 +576,12 @@ abstract class AppLocalizations {
   /// In fr, this message translates to:
   /// **'Lomé, Kara, Sokodé…'**
   String get profileCityHint;
+
+  /// No description provided for @profileCityHintOther.
+  ///
+  /// In fr, this message translates to:
+  /// **'Ta ville'**
+  String get profileCityHintOther;
 
   /// No description provided for @rulesTitleLine1.
   ///

@@ -20,7 +20,7 @@ import '../data/onboarding_repository.dart';
 class SplashScreen extends ConsumerStatefulWidget {
   const SplashScreen({super.key});
 
-  static const displayDuration = Duration(milliseconds: 1200);
+  static const displayDuration = Duration(milliseconds: 3500);
 
   @override
   ConsumerState<SplashScreen> createState() => _SplashScreenState();

@@ -268,10 +268,19 @@ class AppLocalizationsFr extends AppLocalizations {
   String get profileBirthInvalid => 'Date invalide. Exemple : 24/05/1995.';
 
   @override
-  String get profileCity => 'Ville ou section';
+  String get profileCountry => 'Pays';
+
+  @override
+  String get profileCountryHint => 'Choisir un pays';
+
+  @override
+  String get profileCity => 'Ville';
 
   @override
   String get profileCityHint => 'Lomé, Kara, Sokodé…';
+
+  @override
+  String get profileCityHintOther => 'Ta ville';
 
   @override
   String get rulesTitleLine1 => 'Le règlement';

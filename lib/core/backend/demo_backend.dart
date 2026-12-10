@@ -183,6 +183,7 @@ class DemoBackend
       firstName: draft.firstName.trim(),
       lastName: draft.lastName.trim(),
       city: draft.city.trim(),
+      country: draft.country,
       sex: draft.sex,
       sexVisible: draft.sexVisible,
       birthDate: draft.birthDate,
@@ -193,17 +194,49 @@ class DemoBackend
   }
 
   @override
-  Future<void> updateProfile(String uid, {String? firstName, String? lastName, String? city, String? photoUrl}) async {
+  Future<void> updateProfile(
+    String uid, {
+    String? firstName,
+    String? lastName,
+    String? city,
+    String? country,
+    String? photoUrl,
+    Sex? sex,
+    bool? sexVisible,
+    DateTime? birthDate,
+    bool? birthDateVisible,
+    String? profession,
+    String? bio,
+    String? whatsappNumber,
+    bool? professionVisible,
+    bool? whatsappVisible,
+  }) async {
     if (uid != _currentUid) _requireProfile(false);
     final user = _requireUser(uid);
     _users[uid] = user.copyWith(
       firstName: firstName ?? user.firstName,
       lastName: lastName ?? user.lastName,
       city: city ?? user.city,
+      country: country ?? user.country,
       photoUrl: photoUrl ?? user.photoUrl,
+      sex: sex ?? user.sex,
+      sexVisible: sexVisible ?? user.sexVisible,
+      birthDate: birthDate ?? user.birthDate,
+      birthDateVisible: birthDateVisible ?? user.birthDateVisible,
+      profession: profession ?? user.profession,
+      bio: bio ?? user.bio,
+      whatsappNumber: whatsappNumber ?? user.whatsappNumber,
+      professionVisible: professionVisible ?? user.professionVisible,
+      whatsappVisible: whatsappVisible ?? user.whatsappVisible,
     );
     _notify();
   }
+
+  @override
+  Stream<List<AppUser>> watchAllMembers() => _watch(() {
+        return _users.values.where((u) => u.membershipStatus == MembershipStatus.member).toList()
+          ..sort((a, b) => a.lastName.compareTo(b.lastName));
+      });
 
   // ---------------------------------------------------------------- MembershipRepository
 
@@ -222,6 +255,20 @@ class DemoBackend
       refusalReason: null,
     );
     _notify();
+    // Démo : auto-validation après 5 secondes pour tester le parcours.
+    Timer(const Duration(seconds: 5), () {
+      if (_changes.isClosed) return;
+      final u = _users[user.uid];
+      if (u == null || u.membershipStatus != MembershipStatus.pending) return;
+      final number = '$memberNumberPrefix-${_now.toUtc().year}-${(_nextMemberSequence++).toString().padLeft(4, '0')}';
+      _users[user.uid] = u.copyWith(
+        membershipStatus: MembershipStatus.member,
+        memberNumber: number,
+        memberSince: _now,
+        refusalReason: null,
+      );
+      _notify();
+    });
   }
 
   @override

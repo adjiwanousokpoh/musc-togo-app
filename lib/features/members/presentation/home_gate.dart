@@ -4,12 +4,10 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../app/backend.dart';
 import '../../../app/routes.dart';
-import '../../../core/widgets/coming_soon_screen.dart';
-import '../../../l10n/app_localizations.dart';
 import '../domain/app_user.dart';
+import 'dashboard_screen.dart';
 
 /// /accueil : réservé aux membres. Les autres sont renvoyés vers le bon écran.
-/// L'accueil membre (maquettes AccueilMembre…) remplacera l'écran d'attente.
 class HomeGate extends ConsumerWidget {
   const HomeGate({super.key});
 
@@ -36,6 +34,6 @@ class HomeGate extends ConsumerWidget {
       });
       return const Scaffold(body: Center(child: CircularProgressIndicator()));
     }
-    return ComingSoonScreen(title: AppLocalizations.of(context).homeTitle);
+    return const DashboardScreen();
   }
 }
