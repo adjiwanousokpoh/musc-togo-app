@@ -289,7 +289,8 @@ as bool,
 /// @nodoc
 mixin _$AppUser {
 
- String get uid; String get firstName; String get lastName; String get phone; String get city; String? get photoUrl; MembershipStatus get membershipStatus; MembershipRequest? get membershipRequest; String? get refusalReason; String? get memberNumber; DateTime? get memberSince; UserRole? get role; DateTime? get paidUntil;
+ String get uid; String get firstName; String get lastName; String get email; String get city;/// Contact facultatif (la connexion se fait par e-mail).
+ String? get phone; String? get photoUrl; MembershipStatus get membershipStatus; MembershipRequest? get membershipRequest; String? get refusalReason; String? get memberNumber; DateTime? get memberSince; UserRole? get role; DateTime? get paidUntil;
 /// Create a copy of AppUser
 /// with the given fields replaced by the non-null parameter values.
 @JsonKey(includeFromJson: false, includeToJson: false)
@@ -303,20 +304,20 @@ $AppUserCopyWith<AppUser> get copyWith => _$AppUserCopyWithImpl<AppUser>(this as
 @override
 bool operator ==(Object other) {
   final _this = this as AppUser;
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is AppUser&&(identical(other.uid, _this.uid) || other.uid == _this.uid)&&(identical(other.firstName, _this.firstName) || other.firstName == _this.firstName)&&(identical(other.lastName, _this.lastName) || other.lastName == _this.lastName)&&(identical(other.phone, _this.phone) || other.phone == _this.phone)&&(identical(other.city, _this.city) || other.city == _this.city)&&(identical(other.photoUrl, _this.photoUrl) || other.photoUrl == _this.photoUrl)&&(identical(other.membershipStatus, _this.membershipStatus) || other.membershipStatus == _this.membershipStatus)&&(identical(other.membershipRequest, _this.membershipRequest) || other.membershipRequest == _this.membershipRequest)&&(identical(other.refusalReason, _this.refusalReason) || other.refusalReason == _this.refusalReason)&&(identical(other.memberNumber, _this.memberNumber) || other.memberNumber == _this.memberNumber)&&(identical(other.memberSince, _this.memberSince) || other.memberSince == _this.memberSince)&&(identical(other.role, _this.role) || other.role == _this.role)&&(identical(other.paidUntil, _this.paidUntil) || other.paidUntil == _this.paidUntil));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is AppUser&&(identical(other.uid, _this.uid) || other.uid == _this.uid)&&(identical(other.firstName, _this.firstName) || other.firstName == _this.firstName)&&(identical(other.lastName, _this.lastName) || other.lastName == _this.lastName)&&(identical(other.email, _this.email) || other.email == _this.email)&&(identical(other.city, _this.city) || other.city == _this.city)&&(identical(other.phone, _this.phone) || other.phone == _this.phone)&&(identical(other.photoUrl, _this.photoUrl) || other.photoUrl == _this.photoUrl)&&(identical(other.membershipStatus, _this.membershipStatus) || other.membershipStatus == _this.membershipStatus)&&(identical(other.membershipRequest, _this.membershipRequest) || other.membershipRequest == _this.membershipRequest)&&(identical(other.refusalReason, _this.refusalReason) || other.refusalReason == _this.refusalReason)&&(identical(other.memberNumber, _this.memberNumber) || other.memberNumber == _this.memberNumber)&&(identical(other.memberSince, _this.memberSince) || other.memberSince == _this.memberSince)&&(identical(other.role, _this.role) || other.role == _this.role)&&(identical(other.paidUntil, _this.paidUntil) || other.paidUntil == _this.paidUntil));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
 int get hashCode {
   final _this = this as AppUser;
-  return Object.hash(runtimeType,_this.uid,_this.firstName,_this.lastName,_this.phone,_this.city,_this.photoUrl,_this.membershipStatus,_this.membershipRequest,_this.refusalReason,_this.memberNumber,_this.memberSince,_this.role,_this.paidUntil);
+  return Object.hash(runtimeType,_this.uid,_this.firstName,_this.lastName,_this.email,_this.city,_this.phone,_this.photoUrl,_this.membershipStatus,_this.membershipRequest,_this.refusalReason,_this.memberNumber,_this.memberSince,_this.role,_this.paidUntil);
 }
 
 @override
 String toString() {
   final _this = this as AppUser;
-  return 'AppUser(uid: ${_this.uid}, firstName: ${_this.firstName}, lastName: ${_this.lastName}, phone: ${_this.phone}, city: ${_this.city}, photoUrl: ${_this.photoUrl}, membershipStatus: ${_this.membershipStatus}, membershipRequest: ${_this.membershipRequest}, refusalReason: ${_this.refusalReason}, memberNumber: ${_this.memberNumber}, memberSince: ${_this.memberSince}, role: ${_this.role}, paidUntil: ${_this.paidUntil})';
+  return 'AppUser(uid: ${_this.uid}, firstName: ${_this.firstName}, lastName: ${_this.lastName}, email: ${_this.email}, city: ${_this.city}, phone: ${_this.phone}, photoUrl: ${_this.photoUrl}, membershipStatus: ${_this.membershipStatus}, membershipRequest: ${_this.membershipRequest}, refusalReason: ${_this.refusalReason}, memberNumber: ${_this.memberNumber}, memberSince: ${_this.memberSince}, role: ${_this.role}, paidUntil: ${_this.paidUntil})';
 }
 
 
@@ -327,7 +328,7 @@ abstract mixin class $AppUserCopyWith<$Res>  {
   factory $AppUserCopyWith(AppUser value, $Res Function(AppUser) _then) = _$AppUserCopyWithImpl;
 @useResult
 $Res call({
- String uid, String firstName, String lastName, String phone, String city, String? photoUrl, MembershipStatus membershipStatus, MembershipRequest? membershipRequest, String? refusalReason, String? memberNumber, DateTime? memberSince, UserRole? role, DateTime? paidUntil
+ String uid, String firstName, String lastName, String email, String city, String? phone, String? photoUrl, MembershipStatus membershipStatus, MembershipRequest? membershipRequest, String? refusalReason, String? memberNumber, DateTime? memberSince, UserRole? role, DateTime? paidUntil
 });
 
 
@@ -344,14 +345,15 @@ class _$AppUserCopyWithImpl<$Res>
 
 /// Create a copy of AppUser
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? uid = null,Object? firstName = null,Object? lastName = null,Object? phone = null,Object? city = null,Object? photoUrl = freezed,Object? membershipStatus = null,Object? membershipRequest = freezed,Object? refusalReason = freezed,Object? memberNumber = freezed,Object? memberSince = freezed,Object? role = freezed,Object? paidUntil = freezed,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? uid = null,Object? firstName = null,Object? lastName = null,Object? email = null,Object? city = null,Object? phone = freezed,Object? photoUrl = freezed,Object? membershipStatus = null,Object? membershipRequest = freezed,Object? refusalReason = freezed,Object? memberNumber = freezed,Object? memberSince = freezed,Object? role = freezed,Object? paidUntil = freezed,}) {
   return _then(AppUser(
 uid: null == uid ? _self.uid : uid // ignore: cast_nullable_to_non_nullable
 as String,firstName: null == firstName ? _self.firstName : firstName // ignore: cast_nullable_to_non_nullable
 as String,lastName: null == lastName ? _self.lastName : lastName // ignore: cast_nullable_to_non_nullable
-as String,phone: null == phone ? _self.phone : phone // ignore: cast_nullable_to_non_nullable
+as String,email: null == email ? _self.email : email // ignore: cast_nullable_to_non_nullable
 as String,city: null == city ? _self.city : city // ignore: cast_nullable_to_non_nullable
-as String,photoUrl: freezed == photoUrl ? _self.photoUrl : photoUrl // ignore: cast_nullable_to_non_nullable
+as String,phone: freezed == phone ? _self.phone : phone // ignore: cast_nullable_to_non_nullable
+as String?,photoUrl: freezed == photoUrl ? _self.photoUrl : photoUrl // ignore: cast_nullable_to_non_nullable
 as String?,membershipStatus: null == membershipStatus ? _self.membershipStatus : membershipStatus // ignore: cast_nullable_to_non_nullable
 as MembershipStatus,membershipRequest: freezed == membershipRequest ? _self.membershipRequest : membershipRequest // ignore: cast_nullable_to_non_nullable
 as MembershipRequest?,refusalReason: freezed == refusalReason ? _self.refusalReason : refusalReason // ignore: cast_nullable_to_non_nullable
@@ -456,10 +458,10 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String uid,  String firstName,  String lastName,  String phone,  String city,  String? photoUrl,  MembershipStatus membershipStatus,  MembershipRequest? membershipRequest,  String? refusalReason,  String? memberNumber,  DateTime? memberSince,  UserRole? role,  DateTime? paidUntil)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String uid,  String firstName,  String lastName,  String email,  String city,  String? phone,  String? photoUrl,  MembershipStatus membershipStatus,  MembershipRequest? membershipRequest,  String? refusalReason,  String? memberNumber,  DateTime? memberSince,  UserRole? role,  DateTime? paidUntil)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _AppUser() when $default != null:
-return $default(_that.uid,_that.firstName,_that.lastName,_that.phone,_that.city,_that.photoUrl,_that.membershipStatus,_that.membershipRequest,_that.refusalReason,_that.memberNumber,_that.memberSince,_that.role,_that.paidUntil);case _:
+return $default(_that.uid,_that.firstName,_that.lastName,_that.email,_that.city,_that.phone,_that.photoUrl,_that.membershipStatus,_that.membershipRequest,_that.refusalReason,_that.memberNumber,_that.memberSince,_that.role,_that.paidUntil);case _:
   return orElse();
 
 }
@@ -477,10 +479,10 @@ return $default(_that.uid,_that.firstName,_that.lastName,_that.phone,_that.city,
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String uid,  String firstName,  String lastName,  String phone,  String city,  String? photoUrl,  MembershipStatus membershipStatus,  MembershipRequest? membershipRequest,  String? refusalReason,  String? memberNumber,  DateTime? memberSince,  UserRole? role,  DateTime? paidUntil)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String uid,  String firstName,  String lastName,  String email,  String city,  String? phone,  String? photoUrl,  MembershipStatus membershipStatus,  MembershipRequest? membershipRequest,  String? refusalReason,  String? memberNumber,  DateTime? memberSince,  UserRole? role,  DateTime? paidUntil)  $default,) {final _that = this;
 switch (_that) {
 case _AppUser():
-return $default(_that.uid,_that.firstName,_that.lastName,_that.phone,_that.city,_that.photoUrl,_that.membershipStatus,_that.membershipRequest,_that.refusalReason,_that.memberNumber,_that.memberSince,_that.role,_that.paidUntil);case _:
+return $default(_that.uid,_that.firstName,_that.lastName,_that.email,_that.city,_that.phone,_that.photoUrl,_that.membershipStatus,_that.membershipRequest,_that.refusalReason,_that.memberNumber,_that.memberSince,_that.role,_that.paidUntil);case _:
   throw StateError('Unexpected subclass');
 
 }
@@ -497,10 +499,10 @@ return $default(_that.uid,_that.firstName,_that.lastName,_that.phone,_that.city,
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String uid,  String firstName,  String lastName,  String phone,  String city,  String? photoUrl,  MembershipStatus membershipStatus,  MembershipRequest? membershipRequest,  String? refusalReason,  String? memberNumber,  DateTime? memberSince,  UserRole? role,  DateTime? paidUntil)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String uid,  String firstName,  String lastName,  String email,  String city,  String? phone,  String? photoUrl,  MembershipStatus membershipStatus,  MembershipRequest? membershipRequest,  String? refusalReason,  String? memberNumber,  DateTime? memberSince,  UserRole? role,  DateTime? paidUntil)?  $default,) {final _that = this;
 switch (_that) {
 case _AppUser() when $default != null:
-return $default(_that.uid,_that.firstName,_that.lastName,_that.phone,_that.city,_that.photoUrl,_that.membershipStatus,_that.membershipRequest,_that.refusalReason,_that.memberNumber,_that.memberSince,_that.role,_that.paidUntil);case _:
+return $default(_that.uid,_that.firstName,_that.lastName,_that.email,_that.city,_that.phone,_that.photoUrl,_that.membershipStatus,_that.membershipRequest,_that.refusalReason,_that.memberNumber,_that.memberSince,_that.role,_that.paidUntil);case _:
   return null;
 
 }
@@ -512,14 +514,16 @@ return $default(_that.uid,_that.firstName,_that.lastName,_that.phone,_that.city,
 @JsonSerializable()
 
 class _AppUser extends AppUser {
-  const _AppUser({required this.uid, required this.firstName, required this.lastName, required this.phone, required this.city, this.photoUrl, this.membershipStatus = MembershipStatus.none, this.membershipRequest, this.refusalReason, this.memberNumber, this.memberSince, this.role, this.paidUntil}): super._();
+  const _AppUser({required this.uid, required this.firstName, required this.lastName, required this.email, required this.city, this.phone, this.photoUrl, this.membershipStatus = MembershipStatus.none, this.membershipRequest, this.refusalReason, this.memberNumber, this.memberSince, this.role, this.paidUntil}): super._();
   factory _AppUser.fromJson(Map<String, dynamic> json) => _$AppUserFromJson(json);
 
 @override final  String uid;
 @override final  String firstName;
 @override final  String lastName;
-@override final  String phone;
+@override final  String email;
 @override final  String city;
+/// Contact facultatif (la connexion se fait par e-mail).
+@override final  String? phone;
 @override final  String? photoUrl;
 @override@JsonKey() final  MembershipStatus membershipStatus;
 @override final  MembershipRequest? membershipRequest;
@@ -542,18 +546,18 @@ Map<String, dynamic> toJson() {
 
 @override
 bool operator ==(Object other) {
-    return identical(this, other) || (other.runtimeType == runtimeType&&other is _AppUser&&(identical(other.uid, uid) || other.uid == uid)&&(identical(other.firstName, firstName) || other.firstName == firstName)&&(identical(other.lastName, lastName) || other.lastName == lastName)&&(identical(other.phone, phone) || other.phone == phone)&&(identical(other.city, city) || other.city == city)&&(identical(other.photoUrl, photoUrl) || other.photoUrl == photoUrl)&&(identical(other.membershipStatus, membershipStatus) || other.membershipStatus == membershipStatus)&&(identical(other.membershipRequest, membershipRequest) || other.membershipRequest == membershipRequest)&&(identical(other.refusalReason, refusalReason) || other.refusalReason == refusalReason)&&(identical(other.memberNumber, memberNumber) || other.memberNumber == memberNumber)&&(identical(other.memberSince, memberSince) || other.memberSince == memberSince)&&(identical(other.role, role) || other.role == role)&&(identical(other.paidUntil, paidUntil) || other.paidUntil == paidUntil));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _AppUser&&(identical(other.uid, uid) || other.uid == uid)&&(identical(other.firstName, firstName) || other.firstName == firstName)&&(identical(other.lastName, lastName) || other.lastName == lastName)&&(identical(other.email, email) || other.email == email)&&(identical(other.city, city) || other.city == city)&&(identical(other.phone, phone) || other.phone == phone)&&(identical(other.photoUrl, photoUrl) || other.photoUrl == photoUrl)&&(identical(other.membershipStatus, membershipStatus) || other.membershipStatus == membershipStatus)&&(identical(other.membershipRequest, membershipRequest) || other.membershipRequest == membershipRequest)&&(identical(other.refusalReason, refusalReason) || other.refusalReason == refusalReason)&&(identical(other.memberNumber, memberNumber) || other.memberNumber == memberNumber)&&(identical(other.memberSince, memberSince) || other.memberSince == memberSince)&&(identical(other.role, role) || other.role == role)&&(identical(other.paidUntil, paidUntil) || other.paidUntil == paidUntil));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
 int get hashCode {
-    return Object.hash(runtimeType,uid,firstName,lastName,phone,city,photoUrl,membershipStatus,membershipRequest,refusalReason,memberNumber,memberSince,role,paidUntil);
+    return Object.hash(runtimeType,uid,firstName,lastName,email,city,phone,photoUrl,membershipStatus,membershipRequest,refusalReason,memberNumber,memberSince,role,paidUntil);
 }
 
 @override
 String toString() {
-    return 'AppUser(uid: $uid, firstName: $firstName, lastName: $lastName, phone: $phone, city: $city, photoUrl: $photoUrl, membershipStatus: $membershipStatus, membershipRequest: $membershipRequest, refusalReason: $refusalReason, memberNumber: $memberNumber, memberSince: $memberSince, role: $role, paidUntil: $paidUntil)';
+    return 'AppUser(uid: $uid, firstName: $firstName, lastName: $lastName, email: $email, city: $city, phone: $phone, photoUrl: $photoUrl, membershipStatus: $membershipStatus, membershipRequest: $membershipRequest, refusalReason: $refusalReason, memberNumber: $memberNumber, memberSince: $memberSince, role: $role, paidUntil: $paidUntil)';
 }
 
 
@@ -564,7 +568,7 @@ abstract mixin class _$AppUserCopyWith<$Res> implements $AppUserCopyWith<$Res> {
   factory _$AppUserCopyWith(_AppUser value, $Res Function(_AppUser) _then) = __$AppUserCopyWithImpl;
 @override @useResult
 $Res call({
- String uid, String firstName, String lastName, String phone, String city, String? photoUrl, MembershipStatus membershipStatus, MembershipRequest? membershipRequest, String? refusalReason, String? memberNumber, DateTime? memberSince, UserRole? role, DateTime? paidUntil
+ String uid, String firstName, String lastName, String email, String city, String? phone, String? photoUrl, MembershipStatus membershipStatus, MembershipRequest? membershipRequest, String? refusalReason, String? memberNumber, DateTime? memberSince, UserRole? role, DateTime? paidUntil
 });
 
 
@@ -581,14 +585,15 @@ class __$AppUserCopyWithImpl<$Res>
 
 /// Create a copy of AppUser
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? uid = null,Object? firstName = null,Object? lastName = null,Object? phone = null,Object? city = null,Object? photoUrl = freezed,Object? membershipStatus = null,Object? membershipRequest = freezed,Object? refusalReason = freezed,Object? memberNumber = freezed,Object? memberSince = freezed,Object? role = freezed,Object? paidUntil = freezed,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? uid = null,Object? firstName = null,Object? lastName = null,Object? email = null,Object? city = null,Object? phone = freezed,Object? photoUrl = freezed,Object? membershipStatus = null,Object? membershipRequest = freezed,Object? refusalReason = freezed,Object? memberNumber = freezed,Object? memberSince = freezed,Object? role = freezed,Object? paidUntil = freezed,}) {
   return _then(_AppUser(
 uid: null == uid ? _self.uid : uid // ignore: cast_nullable_to_non_nullable
 as String,firstName: null == firstName ? _self.firstName : firstName // ignore: cast_nullable_to_non_nullable
 as String,lastName: null == lastName ? _self.lastName : lastName // ignore: cast_nullable_to_non_nullable
-as String,phone: null == phone ? _self.phone : phone // ignore: cast_nullable_to_non_nullable
+as String,email: null == email ? _self.email : email // ignore: cast_nullable_to_non_nullable
 as String,city: null == city ? _self.city : city // ignore: cast_nullable_to_non_nullable
-as String,photoUrl: freezed == photoUrl ? _self.photoUrl : photoUrl // ignore: cast_nullable_to_non_nullable
+as String,phone: freezed == phone ? _self.phone : phone // ignore: cast_nullable_to_non_nullable
+as String?,photoUrl: freezed == photoUrl ? _self.photoUrl : photoUrl // ignore: cast_nullable_to_non_nullable
 as String?,membershipStatus: null == membershipStatus ? _self.membershipStatus : membershipStatus // ignore: cast_nullable_to_non_nullable
 as MembershipStatus,membershipRequest: freezed == membershipRequest ? _self.membershipRequest : membershipRequest // ignore: cast_nullable_to_non_nullable
 as MembershipRequest?,refusalReason: freezed == refusalReason ? _self.refusalReason : refusalReason // ignore: cast_nullable_to_non_nullable

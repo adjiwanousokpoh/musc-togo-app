@@ -6,7 +6,7 @@ AppUser user({MembershipStatus status = MembershipStatus.none, UserRole? role}) 
       uid: 'u',
       firstName: 'A',
       lastName: 'B',
-      phone: '+22890000000',
+      email: 'test@demo.musctogo.tg',
       city: 'Lomé',
       membershipStatus: status,
       role: role,

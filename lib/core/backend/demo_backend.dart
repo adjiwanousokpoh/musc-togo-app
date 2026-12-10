@@ -25,7 +25,7 @@ import 'backend_exception.dart';
 /// Il reproduit les règles du serveur (functions/ et firestore.rules) : mêmes
 /// profils, mêmes refus, mêmes numéros de membre, carte signée en Ed25519,
 /// paiement Mobile Money simulé. Les comptes de démonstration sont ceux de
-/// functions/scripts/seed.ts ; le code SMS est toujours [demoSmsCode].
+/// functions/scripts/seed.ts ; le code reçu par e-mail est toujours [demoCode].
 class DemoBackend
     implements
         AuthRepository,
@@ -44,7 +44,7 @@ class DemoBackend
     if (seed) _seed();
   }
 
-  static const demoSmsCode = '123456';
+  static const demoCode = '123456';
   static const maxCodeAttempts = 3;
 
   /// Un numéro payeur qui finit par 0000 simule un paiement refusé (solde insuffisant).
@@ -55,13 +55,13 @@ class DemoBackend
 
   final _changes = StreamController<void>.broadcast(sync: true);
   final _users = <String, AppUser>{};
-  final _phoneToUid = <String, String>{};
+  final _emailToUid = <String, String>{};
   final _posts = <String, Post>{};
   final _events = <String, ClubEvent>{};
   final _attendees = <String, Set<String>>{};
   final _matches = <String, FootballMatch>{};
   final _payments = <String, Payment>{};
-  final _pendingCodes = <String, ({String phone, int attempts, DateTime expiresAt})>{};
+  final _pendingCodes = <String, ({String email, int attempts, DateTime expiresAt})>{};
   int _nextMemberSequence = 1;
   int _nextId = 1;
   String? _currentUid;
@@ -121,9 +121,9 @@ class DemoBackend
   Stream<String?> uidChanges() => _watch(() => _currentUid);
 
   @override
-  Future<String> sendCode(String phoneE164) async {
+  Future<String> sendCode(String email) async {
     final id = _newId('verif');
-    _pendingCodes[id] = (phone: phoneE164, attempts: 0, expiresAt: _now.add(const Duration(minutes: 5)));
+    _pendingCodes[id] = (email: email, attempts: 0, expiresAt: _now.add(const Duration(minutes: 5)));
     return id;
   }
 
@@ -134,17 +134,17 @@ class DemoBackend
       _pendingCodes.remove(verificationId);
       throw const BackendException('code-expired', 'Ce code a expiré. Demande un nouveau code.');
     }
-    if (code != demoSmsCode) {
+    if (code != demoCode) {
       final attempts = pending.attempts + 1;
       if (attempts >= maxCodeAttempts) {
         _pendingCodes.remove(verificationId);
         throw const BackendException('too-many-attempts', 'Trop d’essais. Réessaie dans 15 minutes.');
       }
-      _pendingCodes[verificationId] = (phone: pending.phone, attempts: attempts, expiresAt: pending.expiresAt);
-      throw const BackendException('invalid-code', 'Code incorrect. Vérifie le SMS et réessaie.');
+      _pendingCodes[verificationId] = (email: pending.email, attempts: attempts, expiresAt: pending.expiresAt);
+      throw const BackendException('invalid-code', 'Code incorrect. Vérifie l’e-mail et réessaie.');
     }
     _pendingCodes.remove(verificationId);
-    _currentUid = _phoneToUid[pending.phone] ??= _newId('uid');
+    _currentUid = _emailToUid[pending.email] ??= _newId('uid');
     _notify();
   }
 
@@ -168,15 +168,16 @@ class DemoBackend
   @override
   Future<void> createProfile({
     required String uid,
-    required String phone,
+    required String email,
+    String? phone,
     required String firstName,
     required String lastName,
     required String city,
   }) async {
     if (uid != _currentUid) _requireProfile(false);
     if (_users.containsKey(uid)) throw const BackendException('already-exists', 'Ce profil existe déjà.');
-    _users[uid] = AppUser(uid: uid, phone: phone, firstName: firstName, lastName: lastName, city: city);
-    _phoneToUid[phone] = uid;
+    _users[uid] = AppUser(uid: uid, email: email, phone: phone, firstName: firstName, lastName: lastName, city: city);
+    _emailToUid[email] = uid;
     _notify();
   }
 
@@ -439,6 +440,7 @@ class DemoBackend
       final isMember = status == MembershipStatus.member;
       _users[uid] = AppUser(
         uid: uid,
+        email: '$uid@demo.musctogo.tg',
         phone: phone,
         firstName: firstName,
         lastName: lastName,
@@ -453,7 +455,7 @@ class DemoBackend
             : null,
         refusalReason: status == MembershipStatus.refused ? 'Inconnu du bureau (démo)' : null,
       );
-      _phoneToUid[phone] = uid;
+      _emailToUid['$uid@demo.musctogo.tg'] = uid;
     }
 
     const m = MembershipStatus.member;

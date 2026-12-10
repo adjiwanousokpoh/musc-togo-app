@@ -38,8 +38,11 @@ abstract class AppUser with _$AppUser {
     required String uid,
     required String firstName,
     required String lastName,
-    required String phone,
+    required String email,
     required String city,
+
+    /// Contact facultatif (la connexion se fait par e-mail).
+    String? phone,
     String? photoUrl,
     @Default(MembershipStatus.none) MembershipStatus membershipStatus,
     MembershipRequest? membershipRequest,

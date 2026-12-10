@@ -22,8 +22,9 @@ _AppUser _$AppUserFromJson(Map<String, dynamic> json) => _AppUser(
   uid: json['uid'] as String,
   firstName: json['firstName'] as String,
   lastName: json['lastName'] as String,
-  phone: json['phone'] as String,
+  email: json['email'] as String,
   city: json['city'] as String,
+  phone: json['phone'] as String?,
   photoUrl: json['photoUrl'] as String?,
   membershipStatus:
       $enumDecodeNullable(
@@ -51,8 +52,9 @@ Map<String, dynamic> _$AppUserToJson(_AppUser instance) => <String, dynamic>{
   'uid': instance.uid,
   'firstName': instance.firstName,
   'lastName': instance.lastName,
-  'phone': instance.phone,
+  'email': instance.email,
   'city': instance.city,
+  'phone': instance.phone,
   'photoUrl': instance.photoUrl,
   'membershipStatus': _$MembershipStatusEnumMap[instance.membershipStatus]!,
   'membershipRequest': instance.membershipRequest,

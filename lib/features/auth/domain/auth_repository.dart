@@ -1,13 +1,14 @@
-/// Connexion par numéro de téléphone et code SMS (cahier M1-01, tâche T10).
+/// Connexion par adresse e-mail et code à 6 chiffres reçu par mail
+/// (décision du 9 déc. : remplace le code SMS, payant).
 abstract interface class AuthRepository {
   /// Personne connectée sur ce téléphone, ou `null`.
   String? get currentUid;
 
   Stream<String?> uidChanges();
 
-  /// Envoie le code SMS ; renvoie l'identifiant de la vérification.
-  /// [phoneE164] : numéro normalisé par PhoneNumbers.normalize.
-  Future<String> sendCode(String phoneE164);
+  /// Envoie le code par e-mail ; renvoie l'identifiant de la vérification.
+  /// [email] : adresse normalisée par Emails.normalize.
+  Future<String> sendCode(String email);
 
   /// Vérifie le code reçu et connecte la personne. Lève BackendException
   /// (invalid-code, code-expired, too-many-attempts).

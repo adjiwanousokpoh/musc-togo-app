@@ -8,7 +8,8 @@ abstract interface class UserRepository {
   /// Création du profil à l'inscription (parcours §2.4) : toujours « inscrit ».
   Future<void> createProfile({
     required String uid,
-    required String phone,
+    required String email,
+    String? phone,
     required String firstName,
     required String lastName,
     required String city,

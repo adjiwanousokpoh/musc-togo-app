@@ -18,25 +18,25 @@ void main() {
 
   group('connexion par SMS (M1-01)', () {
     test('le bon code connecte le compte lié au numéro', () async {
-      final id = await backend.sendCode('+22890000004');
-      await backend.confirmCode(verificationId: id, code: DemoBackend.demoSmsCode);
+      final id = await backend.sendCode('membre-a-jour@demo.musctogo.tg');
+      await backend.confirmCode(verificationId: id, code: DemoBackend.demoCode);
       expect(backend.currentUid, 'membre-a-jour');
     });
 
     test('un nouveau numéro donne un compte sans profil', () async {
-      final id = await backend.sendCode('+22891234567');
-      await backend.confirmCode(verificationId: id, code: DemoBackend.demoSmsCode);
+      final id = await backend.sendCode('edem@gmail.com');
+      await backend.confirmCode(verificationId: id, code: DemoBackend.demoCode);
       expect(backend.currentUid, isNotNull);
       expect(await backend.watchUser(backend.currentUid!).first, isNull);
     });
 
     test('3 essais faux bloquent la vérification', () async {
-      final id = await backend.sendCode('+22890000004');
+      final id = await backend.sendCode('membre-a-jour@demo.musctogo.tg');
       await expectLater(backend.confirmCode(verificationId: id, code: '000000'), throwsBackend('invalid-code'));
       await expectLater(backend.confirmCode(verificationId: id, code: '000000'), throwsBackend('invalid-code'));
       await expectLater(backend.confirmCode(verificationId: id, code: '000000'), throwsBackend('too-many-attempts'));
       await expectLater(
-        backend.confirmCode(verificationId: id, code: DemoBackend.demoSmsCode),
+        backend.confirmCode(verificationId: id, code: DemoBackend.demoCode),
         throwsBackend('code-expired'),
       );
     });
@@ -44,10 +44,10 @@ void main() {
 
   group('inscription et adhésion (parcours §2, §3)', () {
     test('un nouveau compte devient inscrit, demande, puis est validé par le bureau', () async {
-      final id = await backend.sendCode('+22891234567');
-      await backend.confirmCode(verificationId: id, code: DemoBackend.demoSmsCode);
+      final id = await backend.sendCode('edem@gmail.com');
+      await backend.confirmCode(verificationId: id, code: DemoBackend.demoCode);
       final uid = backend.currentUid!;
-      await backend.createProfile(uid: uid, phone: '+22891234567', firstName: 'Edem', lastName: 'K', city: 'Lomé');
+      await backend.createProfile(uid: uid, email: 'edem@gmail.com', firstName: 'Edem', lastName: 'K', city: 'Lomé');
       expect(Profile.of(await backend.watchUser(uid).first), Profile.registered);
 
       await backend.requestMembership(claimsExistingMember: false);
