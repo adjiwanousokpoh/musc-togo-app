@@ -3,45 +3,44 @@
 -- annonces. Une annonce peut être liée à un événement (event_id facultatif)
 -- et peut notifier les membres à sa publication.
 --
--- Cette migration renomme la table public.posts en public.annonces et y
--- ajoute les champs spécifiques aux annonces. Les grants et politiques
--- existants sur posts suivent le renommage ; on les recrée explicitement
--- avec le nouveau nom pour clarté.
+-- Cette migration renomme la table posts en annonces et y ajoute les champs
+-- spécifiques aux annonces. Les grants et politiques existants sur posts
+-- suivent le renommage ; on les recrée explicitement avec le nouveau nom.
 
 create type public.announcement_type as enum ('message', 'evenement');
 
-alter table public.posts rename to public.annonces;
+alter table posts rename to annonces;
 
-alter index public.posts_feed_idx rename to public.annonces_feed_idx;
+alter index posts_feed_idx rename to annonces_feed_idx;
 
-alter trigger public.posts_touch on public.annonces rename to public.annonces_touch;
+alter trigger posts_touch on annonces rename to annonces_touch;
 
-drop policy if exists "actualités : lecture selon le public" on public.annonces;
-create policy "annonces : lecture selon le public" on public.annonces for select
+drop policy if exists "actualités : lecture selon le public" on annonces;
+create policy "annonces : lecture selon le public" on annonces for select
   using (app.can_read(audience));
 
-drop policy if exists "actualités : création par le bureau" on public.annonces;
-create policy "annonces : création par le bureau" on public.annonces for insert to authenticated
+drop policy if exists "actualités : création par le bureau" on annonces;
+create policy "annonces : création par le bureau" on annonces for insert to authenticated
   with check (app.has_role('board', 'president', 'superadmin') and author_id = app.uid());
 
-drop policy if exists "actualités : modification par le bureau" on public.annonces;
-create policy "annonces : modification par le bureau" on public.annonces for update to authenticated
+drop policy if exists "actualités : modification par le bureau" on annonces;
+create policy "annonces : modification par le bureau" on annonces for update to authenticated
   using (app.has_role('board', 'president', 'superadmin'))
   with check (app.has_role('board', 'president', 'superadmin'));
 
-drop policy if exists "actualités : suppression par le bureau" on public.annonces;
-create policy "annonces : suppression par le bureau" on public.annonces for delete to authenticated
+drop policy if exists "actualités : suppression par le bureau" on annonces;
+create policy "annonces : suppression par le bureau" on annonces for delete to authenticated
   using (app.has_role('board', 'president', 'superadmin'));
 
-alter table public.annonces
+alter table annonces
   add column event_id uuid references public.events (id),
   add column type public.announcement_type not null default 'message',
   add column notifier boolean not null default false;
 
-create index annonces_event_idx on public.annonces (event_id);
+create index annonces_event_idx on annonces (event_id);
 
-grant select on public.annonces to anon, authenticated;
-grant insert, update, delete on public.annonces to authenticated;
+grant select on annonces to anon, authenticated;
+grant insert, update, delete on annonces to authenticated;
 
 -- Images des annonces : le bureau (bucket 'posts' conservé, noms de
 -- politiques mis à jour pour cohérence).

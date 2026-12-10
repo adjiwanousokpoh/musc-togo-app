@@ -5,8 +5,8 @@
 -- (gérée côté app par Claude). match_id référence public.matches (id texte).
 
 alter table public.events
-  add column match_id text references public.matches (id);
+  add column if not exists match_id text references public.matches (id);
 
-create index events_match_idx on public.events (match_id);
+create index if not exists events_match_idx on public.events (match_id);
 
 comment on column public.events.match_id is 'Identifiant du match Manchester United lié à cet événement (projection, sortie, etc.).';
