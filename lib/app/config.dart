@@ -17,6 +17,10 @@ enum Backend {
 /// publishable sont publiques par conception : la sécurité vient des règles
 /// RLS de la base. Ne jamais mettre ici la clé secret / service_role.
 abstract final class SupabaseProject {
+  /// Clé publique des cartes de membre ; la clé privée est dans les secrets
+  /// Supabase (MEMBER_CARD_PRIVATE_KEY), utilisée par issue-member-card.
+  static const memberCardPublicKey = 'PbL6R71/AWYHcBYHyMo/TJk/wYLh6kxAmpV12fUVdaQ=';
+
   static const url = 'https://pavsxcycqctosbsujxxy.supabase.co';
   static const publishableKey = 'sb_publishable_ihXRxgmbCC4ciT3Jvrv8iA_CDRjseGL';
 }
@@ -44,15 +48,16 @@ class AppConfig {
   static const dev = AppConfig(
     environment: AppEnvironment.dev,
     backend: String.fromEnvironment('BACKEND') == 'supabase' ? Backend.supabase : Backend.fake,
-    memberCardPublicKeyBase64: 'K9yu9oLFvsJgkSwurCxzwWyja3JYuWn6bMrXvQgoJNQ=',
+    memberCardPublicKeyBase64: String.fromEnvironment('BACKEND') == 'supabase'
+        ? SupabaseProject.memberCardPublicKey
+        : 'K9yu9oLFvsJgkSwurCxzwWyja3JYuWn6bMrXvQgoJNQ=',
   );
 
-  /// Version prod : projet Supabase ; la clé des cartes sera créée côté
-  /// serveur au portage (T05).
+  /// Version prod : projet Supabase.
   static const prod = AppConfig(
     environment: AppEnvironment.prod,
     backend: Backend.supabase,
-    memberCardPublicKeyBase64: '',
+    memberCardPublicKeyBase64: SupabaseProject.memberCardPublicKey,
   );
 }
 
