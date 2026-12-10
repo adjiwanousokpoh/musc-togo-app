@@ -13,7 +13,7 @@ enum Backend {
   supabase,
 }
 
-/// Projet Supabase « musc-togo » (région West EU). L'URL et la clé
+/// Projet Supabase « musc-togo » (région us-west-2, Oregon). L'URL et la clé
 /// publishable sont publiques par conception : la sécurité vient des règles
 /// RLS de la base. Ne jamais mettre ici la clé secret / service_role.
 abstract final class SupabaseProject {

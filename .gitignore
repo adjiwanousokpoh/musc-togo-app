@@ -56,3 +56,8 @@ functions/lib/
 functions/.secret.local
 *-debug.log
 .firebase/
+
+# Supabase (fichiers locaux de l outil)
+supabase/.temp/
+supabase/.branches/
+supabase/functions/.env
