@@ -52,13 +52,14 @@ void main() {
     expect(find.bySemanticsLabel('Logo MUSC TOGO'), findsOneWidget);
 
     await waitForSplash(tester);
-    expect(find.text('Bienvenue dans la famille MUSC TOGO'), findsOneWidget);
+    expect(find.text('Bienvenue dans'), findsOneWidget);
+    expect(find.textContaining('MUSC TOGO', findRichText: true), findsWidgets);
 
     for (var i = 0; i < 3; i++) {
       await tester.tap(find.text('Suivant'));
       await tester.pumpAndSettle();
     }
-    expect(find.text('Ne rate plus rien'), findsOneWidget);
+    expect(find.textContaining('plus rien !', findRichText: true), findsOneWidget);
 
     await tester.tap(find.text('Commencer'));
     await tester.pumpAndSettle();
@@ -66,10 +67,14 @@ void main() {
     expect(find.text("J'ai déjà un compte ? Se connecter"), findsOneWidget);
   });
 
-  testWidgets('« Passer » mène directement à l\'écran de bienvenue et ne remontre pas les slides',
+  testWidgets('« Passer » mène à la dernière slide, puis à l\'écran de bienvenue, sans remontrer les slides',
       (tester) async {
     await pumpApp(tester);
     await waitForSplash(tester);
+
+    await tester.tap(find.text('Passer'));
+    await tester.pumpAndSettle();
+    expect(find.text('Commencer'), findsOneWidget);
 
     await tester.tap(find.text('Passer'));
     await tester.pumpAndSettle();

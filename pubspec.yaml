@@ -74,6 +74,7 @@ flutter:
 
   assets:
     - assets/images/
+    - assets/images/onboarding/
 
   # Polices de la charte (maquettes Claude Design), embarquées pour
   # fonctionner hors connexion. Licence SIL OFL : assets/fonts/OFL-*.txt.

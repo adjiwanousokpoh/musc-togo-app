@@ -22,32 +22,65 @@ class AppLocalizationsFr extends AppLocalizations {
   String get onboardingStart => 'Commencer';
 
   @override
-  String get onboarding1Title => 'Bienvenue dans la famille MUSC TOGO';
+  String get onboarding1Eyebrow => 'Bienvenue dans';
+
+  @override
+  String get onboarding1Line1 => 'La famille';
+
+  @override
+  String get onboarding1Line2 => 'MUSC TOGO';
 
   @override
   String get onboarding1Body =>
       'Le fan club des supporters de Manchester United au Togo, désormais dans ta poche.';
 
   @override
-  String get onboarding2Title => 'Ta carte de membre, toujours sur toi';
+  String get onboarding1PhotoLabel =>
+      'Joueurs de Manchester United réunis pour fêter un but';
+
+  @override
+  String get onboarding2Line1 => 'Ta carte de membre,';
+
+  @override
+  String get onboarding2Line2 => 'toujours sur toi';
 
   @override
   String get onboarding2Body =>
-      'Une carte numérique avec QR code, disponible même sans internet.';
+      'Carte numérique avec QR code, disponible même sans internet.';
 
   @override
-  String get onboarding3Title => 'Ta cotisation en quelques secondes';
+  String get onboarding2PhotoLabel =>
+      'Joueur de Manchester United de dos, numéro 8, levant le doigt vers les tribunes';
+
+  @override
+  String get onboarding3Line1 => 'Ta cotisation';
+
+  @override
+  String get onboarding3Line2 => 'toujours à jour';
 
   @override
   String get onboarding3Body =>
-      'Paiement par T-Money ou Moov Money (Flooz), reçu immédiat, plus de registre papier.';
+      'Le trésorier enregistre ton paiement dans l’app : tu vois ton statut et tu reçois ton reçu. Fini le registre papier.';
 
   @override
-  String get onboarding4Title => 'Ne rate plus rien';
+  String get onboarding3PhotoLabel =>
+      'Joueur de Manchester United souriant sur la pelouse';
+
+  @override
+  String get onboarding4Line1 => 'Ne rate';
+
+  @override
+  String get onboarding4Line2 => 'plus rien !';
 
   @override
   String get onboarding4Body =>
       'Projections de matchs, sorties, annonces du bureau et rappels avant chaque match.';
+
+  @override
+  String get onboarding4PhotoLabel => 'Action de match à Old Trafford';
+
+  @override
+  String get onboardingPrevious => 'Slide précédente';
 
   @override
   String onboardingPageLabel(int current, int total) {

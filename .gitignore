@@ -49,6 +49,8 @@ app.*.map.json
 
 # Logo du club : fourni localement, hors Git tant que son usage Play Store n est pas tranché.
 assets/images/logo.*
+# Photos de l onboarding : photos de presse (Inspiration), pas au club ; hors Git.
+assets/images/onboarding/
 
 # Firebase / Cloud Functions
 functions/node_modules/

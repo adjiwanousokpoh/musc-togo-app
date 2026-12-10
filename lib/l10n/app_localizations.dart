@@ -115,11 +115,23 @@ abstract class AppLocalizations {
   /// **'Commencer'**
   String get onboardingStart;
 
-  /// No description provided for @onboarding1Title.
+  /// No description provided for @onboarding1Eyebrow.
   ///
   /// In fr, this message translates to:
-  /// **'Bienvenue dans la famille MUSC TOGO'**
-  String get onboarding1Title;
+  /// **'Bienvenue dans'**
+  String get onboarding1Eyebrow;
+
+  /// No description provided for @onboarding1Line1.
+  ///
+  /// In fr, this message translates to:
+  /// **'La famille'**
+  String get onboarding1Line1;
+
+  /// No description provided for @onboarding1Line2.
+  ///
+  /// In fr, this message translates to:
+  /// **'MUSC TOGO'**
+  String get onboarding1Line2;
 
   /// No description provided for @onboarding1Body.
   ///
@@ -127,41 +139,89 @@ abstract class AppLocalizations {
   /// **'Le fan club des supporters de Manchester United au Togo, désormais dans ta poche.'**
   String get onboarding1Body;
 
-  /// No description provided for @onboarding2Title.
+  /// No description provided for @onboarding1PhotoLabel.
   ///
   /// In fr, this message translates to:
-  /// **'Ta carte de membre, toujours sur toi'**
-  String get onboarding2Title;
+  /// **'Joueurs de Manchester United réunis pour fêter un but'**
+  String get onboarding1PhotoLabel;
+
+  /// No description provided for @onboarding2Line1.
+  ///
+  /// In fr, this message translates to:
+  /// **'Ta carte de membre,'**
+  String get onboarding2Line1;
+
+  /// No description provided for @onboarding2Line2.
+  ///
+  /// In fr, this message translates to:
+  /// **'toujours sur toi'**
+  String get onboarding2Line2;
 
   /// No description provided for @onboarding2Body.
   ///
   /// In fr, this message translates to:
-  /// **'Une carte numérique avec QR code, disponible même sans internet.'**
+  /// **'Carte numérique avec QR code, disponible même sans internet.'**
   String get onboarding2Body;
 
-  /// No description provided for @onboarding3Title.
+  /// No description provided for @onboarding2PhotoLabel.
   ///
   /// In fr, this message translates to:
-  /// **'Ta cotisation en quelques secondes'**
-  String get onboarding3Title;
+  /// **'Joueur de Manchester United de dos, numéro 8, levant le doigt vers les tribunes'**
+  String get onboarding2PhotoLabel;
+
+  /// No description provided for @onboarding3Line1.
+  ///
+  /// In fr, this message translates to:
+  /// **'Ta cotisation'**
+  String get onboarding3Line1;
+
+  /// No description provided for @onboarding3Line2.
+  ///
+  /// In fr, this message translates to:
+  /// **'toujours à jour'**
+  String get onboarding3Line2;
 
   /// No description provided for @onboarding3Body.
   ///
   /// In fr, this message translates to:
-  /// **'Paiement par T-Money ou Moov Money (Flooz), reçu immédiat, plus de registre papier.'**
+  /// **'Le trésorier enregistre ton paiement dans l’app : tu vois ton statut et tu reçois ton reçu. Fini le registre papier.'**
   String get onboarding3Body;
 
-  /// No description provided for @onboarding4Title.
+  /// No description provided for @onboarding3PhotoLabel.
   ///
   /// In fr, this message translates to:
-  /// **'Ne rate plus rien'**
-  String get onboarding4Title;
+  /// **'Joueur de Manchester United souriant sur la pelouse'**
+  String get onboarding3PhotoLabel;
+
+  /// No description provided for @onboarding4Line1.
+  ///
+  /// In fr, this message translates to:
+  /// **'Ne rate'**
+  String get onboarding4Line1;
+
+  /// No description provided for @onboarding4Line2.
+  ///
+  /// In fr, this message translates to:
+  /// **'plus rien !'**
+  String get onboarding4Line2;
 
   /// No description provided for @onboarding4Body.
   ///
   /// In fr, this message translates to:
   /// **'Projections de matchs, sorties, annonces du bureau et rappels avant chaque match.'**
   String get onboarding4Body;
+
+  /// No description provided for @onboarding4PhotoLabel.
+  ///
+  /// In fr, this message translates to:
+  /// **'Action de match à Old Trafford'**
+  String get onboarding4PhotoLabel;
+
+  /// No description provided for @onboardingPrevious.
+  ///
+  /// In fr, this message translates to:
+  /// **'Slide précédente'**
+  String get onboardingPrevious;
 
   /// No description provided for @onboardingPageLabel.
   ///
