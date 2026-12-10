@@ -29,6 +29,10 @@ abstract final class Routes {
 
   /// App complète, membres validés.
   static const home = '/accueil';
+  static const news = '/actus';
+  static const matches = '/matchs';
+  static const events = '/evenements';
+  static const memberCard = '/carte';
 
   static const community = '/communaute';
   static const memberDetail = '/communaute/membre';

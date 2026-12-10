@@ -7,15 +7,20 @@ import '../features/auth/presentation/identifier_screen.dart';
 import '../features/auth/presentation/profile_form_screen.dart';
 import '../features/auth/presentation/request_sent_screen.dart';
 import '../features/auth/presentation/rules_screen.dart';
+import '../features/events/presentation/events_screen.dart';
+import '../features/matches/presentation/matches_screen.dart';
 import '../features/members/domain/app_user.dart';
 import '../features/members/presentation/community_screen.dart';
 import '../features/members/presentation/edit_profile_screen.dart';
 import '../features/members/presentation/help_screen.dart';
 import '../features/members/presentation/home_gate.dart';
+import '../features/members/presentation/main_shell.dart';
+import '../features/members/presentation/member_card_screen.dart';
 import '../features/members/presentation/member_detail_screen.dart';
 import '../features/members/presentation/privacy_screen.dart';
 import '../features/members/presentation/profile_only_screen.dart';
 import '../features/members/presentation/profile_screen.dart';
+import '../features/posts/presentation/news_screen.dart';
 import '../features/onboarding/presentation/onboarding_screen.dart';
 import '../features/onboarding/presentation/splash_screen.dart';
 import '../features/onboarding/presentation/welcome_screen.dart';
@@ -43,11 +48,20 @@ final routerProvider = Provider<GoRouter>((ref) {
       page(Routes.editProfile, (_, _) => const EditProfileScreen()),
       page(Routes.privacy, (_, _) => const PrivacyScreen()),
       page(Routes.helpContact, (_, _) => const HelpScreen()),
-      page(Routes.home, (_, _) => const HomeGate()),
       page(Routes.community, (_, _) => const CommunityScreen()),
       GoRoute(
         path: Routes.memberDetail,
         builder: (_, state) => MemberDetailScreen(member: state.extra! as AppUser),
+      ),
+      ShellRoute(
+        builder: (_, state, child) => MainShell(child: child),
+        routes: [
+          page(Routes.home, (_, _) => const HomeGate()),
+          page(Routes.news, (_, _) => const NewsScreen()),
+          page(Routes.matches, (_, _) => const MatchesScreen()),
+          page(Routes.events, (_, _) => const EventsScreen()),
+          page(Routes.memberCard, (_, _) => const MemberCardScreen()),
+        ],
       ),
     ],
   );

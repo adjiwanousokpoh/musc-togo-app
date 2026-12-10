@@ -1,4 +1,3 @@
-import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
@@ -20,29 +19,7 @@ class DashboardScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final user = ref.watch(currentUserProvider).value;
     if (user == null) return const SizedBox.shrink();
-
-    return AnnotatedRegion<SystemUiOverlayStyle>(
-      value: const SystemUiOverlayStyle(
-        statusBarColor: Colors.transparent,
-        statusBarIconBrightness: Brightness.dark,
-        systemNavigationBarColor: Colors.transparent,
-        systemNavigationBarIconBrightness: Brightness.dark,
-      ),
-      child: Scaffold(
-        backgroundColor: Colors.white,
-        body: Stack(
-          children: [
-            _DashboardBody(user: user),
-            const Positioned(
-              left: 16,
-              right: 16,
-              bottom: 20,
-              child: _BottomTabBar(currentIndex: 0),
-            ),
-          ],
-        ),
-      ),
-    );
+    return _DashboardBody(user: user);
   }
 }
 
@@ -72,6 +49,8 @@ class _DashboardBody extends ConsumerWidget {
         _MatchesSection(ref: ref),
         const SizedBox(height: 24),
         const _BirthdaySection(),
+        const SizedBox(height: 24),
+        const _CommunityLink(),
         const SizedBox(height: 24),
         _EventsSection(ref: ref),
         const SizedBox(height: 24),
@@ -776,58 +755,40 @@ class _SectionHeader extends StatelessWidget {
   }
 }
 
-// ─────────────────────────────────────── Bottom tab bar
+// ─────────────────────────────────────── Community link
 
-class _BottomTabBar extends StatelessWidget {
-  const _BottomTabBar({required this.currentIndex});
-  final int currentIndex;
-
-  static const _labels = ['Accueil', 'Actus', 'Matchs', 'Événements', 'Carte'];
-  static const _icons = [
-    Icons.home_rounded,
-    Icons.article_outlined,
-    Icons.sports_soccer_rounded,
-    Icons.event_rounded,
-    Icons.badge_outlined,
-  ];
+class _CommunityLink extends StatelessWidget {
+  const _CommunityLink();
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      height: 76,
-      decoration: BoxDecoration(
-        color: Colors.black.withValues(alpha: 0.85),
-        borderRadius: BorderRadius.circular(38),
-        boxShadow: [BoxShadow(color: const Color(0xFF280004).withValues(alpha: 0.45), blurRadius: 32, offset: const Offset(0, 12))],
-      ),
-      padding: const EdgeInsets.symmetric(horizontal: 10),
-      child: Row(
-        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-        children: List.generate(5, (i) {
-          final isActive = i == currentIndex;
-          return GestureDetector(
-            onTap: () {},
-            child: Semantics(
-              label: _labels[i],
-              selected: isActive,
-              child: Container(
-                width: 56,
-                height: 56,
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  color: isActive ? Colors.black : Colors.white.withValues(alpha: 0.16),
-                ),
-                alignment: Alignment.center,
-                child: Icon(
-                  _icons[i],
-                  size: 24,
-                  color: isActive ? MuscColors.yellow : Colors.white,
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 24),
+      child: GestureDetector(
+        onTap: () => context.push(Routes.community),
+        child: Container(
+          height: 64,
+          decoration: BoxDecoration(
+            color: MuscColors.black,
+            borderRadius: BorderRadius.circular(28),
+          ),
+          padding: const EdgeInsets.symmetric(horizontal: 20),
+          child: Row(
+            children: [
+              const Icon(Icons.people_rounded, size: 24, color: Colors.white),
+              const SizedBox(width: 12),
+              const Expanded(
+                child: Text(
+                  'Ma communauté',
+                  style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: Colors.white, fontFamily: MuscFonts.text),
                 ),
               ),
-            ),
-          );
-        }),
+              Icon(Icons.chevron_right_rounded, size: 24, color: Colors.white.withValues(alpha: 0.6)),
+            ],
+          ),
+        ),
       ),
     );
   }
 }
+

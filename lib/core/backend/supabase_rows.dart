@@ -32,6 +32,11 @@ abstract final class SupabaseRows {
       sexVisible: (row['sex_visible'] as bool?) ?? false,
       birthDate: row['birth_date'] == null ? null : DateTime.parse(row['birth_date'] as String),
       birthDateVisible: (row['birth_date_visible'] as bool?) ?? false,
+      profession: row['profession'] as String?,
+      bio: row['bio'] as String?,
+      whatsappNumber: row['whatsapp_number'] as String?,
+      professionVisible: (row['profession_visible'] as bool?) ?? true,
+      whatsappVisible: (row['whatsapp_visible'] as bool?) ?? false,
       membershipStatus: status,
       membershipRequest: requestedAt == null
           ? null
