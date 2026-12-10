@@ -39,7 +39,7 @@ values ('t-super', 't-super@demo.musctogo.tg', 'Super', 'Admin', 'Lomé', 'membe
        ('t-treso', 't-treso@demo.musctogo.tg', 'Tré', 'Sorier', 'Kara', 'member', 'treasurer', 'MUSC-2026-9004'),
        ('t-membre', 't-membre@demo.musctogo.tg', 'Kossi', 'Agbéko', 'Lomé', 'member', null, 'MUSC-2026-9005');
 update public.settings set dues_amount_xof = 12000, dues_period_months = 12 where id = 1;
-insert into public.posts (audience, title, author_id) values ('public', 'Annonce publique', 't-bureau'), ('members', 'Réservé aux membres', 't-bureau');
+insert into public.annonces (audience, title, author_id) values ('public', 'Annonce publique', 't-bureau'), ('members', 'Réservé aux membres', 't-bureau');
 
 -- ---------------------------------------------------------------- inscription
 select pg_temp.as_user('t-nouveau');
@@ -57,10 +57,10 @@ select pg_temp.denied($$update public.profiles set membership_status = 'member' 
 select pg_temp.denied($$update public.profiles set role = 'superadmin' where id = 't-nouveau'$$, 'se donner un rôle');
 select pg_temp.denied($$update public.profiles set paid_until = now() + interval '5 years' where id = 't-nouveau'$$, 'prolonger sa cotisation');
 select pg_temp.check((select count(*) = 1 from public.profiles), 'un inscrit ne voit que son profil');
-select pg_temp.check((select count(*) = 1 from public.posts), 'un inscrit ne voit que les actualités publiques');
+select pg_temp.check((select count(*) = 1 from public.annonces), 'un inscrit ne voit que les actualités publiques');
 
 select pg_temp.as_visitor();
-select pg_temp.check((select count(*) = 1 from public.posts), 'un visiteur voit les actualités publiques');
+select pg_temp.check((select count(*) = 1 from public.annonces), 'un visiteur voit les actualités publiques');
 select pg_temp.denied($$select * from public.profiles$$, 'un visiteur lit les profils');
 select pg_temp.denied($$select public.request_membership(false, true)$$, 'un visiteur ne demande pas l''adhésion');
 
@@ -81,7 +81,7 @@ select pg_temp.check(public.review_membership('t-nouveau', 'approve') = format('
 select pg_temp.denied($$select public.review_membership('t-nouveau', 'approve')$$, 'valider deux fois');
 
 select pg_temp.as_user('t-nouveau');
-select pg_temp.check((select count(*) = 2 from public.posts), 'un membre voit aussi les actualités réservées');
+select pg_temp.check((select count(*) = 2 from public.annonces), 'un membre voit aussi les actualités réservées');
 
 -- ---------------------------------------------------------------- rôles
 select pg_temp.as_user('t-bureau');

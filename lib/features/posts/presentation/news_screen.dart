@@ -23,7 +23,7 @@ class NewsScreen extends ConsumerWidget {
             padding: const EdgeInsets.only(left: 24, right: 24, top: 24, bottom: 120),
             children: [
               const Text(
-                'Actus du club',
+                'Annonces du club',
                 style: TextStyle(fontSize: 28, fontWeight: FontWeight.w700, color: Color(0xFF111111), fontFamily: MuscFonts.text),
               ),
               const SizedBox(height: 24),
@@ -41,7 +41,7 @@ class NewsScreen extends ConsumerWidget {
                         Icon(Icons.article_outlined, size: 64, color: Color(0xFFCCCCCC)),
                         SizedBox(height: 16),
                         Text(
-                          'Aucune actu pour le moment',
+                          'Aucune annonce pour le moment',
                           style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600, color: Color(0xFF555555), fontFamily: MuscFonts.text),
                         ),
                         SizedBox(height: 8),

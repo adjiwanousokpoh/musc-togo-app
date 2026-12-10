@@ -19,7 +19,7 @@ class _MainShellState extends State<MainShell> {
     Routes.news,
     Routes.matches,
     Routes.events,
-    Routes.memberCard,
+    Routes.community,
   ];
 
   int _indexFromLocation(String location) {
@@ -69,13 +69,13 @@ class _BottomTabBar extends StatelessWidget {
   final int currentIndex;
   final ValueChanged<int> onTap;
 
-  static const _labels = ['Accueil', 'Actus', 'Matchs', 'Événements', 'Carte'];
+  static const _labels = ['Accueil', 'Annonces', 'Matchs', 'Événements', 'Communauté'];
   static const _icons = [
     Icons.home_rounded,
     Icons.article_outlined,
     Icons.sports_soccer_rounded,
     Icons.event_rounded,
-    Icons.badge_outlined,
+    Icons.people_rounded,
   ];
 
   @override

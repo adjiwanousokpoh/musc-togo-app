@@ -26,10 +26,11 @@ abstract final class Routes {
   static const editProfile = '/mon-profil/modifier';
   static const privacy = '/mon-profil/confidentialite';
   static const helpContact = '/mon-profil/aide';
+  static const notifications = '/mon-profil/notifications';
 
   /// App complète, membres validés.
   static const home = '/accueil';
-  static const news = '/actus';
+  static const news = '/annonces';
   static const matches = '/matchs';
   static const events = '/evenements';
   static const memberCard = '/carte';

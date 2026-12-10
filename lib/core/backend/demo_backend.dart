@@ -436,6 +436,9 @@ class DemoBackend
   Stream<List<FootballMatch>> watchMatches() =>
       _watch(() => _matches.values.toList()..sort((a, b) => a.kickoffAt.compareTo(b.kickoffAt)));
 
+  @override
+  Future<void> syncMatches() async {}
+
   // ---------------------------------------------------------------- PaymentRepository
 
   @override
@@ -495,9 +498,24 @@ class DemoBackend
   void _seed() {
     final now = _now;
     DateTime days(int n) => now.add(Duration(days: n));
+    DateTime birthdayThisYear(int month, int day) => DateTime(now.year, month, day);
 
-    void person(String uid, String phone, String firstName, String lastName, String city,
-        {MembershipStatus status = MembershipStatus.none, UserRole? role, int? paidInDays, bool claims = false}) {
+    void person(
+      String uid, String phone, String firstName, String lastName, String city, {
+      MembershipStatus status = MembershipStatus.none,
+      UserRole? role,
+      int? paidInDays,
+      bool claims = false,
+      Sex? sex,
+      DateTime? birthDate,
+      bool birthDateVisible = false,
+      String? profession,
+      String? bio,
+      String? whatsappNumber,
+      bool professionVisible = true,
+      bool whatsappVisible = false,
+      int? memberSinceDays,
+    }) {
       final isMember = status == MembershipStatus.member;
       _users[uid] = AppUser(
         uid: uid,
@@ -506,51 +524,301 @@ class DemoBackend
         firstName: firstName,
         lastName: lastName,
         city: city,
+        sex: sex,
+        birthDate: birthDate,
+        birthDateVisible: birthDateVisible,
+        profession: profession,
+        bio: bio,
+        whatsappNumber: whatsappNumber,
+        professionVisible: professionVisible,
+        whatsappVisible: whatsappVisible,
         membershipStatus: status,
         role: role,
-        memberNumber: isMember ? '$memberNumberPrefix-${now.toUtc().year}-${(_nextMemberSequence++).toString().padLeft(4, '0')}' : null,
-        memberSince: isMember ? days(-300) : null,
+        memberNumber: isMember ? '$memberNumberPrefix-${now.toUtc().year}-${(_nextMemberSequence++).toString().padLeft(4, "0")}' : null,
+        memberSince: isMember ? days(memberSinceDays ?? -300) : null,
         paidUntil: paidInDays == null ? null : days(paidInDays),
         membershipRequest: status == MembershipStatus.pending
             ? MembershipRequest(requestedAt: days(-2), claimsExistingMember: claims)
             : null,
-        refusalReason: status == MembershipStatus.refused ? 'Inconnu du bureau (démo)' : null,
+        refusalReason: status == MembershipStatus.refused ? 'Photo de profil non conforme. Merci de mettre une photo visible.' : null,
       );
       _emailToUid['$uid@demo.musctogo.tg'] = uid;
     }
 
     const m = MembershipStatus.member;
-    person('superadmin', '+22890000001', 'Président', 'Démo', 'Lomé', status: m, role: UserRole.superadmin, paidInDays: 200);
-    person('bureau', '+22890000002', 'Secrétaire', 'Démo', 'Lomé', status: m, role: UserRole.board, paidInDays: 120);
-    person('tresorier', '+22890000003', 'Trésorier', 'Démo', 'Kara', status: m, role: UserRole.treasurer, paidInDays: 30);
-    person('membre-a-jour', '+22890000004', 'Kossi', 'Agbéko', 'Lomé', status: m, paidInDays: 90);
-    person('membre-en-retard', '+22890000005', 'Ama', 'Mensah', 'Sokodé', status: m, paidInDays: -20);
-    person('membre-a-regler', '+22890000006', 'Yao', 'Kpodar', 'Kpalimé', status: m);
-    person('demande-1', '+22890000007', 'Afi', 'Lawson', 'Lomé', status: MembershipStatus.pending, claims: true);
-    person('demande-2', '+22890000008', 'Komla', 'Adjo', 'Atakpamé', status: MembershipStatus.pending);
-    person('inscrit', '+22890000009', 'Supporter', 'Démo', 'Lomé');
-    person('refuse', '+22890000010', 'Refusé', 'Démo', 'Lomé', status: MembershipStatus.refused);
+
+    person('superadmin', '+22890110001', 'Kofi', 'Ametépé', 'Lomé',
+      status: m, role: UserRole.superadmin, paidInDays: 200, memberSinceDays: -730,
+      sex: Sex.male, birthDate: DateTime(1985, 3, 15), birthDateVisible: true,
+      profession: 'Entrepreneur', bio: 'Président fondateur du MUSC TOGO. Glory Glory Man United !',
+      whatsappNumber: '+22890110001', whatsappVisible: true);
+
+    person('bureau', '+22890220002', 'Akossiwa', 'Dossou', 'Lomé',
+      status: m, role: UserRole.board, paidInDays: 120, memberSinceDays: -600,
+      sex: Sex.female, birthDate: DateTime(1990, 7, 22), birthDateVisible: true,
+      profession: 'Journaliste', bio: 'Secrétaire du fan club. Je gère les publications et les événements.',
+      whatsappNumber: '+22890220002', whatsappVisible: true);
+
+    person('tresorier', '+22890330003', 'Messan', 'Koudjo', 'Kara',
+      status: m, role: UserRole.treasurer, paidInDays: 30, memberSinceDays: -500,
+      sex: Sex.male, birthDate: DateTime(1988, 11, 5), birthDateVisible: true,
+      profession: 'Comptable', bio: 'Trésorier du MUSC TOGO. Les comptes sont à jour !',
+      whatsappNumber: '+22890330003', whatsappVisible: true);
+
+    person('membre-a-jour', '+22890440004', 'Kossi', 'Agbéko', 'Lomé',
+      status: m, paidInDays: 90, memberSinceDays: -400,
+      sex: Sex.male, birthDate: DateTime(1995, 6, 12), birthDateVisible: true,
+      profession: 'Développeur web', bio: 'Fan de Man United depuis 2008. Rien ne vaut Old Trafford !',
+      whatsappNumber: '+22890440004', whatsappVisible: true);
+
+    person('membre-anniv', '+22890440014', 'Edem', 'Agbodjan', 'Lomé',
+      status: m, paidInDays: 60, memberSinceDays: -200,
+      sex: Sex.male, birthDate: birthdayThisYear(now.month, now.day), birthDateVisible: true,
+      profession: 'Étudiant', bio: 'Red Devil depuis toujours.',
+      whatsappNumber: '+22890440014', whatsappVisible: true);
+
+    person('membre-en-retard', '+22890550005', 'Ama', 'Mensah', 'Sokodé',
+      status: m, paidInDays: -20, memberSinceDays: -350,
+      sex: Sex.female, birthDate: DateTime(1992, 1, 28), birthDateVisible: true,
+      profession: 'Infirmière', bio: 'Supportrice depuis la finale de Moscou 2008.',
+      whatsappNumber: '+22890550005', whatsappVisible: false);
+
+    person('membre-a-regler', '+22890660006', 'Yao', 'Kpodar', 'Kpalimé',
+      status: m, memberSinceDays: -180,
+      sex: Sex.male, birthDate: DateTime(1998, 9, 3), birthDateVisible: false,
+      profession: 'Mécanicien');
+
+    person('membre-kara', '+22890660016', 'Ablavi', 'Tchala', 'Kara',
+      status: m, paidInDays: 150, memberSinceDays: -450,
+      sex: Sex.female, birthDate: DateTime(1993, 4, 17), birthDateVisible: true,
+      profession: 'Enseignante', bio: 'Responsable de la section Kara.',
+      whatsappNumber: '+22890660016', whatsappVisible: true);
+
+    person('membre-atakpame', '+22890660026', 'Komi', 'Aholou', 'Atakpamé',
+      status: m, paidInDays: 45, memberSinceDays: -280,
+      sex: Sex.male, birthDate: DateTime(2000, 12, 25), birthDateVisible: true,
+      profession: 'Commerçant');
+
+    person('demande-1', '+22890770007', 'Afi', 'Lawson', 'Lomé',
+      status: MembershipStatus.pending, claims: true,
+      sex: Sex.female, birthDate: DateTime(1997, 8, 10), birthDateVisible: true,
+      profession: 'Coiffeuse');
+
+    person('demande-2', '+22890880008', 'Komla', 'Adjo', 'Atakpamé',
+      status: MembershipStatus.pending,
+      sex: Sex.male, birthDate: DateTime(1999, 2, 14), birthDateVisible: true,
+      profession: 'Étudiant', bio: 'Fan de Rashford et de Bruno.');
+
+    person('inscrit', '+22890990009', 'Folly', 'Akakpo', 'Lomé',
+      sex: Sex.male, birthDate: DateTime(2001, 5, 20));
+
+    person('refuse', '+22890100010', 'Sena', 'Dogbé', 'Lomé',
+      status: MembershipStatus.refused,
+      sex: Sex.male, birthDate: DateTime(1996, 10, 30));
+
+    // Annonces
 
     for (final post in [
-      Post(id: 'bienvenue', title: 'Bienvenue sur l’app MUSC TOGO', body: 'Annonce de démonstration, visible par tous.', audience: Audience.public, pinned: true, publishedAt: days(0), authorUid: 'bureau'),
-      Post(id: 'ag', title: 'Assemblée générale', body: 'Annonce interne de démonstration, réservée aux membres.', audience: Audience.members, pinned: true, publishedAt: days(-1), authorUid: 'bureau'),
-      Post(id: 'projection', title: 'Projection du prochain match', body: 'Rendez-vous au bar partenaire (démo).', audience: Audience.public, publishedAt: days(-2), authorUid: 'bureau'),
+      Post(
+        id: 'bienvenue',
+        title: 'Bienvenue sur l\'app MUSC TOGO !',
+        body: 'L\'application officielle du fan club des supporters de Manchester United au Togo est enfin disponible. '
+            'Retrouvez ici toutes les actualités, les événements et votre carte de membre numérique. '
+            'N\'hésitez pas à inviter vos amis supporters à rejoindre le club !',
+        audience: Audience.public,
+        pinned: true,
+        publishedAt: days(0),
+        authorUid: 'bureau',
+      ),
+      Post(
+        id: 'ag',
+        title: 'Assemblée générale du 28 décembre',
+        body: 'L\'assemblée générale annuelle du MUSC TOGO se tiendra le samedi 28 décembre 2026 à 15h00 '
+            'au Hôtel Onomo, Lomé. Ordre du jour : bilan moral, bilan financier, renouvellement du bureau, '
+            'projets 2027. La présence de tous les membres est vivement souhaitée.',
+        audience: Audience.members,
+        pinned: true,
+        publishedAt: days(-1),
+        authorUid: 'bureau',
+      ),
+      Post(
+        id: 'projection-recap',
+        title: 'Retour sur la projection United vs Arsenal',
+        body: 'Plus de 40 supporters réunis au Tropic Bar pour ce choc de Premier League ! '
+            'Ambiance de folie, chants et maillots rouges. Merci à tous les présents. '
+            'Rendez-vous samedi prochain pour le derby contre City.',
+        audience: Audience.public,
+        publishedAt: days(-2),
+        authorUid: 'bureau',
+      ),
+      Post(
+        id: 'maillots',
+        title: 'Commande groupée de maillots 2026/2027',
+        body: 'Le bureau organise une commande groupée de maillots officiels pour la saison 2026/2027. '
+            'Prix préférentiel pour les membres : 25 000 FCFA (domicile) et 28 000 FCFA (extérieur). '
+            'Inscrivez-vous auprès du trésorier avant le 20 décembre. Paiement à la commande.',
+        audience: Audience.members,
+        pinned: false,
+        publishedAt: days(-3),
+        authorUid: 'tresorier',
+      ),
+      Post(
+        id: 'partenariat',
+        title: 'Nouveau partenariat avec Tropic Bar',
+        body: 'Le MUSC TOGO a signé un partenariat avec le Tropic Bar de Lomé. '
+            'Les membres bénéficient de 10% de réduction sur présentation de leur carte de membre. '
+            'C\'est aussi notre lieu officiel de projection à Lomé.',
+        audience: Audience.public,
+        publishedAt: days(-5),
+        authorUid: 'bureau',
+      ),
+      Post(
+        id: 'cotisations-rappel',
+        title: 'Rappel : cotisations 2026',
+        body: 'Chers membres, pensez à régler votre cotisation annuelle de 12 000 FCFA. '
+            'Vous pouvez payer en espèces auprès de Messan (trésorier) lors des projections '
+            'ou aux événements du club. Le paiement Mobile Money arrive bientôt !',
+        audience: Audience.members,
+        publishedAt: days(-7),
+        authorUid: 'tresorier',
+      ),
+      Post(
+        id: 'section-kara',
+        title: 'Ouverture de la section Kara',
+        body: 'La section Kara du MUSC TOGO est officiellement ouverte ! '
+            'Ablavi Tchala en est la responsable. Les projections se tiendront au Bar Le Plateau. '
+            'Supporters de Kara et alentours, rejoignez-nous !',
+        audience: Audience.public,
+        publishedAt: days(-10),
+        authorUid: 'superadmin',
+      ),
     ]) {
       _posts[post.id] = post;
     }
 
+    // Matchs (Codex gere ce module)
+
     for (final match in [
-      FootballMatch(id: 'm1', competition: 'Premier League', opponent: 'Adversaire A (démo)', home: true, kickoffAt: days(3)),
-      FootballMatch(id: 'm2', competition: 'Coupe (démo)', opponent: 'Adversaire B (démo)', home: false, kickoffAt: days(-4), status: MatchStatus.finished, goalsFor: 2, goalsAgainst: 1),
+      FootballMatch(id: 'm1', competition: 'Premier League', opponent: 'Manchester City', home: true, kickoffAt: days(3)),
+      FootballMatch(id: 'm2', competition: 'Premier League', opponent: 'Arsenal', home: false, kickoffAt: days(-4), status: MatchStatus.finished, goalsFor: 2, goalsAgainst: 1),
+      FootballMatch(id: 'm3', competition: 'Carabao Cup', opponent: 'Tottenham', home: true, kickoffAt: days(10)),
+      FootballMatch(id: 'm4', competition: 'Premier League', opponent: 'Chelsea', home: false, kickoffAt: days(17)),
+      FootballMatch(id: 'm5', competition: 'Premier League', opponent: 'Liverpool', home: true, kickoffAt: days(-11), status: MatchStatus.finished, goalsFor: 1, goalsAgainst: 1),
+      FootballMatch(id: 'm6', competition: 'FA Cup', opponent: 'Everton', home: true, kickoffAt: days(-18), status: MatchStatus.finished, goalsFor: 3, goalsAgainst: 0),
     ]) {
       _matches[match.id] = match;
     }
 
+    // Evenements
+
     for (final event in [
-      ClubEvent(id: 'projection-m1', title: 'Projection : match du week-end (démo)', type: EventType.screening, audience: Audience.public, startsAt: days(3), location: 'Bar partenaire, Lomé', capacity: 60, matchId: 'm1'),
-      ClubEvent(id: 'sortie', title: 'Sortie des membres (démo)', type: EventType.outing, audience: Audience.members, startsAt: days(20), location: 'Kpalimé', capacity: 25, priceXof: 5000),
+      ClubEvent(
+        id: 'projection-m1',
+        title: 'Projection : Man United vs Manchester City',
+        type: EventType.screening,
+        audience: Audience.public,
+        startsAt: days(3),
+        location: 'Tropic Bar, Lomé',
+        capacity: 60,
+        matchId: 'm1',
+        description: 'Derby de Manchester ! Venez nombreux supporter les Red Devils. '
+            'Entrée gratuite pour les membres. Réservez votre place.',
+      ),
+      ClubEvent(
+        id: 'projection-m3',
+        title: 'Projection : Man United vs Tottenham (Coupe)',
+        type: EventType.screening,
+        audience: Audience.members,
+        startsAt: days(10),
+        location: 'Tropic Bar, Lomé',
+        capacity: 50,
+        matchId: 'm3',
+        description: 'Demi-finale de la Carabao Cup. Réservé aux membres.',
+      ),
+      ClubEvent(
+        id: 'sortie-kpalime',
+        title: 'Sortie détente à Kpalimé',
+        type: EventType.outing,
+        audience: Audience.members,
+        startsAt: days(20),
+        location: 'Cascade de Kpalimé',
+        capacity: 25,
+        priceXof: 5000,
+        description: 'Sortie entre supporters ! Transport en bus depuis Lomé. '
+            'Pique-nique inclus. Inscription auprès du bureau.',
+      ),
+      ClubEvent(
+        id: 'ag-annuelle',
+        title: 'Assemblée générale annuelle 2026',
+        type: EventType.generalAssembly,
+        audience: Audience.members,
+        startsAt: days(18),
+        location: 'Hôtel Onomo, Lomé',
+        capacity: 100,
+        description: 'Bilan moral et financier, renouvellement du bureau, projets 2027. '
+            'Présence obligatoire pour les membres du bureau. Carte de membre requise.',
+      ),
+      ClubEvent(
+        id: 'rencontre-sociale',
+        title: 'Action sociale : visite à l\'orphelinat',
+        type: EventType.social,
+        audience: Audience.members,
+        startsAt: days(25),
+        location: 'Orphelinat Espoir, Lomé',
+        capacity: 30,
+        description: 'Le MUSC TOGO rend visite aux enfants de l\'orphelinat Espoir. '
+            'Apportez des dons (vêtements, fournitures scolaires, jouets).',
+      ),
+      ClubEvent(
+        id: 'reunion-bureau',
+        title: 'Réunion du bureau',
+        type: EventType.meeting,
+        audience: Audience.members,
+        startsAt: days(5),
+        location: 'En ligne (WhatsApp)',
+        capacity: 10,
+        description: 'Point sur l\'organisation de l\'AG et les finances.',
+      ),
     ]) {
       _events[event.id] = event;
     }
+
+    // Paiements (historique)
+
+    _payments['pay-1'] = Payment(
+      id: 'pay-1', uid: 'membre-a-jour', amountXof: 12000,
+      method: PaymentMethod.cash, status: PaymentStatus.succeeded,
+      createdAt: days(-60), completedAt: days(-60),
+      coversUntil: days(90),
+    );
+    _payments['pay-2'] = Payment(
+      id: 'pay-2', uid: 'membre-en-retard', amountXof: 12000,
+      method: PaymentMethod.cash, status: PaymentStatus.succeeded,
+      createdAt: days(-385), completedAt: days(-385),
+      coversUntil: days(-20),
+    );
+    _payments['pay-3'] = Payment(
+      id: 'pay-3', uid: 'tresorier', amountXof: 12000,
+      method: PaymentMethod.cash, status: PaymentStatus.succeeded,
+      createdAt: days(-30), completedAt: days(-30),
+      coversUntil: days(30),
+    );
+    _payments['pay-4'] = Payment(
+      id: 'pay-4', uid: 'bureau', amountXof: 12000,
+      method: PaymentMethod.cash, status: PaymentStatus.succeeded,
+      createdAt: days(-90), completedAt: days(-90),
+      coversUntil: days(120),
+    );
+    _payments['pay-5'] = Payment(
+      id: 'pay-5', uid: 'superadmin', amountXof: 12000,
+      method: PaymentMethod.cash, status: PaymentStatus.succeeded,
+      createdAt: days(-30), completedAt: days(-30),
+      coversUntil: days(200),
+    );
+
+    // Inscriptions aux evenements
+    _attendees['projection-m1'] = {'membre-a-jour', 'bureau', 'tresorier', 'membre-anniv'};
+    _attendees['sortie-kpalime'] = {'membre-a-jour', 'bureau'};
+    _attendees['ag-annuelle'] = {'superadmin', 'bureau', 'tresorier', 'membre-a-jour', 'membre-en-retard', 'membre-kara'};
   }
 }

@@ -5,7 +5,13 @@ import '../../../core/audience.dart';
 part 'post.freezed.dart';
 part 'post.g.dart';
 
-/// Annonce ou actualité du bureau (parcours §6, collection `posts`).
+/// Type d'annonce : message simple du bureau, ou annonce liée à un événement.
+enum AnnouncementType {
+  message,
+  evenement,
+}
+
+/// Annonce du bureau (parcours §6, collection `annonces`).
 @freezed
 abstract class Post with _$Post {
   const factory Post({
@@ -17,6 +23,12 @@ abstract class Post with _$Post {
     required DateTime publishedAt,
     required String authorUid,
     String? imageUrl,
+    /// Événement auquel l'annonce est liée, le cas échéant.
+    String? eventId,
+    /// Type de l'annonce (message ou annonce d'événement).
+    @Default(AnnouncementType.message) AnnouncementType type,
+    /// Notifier les membres par push à la publication.
+    @Default(false) bool notifier,
   }) = _Post;
 
   factory Post.fromJson(Map<String, dynamic> json) => _$PostFromJson(json);

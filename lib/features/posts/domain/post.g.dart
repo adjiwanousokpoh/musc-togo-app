@@ -15,6 +15,11 @@ _Post _$PostFromJson(Map<String, dynamic> json) => _Post(
   publishedAt: DateTime.parse(json['publishedAt'] as String),
   authorUid: json['authorUid'] as String,
   imageUrl: json['imageUrl'] as String?,
+  eventId: json['eventId'] as String?,
+  type:
+      $enumDecodeNullable(_$AnnouncementTypeEnumMap, json['type']) ??
+      AnnouncementType.message,
+  notifier: json['notifier'] as bool? ?? false,
 );
 
 Map<String, dynamic> _$PostToJson(_Post instance) => <String, dynamic>{
@@ -26,9 +31,17 @@ Map<String, dynamic> _$PostToJson(_Post instance) => <String, dynamic>{
   'publishedAt': instance.publishedAt.toIso8601String(),
   'authorUid': instance.authorUid,
   'imageUrl': instance.imageUrl,
+  'eventId': instance.eventId,
+  'type': _$AnnouncementTypeEnumMap[instance.type]!,
+  'notifier': instance.notifier,
 };
 
 const _$AudienceEnumMap = {
   Audience.public: 'public',
   Audience.members: 'members',
+};
+
+const _$AnnouncementTypeEnumMap = {
+  AnnouncementType.message: 'message',
+  AnnouncementType.evenement: 'evenement',
 };

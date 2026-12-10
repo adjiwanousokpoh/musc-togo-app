@@ -282,7 +282,7 @@ class SupabaseBackend
 
   @override
   Stream<List<Post>> watchPosts(Profile profile) => _live(
-        _client.from('posts').stream(primaryKey: ['id']).map((rows) {
+        _client.from('annonces').stream(primaryKey: ['id']).map((rows) {
           final posts = rows
               .map(SupabaseRows.post)
               .where((p) => p.audience == Audience.public || profile.canAccessMembersArea)
@@ -344,6 +344,15 @@ class SupabaseBackend
             .order('kickoff_at', ascending: true)
             .map((rows) => rows.map(SupabaseRows.match).toList()),
       );
+
+  @override
+  Future<void> syncMatches() async {
+    try {
+      await _client.functions.invoke('sync-matches');
+    } on FunctionException catch (e) {
+      throw BackendException('unavailable', e.reasonPhrase ?? 'Les matchs ne peuvent pas être actualisés pour le moment.');
+    }
+  }
 
   // ---------------------------------------------------------------- PaymentRepository
 

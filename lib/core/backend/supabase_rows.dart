@@ -61,6 +61,9 @@ abstract final class SupabaseRows {
         publishedAt: _date(row['published_at'])!,
         authorUid: row['author_id'] as String,
         imageUrl: row['image_url'] as String?,
+        eventId: row['event_id'] as String?,
+        type: _enum(AnnouncementType.values, row['type'], AnnouncementType.message),
+        notifier: (row['notifier'] as bool?) ?? false,
       );
 
   static ClubEvent event(Map<String, dynamic> row) => ClubEvent(
@@ -76,16 +79,23 @@ abstract final class SupabaseRows {
         matchId: row['match_id'] as String?,
       );
 
-  static FootballMatch match(Map<String, dynamic> row) => FootballMatch(
-        id: row['id'] as String,
-        competition: row['competition'] as String,
-        opponent: row['opponent'] as String,
-        home: row['home'] as bool,
-        kickoffAt: _date(row['kickoff_at'])!,
-        status: _enum(MatchStatus.values, row['status'], MatchStatus.scheduled),
-        goalsFor: row['goals_for'] as int?,
-        goalsAgainst: row['goals_against'] as int?,
-      );
+  static FootballMatch match(Map<String, dynamic> row) {
+    final homeTeam = row['home_team'] as String;
+    final awayTeam = row['away_team'] as String;
+    final home = homeTeam.toLowerCase().contains('manchester united');
+    final homeScore = row['home_score'] as int?;
+    final awayScore = row['away_score'] as int?;
+    return FootballMatch(
+      id: row['id'] as String,
+      competition: row['competition'] as String,
+      opponent: home ? awayTeam : homeTeam,
+      home: home,
+      kickoffAt: _date(row['kickoff_at'])!,
+      status: _enum(MatchStatus.values, row['status'], MatchStatus.scheduled),
+      goalsFor: home ? homeScore : awayScore,
+      goalsAgainst: home ? awayScore : homeScore,
+    );
+  }
 
   static Payment payment(Map<String, dynamic> row) => Payment(
         id: row['id'] as String,
