@@ -1,6 +1,8 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../core/backend/demo_backend.dart';
+import '../core/backend/supabase_backend.dart';
 import '../core/storage/offline_cache.dart';
 import '../core/storage/preferences.dart';
 import '../features/auth/domain/auth_repository.dart';
@@ -18,11 +20,9 @@ import '../features/posts/domain/post_repository.dart';
 import 'config.dart';
 
 // Point unique de branchement des données. Les écrans ne lisent que ces
-// providers (jamais Firebase directement, règle du guide technique).
-//
-// Aujourd'hui : back-end de démonstration (Backend.fake). À la tâche T05, les
-// providers ci-dessous choisiront l'implémentation Firebase selon
-// AppConfig.backend, sans changement dans les écrans.
+// providers (jamais Supabase directement, règle du guide technique).
+// AppConfig.backend choisit la démonstration (Backend.fake) ou le projet
+// Supabase (Backend.supabase), sans changement dans les écrans.
 
 final demoBackendProvider = Provider<DemoBackend>((ref) {
   final backend = DemoBackend();
@@ -30,18 +30,30 @@ final demoBackendProvider = Provider<DemoBackend>((ref) {
   return backend;
 });
 
-final authRepositoryProvider = Provider<AuthRepository>((ref) => ref.watch(demoBackendProvider));
-final userRepositoryProvider = Provider<UserRepository>((ref) => ref.watch(demoBackendProvider));
-final membershipRepositoryProvider = Provider<MembershipRepository>((ref) => ref.watch(demoBackendProvider));
-final memberCardRepositoryProvider = Provider<MemberCardRepository>((ref) => ref.watch(demoBackendProvider));
-final eventRepositoryProvider = Provider<EventRepository>((ref) => ref.watch(demoBackendProvider));
-final matchRepositoryProvider = Provider<MatchRepository>((ref) => ref.watch(demoBackendProvider));
-final paymentRepositoryProvider = Provider<PaymentRepository>((ref) => ref.watch(demoBackendProvider));
+/// Projet Supabase, initialisé au démarrage (bootstrap) quand Backend.supabase.
+final supabaseBackendProvider = Provider<SupabaseBackend>((ref) => SupabaseBackend(Supabase.instance.client));
+
+/// Le back-end choisi par la configuration ; il implémente toutes les interfaces.
+final _backendProvider = Provider<Object>((ref) => switch (ref.watch(appConfigProvider).backend) {
+      Backend.fake => ref.watch(demoBackendProvider),
+      Backend.supabase => ref.watch(supabaseBackendProvider),
+    });
+
+final authRepositoryProvider = Provider<AuthRepository>((ref) => ref.watch(_backendProvider) as AuthRepository);
+final userRepositoryProvider = Provider<UserRepository>((ref) => ref.watch(_backendProvider) as UserRepository);
+final membershipRepositoryProvider =
+    Provider<MembershipRepository>((ref) => ref.watch(_backendProvider) as MembershipRepository);
+final memberCardRepositoryProvider =
+    Provider<MemberCardRepository>((ref) => ref.watch(_backendProvider) as MemberCardRepository);
+final eventRepositoryProvider = Provider<EventRepository>((ref) => ref.watch(_backendProvider) as EventRepository);
+final matchRepositoryProvider = Provider<MatchRepository>((ref) => ref.watch(_backendProvider) as MatchRepository);
+final paymentRepositoryProvider =
+    Provider<PaymentRepository>((ref) => ref.watch(_backendProvider) as PaymentRepository);
 
 final offlineCacheProvider = Provider<OfflineCache>((ref) => OfflineCache(ref.watch(sharedPreferencesProvider)));
 
 final postRepositoryProvider = Provider<PostRepository>(
-  (ref) => CachedPostRepository(ref.watch(demoBackendProvider), ref.watch(offlineCacheProvider)),
+  (ref) => CachedPostRepository(ref.watch(_backendProvider) as PostRepository, ref.watch(offlineCacheProvider)),
 );
 
 /// Vérification des cartes : avec la démo, sa propre clé ; sinon celle de la configuration.

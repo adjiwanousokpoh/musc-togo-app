@@ -134,3 +134,13 @@ select pg_temp.check((select count(*) >= 7 from public.audit_log), 'les actions 
 
 select pg_temp.as_admin();
 select 'TOUS LES TESTS SONT PASSÉS' as resultat;
+
+-- ---------------------------------------------------------------- alignement app (migration 3)
+select pg_temp.as_admin();
+insert into public.matches (id, competition, opponent, home, kickoff_at) values ('t-m1', 'Premier League', 'Liverpool', true, now() + interval '3 days');
+select pg_temp.as_user('t-bureau');
+insert into public.events (title, type, starts_at, match_id, audience) values ('Projection', 'screening', now() + interval '3 days', 't-m1', 'public');
+select pg_temp.as_visitor();
+select pg_temp.check((select count(*) = 1 from public.matches m join public.events e on e.match_id = m.id), 'projection liée à un match, visible de tous');
+select pg_temp.as_admin();
+select 'TOUS LES TESTS SONT PASSÉS (avec alignement)' as resultat;

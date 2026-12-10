@@ -18,8 +18,9 @@ enum MembershipStatus {
   refused,
 }
 
-/// Rôles donnés par le super administrateur, en plus de la qualité de membre.
-enum UserRole { treasurer, board, superadmin }
+/// Rôles, en plus de la qualité de membre (un seul par personne). Le président
+/// et le super administrateur les attribuent (décision du 10 déc.).
+enum UserRole { treasurer, board, president, superadmin }
 
 @freezed
 abstract class MembershipRequest with _$MembershipRequest {
@@ -31,7 +32,7 @@ abstract class MembershipRequest with _$MembershipRequest {
   factory MembershipRequest.fromJson(Map<String, dynamic> json) => _$MembershipRequestFromJson(json);
 }
 
-/// Profil d'une personne (document Firestore `users/{uid}`).
+/// Profil d'une personne (table Supabase `profiles`).
 @freezed
 abstract class AppUser with _$AppUser {
   const factory AppUser({

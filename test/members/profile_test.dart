@@ -38,6 +38,9 @@ void main() {
     expect(Profile.board.canManageClub, isTrue);
     expect(Profile.board.canManageTreasury, isFalse);
     expect(Profile.board.canManageRoles, isFalse);
+    expect(Profile.president.canManageClub, isTrue);
+    expect(Profile.president.canManageRoles, isTrue);
+    expect(Profile.president.canManageTreasury, isFalse);
     expect(Profile.superadmin.canManageRoles, isTrue);
     expect(Profile.superadmin.canManageTreasury, isTrue);
     expect(Profile.superadmin.canManageClub, isTrue);

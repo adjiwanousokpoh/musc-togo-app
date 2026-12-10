@@ -16,7 +16,7 @@ T _$identity<T>(T value) => value;
 /// @nodoc
 mixin _$Payment {
 
- String get id; String get uid; int get amountXof; PaymentMethod get method; String get payerPhone; PaymentStatus get status; DateTime get createdAt; String? get failureReason; DateTime? get coversUntil; DateTime? get completedAt;
+ String get id; String get uid; int get amountXof; PaymentMethod get method; String? get payerPhone; PaymentStatus get status; DateTime get createdAt; String? get failureReason; DateTime? get coversUntil; DateTime? get completedAt;
 /// Create a copy of Payment
 /// with the given fields replaced by the non-null parameter values.
 @JsonKey(includeFromJson: false, includeToJson: false)
@@ -54,7 +54,7 @@ abstract mixin class $PaymentCopyWith<$Res>  {
   factory $PaymentCopyWith(Payment value, $Res Function(Payment) _then) = _$PaymentCopyWithImpl;
 @useResult
 $Res call({
- String id, String uid, int amountXof, PaymentMethod method, String payerPhone, PaymentStatus status, DateTime createdAt, String? failureReason, DateTime? coversUntil, DateTime? completedAt
+ String id, String uid, int amountXof, PaymentMethod method, String? payerPhone, PaymentStatus status, DateTime createdAt, String? failureReason, DateTime? coversUntil, DateTime? completedAt
 });
 
 
@@ -71,14 +71,14 @@ class _$PaymentCopyWithImpl<$Res>
 
 /// Create a copy of Payment
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? id = null,Object? uid = null,Object? amountXof = null,Object? method = null,Object? payerPhone = null,Object? status = null,Object? createdAt = null,Object? failureReason = freezed,Object? coversUntil = freezed,Object? completedAt = freezed,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? id = null,Object? uid = null,Object? amountXof = null,Object? method = null,Object? payerPhone = freezed,Object? status = null,Object? createdAt = null,Object? failureReason = freezed,Object? coversUntil = freezed,Object? completedAt = freezed,}) {
   return _then(Payment(
 id: null == id ? _self.id : id // ignore: cast_nullable_to_non_nullable
 as String,uid: null == uid ? _self.uid : uid // ignore: cast_nullable_to_non_nullable
 as String,amountXof: null == amountXof ? _self.amountXof : amountXof // ignore: cast_nullable_to_non_nullable
 as int,method: null == method ? _self.method : method // ignore: cast_nullable_to_non_nullable
-as PaymentMethod,payerPhone: null == payerPhone ? _self.payerPhone : payerPhone // ignore: cast_nullable_to_non_nullable
-as String,status: null == status ? _self.status : status // ignore: cast_nullable_to_non_nullable
+as PaymentMethod,payerPhone: freezed == payerPhone ? _self.payerPhone : payerPhone // ignore: cast_nullable_to_non_nullable
+as String?,status: null == status ? _self.status : status // ignore: cast_nullable_to_non_nullable
 as PaymentStatus,createdAt: null == createdAt ? _self.createdAt : createdAt // ignore: cast_nullable_to_non_nullable
 as DateTime,failureReason: freezed == failureReason ? _self.failureReason : failureReason // ignore: cast_nullable_to_non_nullable
 as String?,coversUntil: freezed == coversUntil ? _self.coversUntil : coversUntil // ignore: cast_nullable_to_non_nullable
@@ -168,7 +168,7 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String id,  String uid,  int amountXof,  PaymentMethod method,  String payerPhone,  PaymentStatus status,  DateTime createdAt,  String? failureReason,  DateTime? coversUntil,  DateTime? completedAt)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String id,  String uid,  int amountXof,  PaymentMethod method,  String? payerPhone,  PaymentStatus status,  DateTime createdAt,  String? failureReason,  DateTime? coversUntil,  DateTime? completedAt)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _Payment() when $default != null:
 return $default(_that.id,_that.uid,_that.amountXof,_that.method,_that.payerPhone,_that.status,_that.createdAt,_that.failureReason,_that.coversUntil,_that.completedAt);case _:
@@ -189,7 +189,7 @@ return $default(_that.id,_that.uid,_that.amountXof,_that.method,_that.payerPhone
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String id,  String uid,  int amountXof,  PaymentMethod method,  String payerPhone,  PaymentStatus status,  DateTime createdAt,  String? failureReason,  DateTime? coversUntil,  DateTime? completedAt)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String id,  String uid,  int amountXof,  PaymentMethod method,  String? payerPhone,  PaymentStatus status,  DateTime createdAt,  String? failureReason,  DateTime? coversUntil,  DateTime? completedAt)  $default,) {final _that = this;
 switch (_that) {
 case _Payment():
 return $default(_that.id,_that.uid,_that.amountXof,_that.method,_that.payerPhone,_that.status,_that.createdAt,_that.failureReason,_that.coversUntil,_that.completedAt);case _:
@@ -209,7 +209,7 @@ return $default(_that.id,_that.uid,_that.amountXof,_that.method,_that.payerPhone
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String id,  String uid,  int amountXof,  PaymentMethod method,  String payerPhone,  PaymentStatus status,  DateTime createdAt,  String? failureReason,  DateTime? coversUntil,  DateTime? completedAt)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String id,  String uid,  int amountXof,  PaymentMethod method,  String? payerPhone,  PaymentStatus status,  DateTime createdAt,  String? failureReason,  DateTime? coversUntil,  DateTime? completedAt)?  $default,) {final _that = this;
 switch (_that) {
 case _Payment() when $default != null:
 return $default(_that.id,_that.uid,_that.amountXof,_that.method,_that.payerPhone,_that.status,_that.createdAt,_that.failureReason,_that.coversUntil,_that.completedAt);case _:
@@ -224,14 +224,14 @@ return $default(_that.id,_that.uid,_that.amountXof,_that.method,_that.payerPhone
 @JsonSerializable()
 
 class _Payment implements Payment {
-  const _Payment({required this.id, required this.uid, required this.amountXof, required this.method, required this.payerPhone, required this.status, required this.createdAt, this.failureReason, this.coversUntil, this.completedAt});
+  const _Payment({required this.id, required this.uid, required this.amountXof, required this.method, this.payerPhone, required this.status, required this.createdAt, this.failureReason, this.coversUntil, this.completedAt});
   factory _Payment.fromJson(Map<String, dynamic> json) => _$PaymentFromJson(json);
 
 @override final  String id;
 @override final  String uid;
 @override final  int amountXof;
 @override final  PaymentMethod method;
-@override final  String payerPhone;
+@override final  String? payerPhone;
 @override final  PaymentStatus status;
 @override final  DateTime createdAt;
 @override final  String? failureReason;
@@ -273,7 +273,7 @@ abstract mixin class _$PaymentCopyWith<$Res> implements $PaymentCopyWith<$Res> {
   factory _$PaymentCopyWith(_Payment value, $Res Function(_Payment) _then) = __$PaymentCopyWithImpl;
 @override @useResult
 $Res call({
- String id, String uid, int amountXof, PaymentMethod method, String payerPhone, PaymentStatus status, DateTime createdAt, String? failureReason, DateTime? coversUntil, DateTime? completedAt
+ String id, String uid, int amountXof, PaymentMethod method, String? payerPhone, PaymentStatus status, DateTime createdAt, String? failureReason, DateTime? coversUntil, DateTime? completedAt
 });
 
 
@@ -290,14 +290,14 @@ class __$PaymentCopyWithImpl<$Res>
 
 /// Create a copy of Payment
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? id = null,Object? uid = null,Object? amountXof = null,Object? method = null,Object? payerPhone = null,Object? status = null,Object? createdAt = null,Object? failureReason = freezed,Object? coversUntil = freezed,Object? completedAt = freezed,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? id = null,Object? uid = null,Object? amountXof = null,Object? method = null,Object? payerPhone = freezed,Object? status = null,Object? createdAt = null,Object? failureReason = freezed,Object? coversUntil = freezed,Object? completedAt = freezed,}) {
   return _then(_Payment(
 id: null == id ? _self.id : id // ignore: cast_nullable_to_non_nullable
 as String,uid: null == uid ? _self.uid : uid // ignore: cast_nullable_to_non_nullable
 as String,amountXof: null == amountXof ? _self.amountXof : amountXof // ignore: cast_nullable_to_non_nullable
 as int,method: null == method ? _self.method : method // ignore: cast_nullable_to_non_nullable
-as PaymentMethod,payerPhone: null == payerPhone ? _self.payerPhone : payerPhone // ignore: cast_nullable_to_non_nullable
-as String,status: null == status ? _self.status : status // ignore: cast_nullable_to_non_nullable
+as PaymentMethod,payerPhone: freezed == payerPhone ? _self.payerPhone : payerPhone // ignore: cast_nullable_to_non_nullable
+as String?,status: null == status ? _self.status : status // ignore: cast_nullable_to_non_nullable
 as PaymentStatus,createdAt: null == createdAt ? _self.createdAt : createdAt // ignore: cast_nullable_to_non_nullable
 as DateTime,failureReason: freezed == failureReason ? _self.failureReason : failureReason // ignore: cast_nullable_to_non_nullable
 as String?,coversUntil: freezed == coversUntil ? _self.coversUntil : coversUntil // ignore: cast_nullable_to_non_nullable

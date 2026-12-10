@@ -39,9 +39,11 @@ class AppConfig {
 
   /// Version dev : données de démonstration. La clé est celle des émulateurs
   /// (functions/.secret.local, créée par `npm --prefix functions run dev-keys`).
+  /// Lancer sur le vrai projet : `--dart-define=BACKEND=supabase` (la carte
+  /// de membre demande alors aussi la clé de prod, voir [prod]).
   static const dev = AppConfig(
     environment: AppEnvironment.dev,
-    backend: Backend.fake,
+    backend: String.fromEnvironment('BACKEND') == 'supabase' ? Backend.supabase : Backend.fake,
     memberCardPublicKeyBase64: 'K9yu9oLFvsJgkSwurCxzwWyja3JYuWn6bMrXvQgoJNQ=',
   );
 

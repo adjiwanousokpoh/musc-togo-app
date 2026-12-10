@@ -264,8 +264,8 @@ class DemoBackend
     if (user.membershipStatus != MembershipStatus.member) {
       throw const BackendException('failed-precondition', "Cette personne n'est pas membre.");
     }
-    if (user.role == UserRole.superadmin) {
-      throw const BackendException('permission-denied', 'Impossible de retirer la qualité de membre du super administrateur.');
+    if (user.role == UserRole.superadmin || user.role == UserRole.president) {
+      throw const BackendException('permission-denied', 'Retire d’abord le rôle de cette personne.');
     }
     _users[uid] = user.copyWith(membershipStatus: MembershipStatus.none, role: null);
     _notify();
@@ -275,17 +275,20 @@ class DemoBackend
   Future<void> setRole(String uid, UserRole? role) async {
     _requireProfile(_currentProfile.canManageRoles);
     if (role == UserRole.superadmin) {
-      throw const BackendException('invalid-argument', 'Rôle attendu : trésorier ou bureau.');
+      throw const BackendException('permission-denied', 'Le rôle de super administrateur ne se donne pas ici.');
+    }
+    if (role == UserRole.president && _currentProfile != Profile.superadmin) {
+      throw const BackendException('permission-denied', 'Seul le super administrateur nomme le président.');
     }
     if (uid == _currentUid) {
-      throw const BackendException('failed-precondition', 'Le super administrateur ne change pas son propre rôle.');
+      throw const BackendException('failed-precondition', 'Tu ne peux pas changer ton propre rôle.');
     }
     final user = _requireUser(uid);
     if (user.membershipStatus != MembershipStatus.member) {
       throw const BackendException('failed-precondition', 'Un rôle ne peut être donné qu’à un membre.');
     }
-    if (user.role == UserRole.superadmin) {
-      throw const BackendException('permission-denied', 'Le rôle de super administrateur ne se change pas ici.');
+    if (user.role == UserRole.superadmin || (user.role == UserRole.president && _currentProfile != Profile.superadmin)) {
+      throw const BackendException('permission-denied', 'Tu ne peux pas changer le rôle de cette personne.');
     }
     _users[uid] = user.copyWith(role: role);
     _notify();

@@ -4,13 +4,14 @@ import 'app_user.dart';
 /// app : les écrans s'adaptent au profil.
 ///
 /// L'app s'en sert pour afficher ou masquer ; les vrais contrôles sont faits
-/// par le serveur (firestore.rules et Cloud Functions).
+/// par le serveur (règles RLS et fonctions de la base Supabase).
 enum Profile {
   visitor,
   registered,
   member,
   treasurer,
   board,
+  president,
   superadmin;
 
   /// Profil d'une personne : `null` = pas connectée (visiteur).
@@ -20,6 +21,7 @@ enum Profile {
     return switch (user.role) {
       UserRole.superadmin => Profile.superadmin,
       UserRole.board => Profile.board,
+      UserRole.president => Profile.president,
       UserRole.treasurer => Profile.treasurer,
       null => Profile.member,
     };
@@ -37,10 +39,10 @@ enum Profile {
   bool get canManageTreasury => this == Profile.treasurer || this == Profile.superadmin;
 
   /// Valider les adhésions, publier, créer des événements, gérer les membres (parcours §11).
-  bool get canManageClub => this == Profile.board || this == Profile.superadmin;
+  bool get canManageClub => this == Profile.board || this == Profile.president || this == Profile.superadmin;
 
-  /// Nommer ou retirer trésoriers et administrateurs (parcours §11.5).
-  bool get canManageRoles => this == Profile.superadmin;
+  /// Nommer ou retirer les rôles (décision du 10 déc. : président et super admin).
+  bool get canManageRoles => this == Profile.president || this == Profile.superadmin;
 
   /// Accès à l'espace Gestion.
   bool get hasManagementSpace => canManageTreasury || canManageClub;

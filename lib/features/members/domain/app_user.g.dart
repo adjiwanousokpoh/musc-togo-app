@@ -75,5 +75,6 @@ const _$MembershipStatusEnumMap = {
 const _$UserRoleEnumMap = {
   UserRole.treasurer: 'treasurer',
   UserRole.board: 'board',
+  UserRole.president: 'president',
   UserRole.superadmin: 'superadmin',
 };

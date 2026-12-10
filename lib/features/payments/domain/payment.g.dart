@@ -11,7 +11,7 @@ _Payment _$PaymentFromJson(Map<String, dynamic> json) => _Payment(
   uid: json['uid'] as String,
   amountXof: (json['amountXof'] as num).toInt(),
   method: $enumDecode(_$PaymentMethodEnumMap, json['method']),
-  payerPhone: json['payerPhone'] as String,
+  payerPhone: json['payerPhone'] as String?,
   status: $enumDecode(_$PaymentStatusEnumMap, json['status']),
   createdAt: DateTime.parse(json['createdAt'] as String),
   failureReason: json['failureReason'] as String?,
@@ -37,6 +37,7 @@ Map<String, dynamic> _$PaymentToJson(_Payment instance) => <String, dynamic>{
 };
 
 const _$PaymentMethodEnumMap = {
+  PaymentMethod.cash: 'cash',
   PaymentMethod.tmoney: 'tmoney',
   PaymentMethod.moov: 'moov',
 };

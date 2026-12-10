@@ -3,7 +3,8 @@ import 'package:freezed_annotation/freezed_annotation.dart';
 part 'payment.freezed.dart';
 part 'payment.g.dart';
 
-enum PaymentMethod { tmoney, moov }
+/// V1 : espèces enregistrées par le trésorier. V2 : Mobile Money.
+enum PaymentMethod { cash, tmoney, moov }
 
 enum PaymentStatus { pending, succeeded, failed }
 
@@ -15,7 +16,7 @@ abstract class Payment with _$Payment {
     required String uid,
     required int amountXof,
     required PaymentMethod method,
-    required String payerPhone,
+    String? payerPhone,
     required PaymentStatus status,
     required DateTime createdAt,
     String? failureReason,
