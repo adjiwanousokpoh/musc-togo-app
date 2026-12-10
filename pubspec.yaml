@@ -43,6 +43,7 @@ dependencies:
   json_annotation: ^4.12.0
   cryptography: ^2.9.0
   supabase_flutter: ^2.18.4
+  package_info_plus: ^10.2.2
 dev_dependencies:
   flutter_test:
     sdk: flutter
@@ -73,6 +74,25 @@ flutter:
 
   assets:
     - assets/images/
+
+  # Polices de la charte (maquettes Claude Design), embarquées pour
+  # fonctionner hors connexion. Licence SIL OFL : assets/fonts/OFL-*.txt.
+  fonts:
+    - family: Inter
+      fonts:
+        - asset: assets/fonts/Inter-300.ttf
+          weight: 300
+        - asset: assets/fonts/Inter-400.ttf
+          weight: 400
+        - asset: assets/fonts/Inter-500.ttf
+          weight: 500
+        - asset: assets/fonts/Inter-700.ttf
+          weight: 700
+        - asset: assets/fonts/Inter-800.ttf
+          weight: 800
+    - family: Anton
+      fonts:
+        - asset: assets/fonts/Anton-Regular.ttf
 
   # To add assets to your application, add an assets section, like this:
   # assets:
