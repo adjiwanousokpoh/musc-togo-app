@@ -4,6 +4,7 @@ import 'package:musctogo/core/backend/demo_backend.dart';
 import 'package:musctogo/features/members/domain/app_user.dart';
 import 'package:musctogo/features/members/domain/member_card.dart';
 import 'package:musctogo/features/members/domain/profile.dart';
+import 'package:musctogo/features/members/domain/user_repository.dart';
 import 'package:musctogo/features/payments/domain/payment.dart';
 
 Matcher throwsBackend(String code) =>
@@ -47,7 +48,11 @@ void main() {
       final id = await backend.sendCode('edem@gmail.com');
       await backend.confirmCode(verificationId: id, code: DemoBackend.demoCode);
       final uid = backend.currentUid!;
-      await backend.createProfile(uid: uid, email: 'edem@gmail.com', firstName: 'Edem', lastName: 'K', city: 'Lomé');
+      await backend.createProfile(
+        uid: uid,
+        email: 'edem@gmail.com',
+        draft: const ProfileDraft(firstName: 'Edem', lastName: 'K', city: 'Lomé'),
+      );
       expect(Profile.of(await backend.watchUser(uid).first), Profile.registered);
 
       await backend.requestMembership(claimsExistingMember: false);

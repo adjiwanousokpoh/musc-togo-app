@@ -22,6 +22,9 @@ enum MembershipStatus {
 /// et le super administrateur les attribuent (décision du 10 déc.).
 enum UserRole { treasurer, board, president, superadmin }
 
+/// Sexe (maquette Inscription 3 ; options provisoires, MCD §5).
+enum Sex { male, female }
+
 @freezed
 abstract class MembershipRequest with _$MembershipRequest {
   const factory MembershipRequest({
@@ -45,6 +48,14 @@ abstract class AppUser with _$AppUser {
     /// Contact facultatif (la connexion se fait par e-mail).
     String? phone,
     String? photoUrl,
+    Sex? sex,
+
+    /// La personne a choisi d'afficher son sexe sur son profil.
+    @Default(false) bool sexVisible,
+    DateTime? birthDate,
+
+    /// Anniversaire (jour et mois seulement) visible des membres.
+    @Default(false) bool birthDateVisible,
     @Default(MembershipStatus.none) MembershipStatus membershipStatus,
     MembershipRequest? membershipRequest,
     String? refusalReason,

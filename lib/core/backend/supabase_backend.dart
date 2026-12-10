@@ -109,6 +109,9 @@ class SupabaseBackend
   String? get currentUid => _auth.currentUser?.id;
 
   @override
+  String? get currentEmail => _auth.currentUser?.email;
+
+  @override
   Stream<String?> uidChanges() async* {
     yield currentUid;
     yield* _auth.onAuthStateChange.map((state) => state.session?.user.id).distinct();
@@ -122,12 +125,19 @@ class SupabaseBackend
       });
 
   @override
-  Future<void> confirmCode({required String verificationId, required String code}) => _guard(() async {
-        if (!RegExp(r'^\d{6}$').hasMatch(code)) {
-          throw const BackendException('invalid-code', 'Le code contient 6 chiffres.');
-        }
-        await _auth.verifyOTP(email: verificationId, token: code, type: OtpType.email);
-      });
+  Future<void> confirmCode({required String verificationId, required String code}) async {
+    if (!RegExp(r'^\d{6}$').hasMatch(code)) {
+      throw const BackendException('invalid-code', 'Le code contient 6 chiffres.');
+    }
+    try {
+      await _auth.verifyOTP(email: verificationId, token: code, type: OtpType.email);
+    } on AuthException catch (e) {
+      // Supabase ne distingue pas un code faux d'un code expiré.
+      final error = _authError(e);
+      if (error.code == 'code-expired') throw const BackendException('invalid-code', 'Code incorrect.');
+      throw error;
+    }
+  }
 
   @override
   Future<void> signOut() => _guard(() => _auth.signOut());
@@ -144,22 +154,36 @@ class SupabaseBackend
       );
 
   @override
-  Future<void> createProfile({
-    required String uid,
-    required String email,
-    String? phone,
-    required String firstName,
-    required String lastName,
-    required String city,
-  }) =>
-      _guard(() => _client.from('profiles').insert({
-            'id': uid,
-            'email': email,
-            'phone': ?phone,
-            'first_name': firstName.trim(),
-            'last_name': lastName.trim(),
-            'city': city.trim(),
-          }));
+  Future<void> createProfile({required String uid, String? email, String? phone, required ProfileDraft draft}) =>
+      _guard(() async {
+        String? photoUrl;
+        if (draft.photo != null) {
+          // Dossier « avatars/<id>/ » : seule la personne peut y écrire (règles Storage).
+          final path = '$uid/avatar-${DateTime.now().millisecondsSinceEpoch}.jpg';
+          await _client.storage.from('avatars').uploadBinary(
+                path,
+                draft.photo!,
+                fileOptions: const FileOptions(contentType: 'image/jpeg', upsert: true),
+              );
+          photoUrl = _client.storage.from('avatars').getPublicUrl(path);
+        }
+        final birth = draft.birthDate;
+        await _client.from('profiles').insert({
+          'id': uid,
+          'email': ?email,
+          'phone': ?phone,
+          'first_name': draft.firstName.trim(),
+          'last_name': draft.lastName.trim(),
+          'city': draft.city.trim(),
+          'photo_url': ?photoUrl,
+          'sex': ?draft.sex?.name,
+          'sex_visible': draft.sexVisible,
+          'birth_date': ?(birth == null
+              ? null
+              : '${birth.year.toString().padLeft(4, '0')}-${birth.month.toString().padLeft(2, '0')}-${birth.day.toString().padLeft(2, '0')}'),
+          'birth_date_visible': draft.birthDateVisible,
+        });
+      });
 
   @override
   Future<void> updateProfile(String uid, {String? firstName, String? lastName, String? city, String? photoUrl}) {

@@ -26,6 +26,12 @@ _AppUser _$AppUserFromJson(Map<String, dynamic> json) => _AppUser(
   city: json['city'] as String,
   phone: json['phone'] as String?,
   photoUrl: json['photoUrl'] as String?,
+  sex: $enumDecodeNullable(_$SexEnumMap, json['sex']),
+  sexVisible: json['sexVisible'] as bool? ?? false,
+  birthDate: json['birthDate'] == null
+      ? null
+      : DateTime.parse(json['birthDate'] as String),
+  birthDateVisible: json['birthDateVisible'] as bool? ?? false,
   membershipStatus:
       $enumDecodeNullable(
         _$MembershipStatusEnumMap,
@@ -56,6 +62,10 @@ Map<String, dynamic> _$AppUserToJson(_AppUser instance) => <String, dynamic>{
   'city': instance.city,
   'phone': instance.phone,
   'photoUrl': instance.photoUrl,
+  'sex': _$SexEnumMap[instance.sex],
+  'sexVisible': instance.sexVisible,
+  'birthDate': instance.birthDate?.toIso8601String(),
+  'birthDateVisible': instance.birthDateVisible,
   'membershipStatus': _$MembershipStatusEnumMap[instance.membershipStatus]!,
   'membershipRequest': instance.membershipRequest,
   'refusalReason': instance.refusalReason,
@@ -64,6 +74,8 @@ Map<String, dynamic> _$AppUserToJson(_AppUser instance) => <String, dynamic>{
   'role': _$UserRoleEnumMap[instance.role],
   'paidUntil': instance.paidUntil?.toIso8601String(),
 };
+
+const _$SexEnumMap = {Sex.male: 'male', Sex.female: 'female'};
 
 const _$MembershipStatusEnumMap = {
   MembershipStatus.none: 'none',

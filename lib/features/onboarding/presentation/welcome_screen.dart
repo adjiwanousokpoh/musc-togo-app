@@ -1,3 +1,5 @@
+import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -5,75 +7,218 @@ import '../../../app/routes.dart';
 import '../../../app/theme.dart';
 import '../../../core/widgets/club_logo.dart';
 import '../../../l10n/app_localizations.dart';
+import '../../auth/application/auth_flow.dart';
 
-/// Écran de bienvenue (parcours §1.3) : créer un compte, se connecter, ou
-/// continuer sans compte.
-///
-/// « Continuer sans compte » dépend du point 5 du parcours (qui voit les
-/// actus et les matchs sans compte), pas encore tranché par le bureau :
-/// mettre [showGuestAccess] à `false` le retire.
-class WelcomeScreen extends StatelessWidget {
+/// Écran de bienvenue (parcours §1.3), maquette Claude Design « Bienvenue » :
+/// photo fondue dans le rouge, « Entre dans le club », puis « Créer un compte »
+/// (demande d'adhésion) ou « Se connecter ». Pas de mode visiteur : l'app est
+/// réservée aux membres validés (décision du 10 déc.).
+class WelcomeScreen extends ConsumerWidget {
   const WelcomeScreen({super.key});
 
-  static const showGuestAccess = true;
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = AppLocalizations.of(context);
+    final height = MediaQuery.sizeOf(context).height;
+    final photoHeight = height * 520 / 844;
+
+    void go(AuthMode mode, String route) {
+      ref.read(authFlowProvider.notifier).start(mode);
+      context.push(route);
+    }
+
+    return AnnotatedRegion<SystemUiOverlayStyle>(
+      value: const SystemUiOverlayStyle(
+        statusBarColor: Colors.transparent,
+        statusBarIconBrightness: Brightness.light,
+        statusBarBrightness: Brightness.dark,
+        systemNavigationBarColor: Colors.transparent,
+        systemNavigationBarContrastEnforced: false,
+        systemNavigationBarIconBrightness: Brightness.light,
+      ),
+      child: Scaffold(
+        backgroundColor: MuscColors.redDark,
+        body: Stack(
+          children: [
+            Positioned(
+              left: 0,
+              right: 0,
+              top: 0,
+              height: photoHeight,
+              child: Image.asset(
+                'assets/images/onboarding/welcome.jpg',
+                fit: BoxFit.cover,
+                semanticLabel: l10n.welcomePhotoLabel,
+                errorBuilder: (context, error, stackTrace) => const SizedBox.shrink(),
+              ),
+            ),
+            const Positioned(
+              left: 0,
+              right: 0,
+              top: 0,
+              height: 160,
+              child: DecoratedBox(
+                decoration: BoxDecoration(
+                  gradient: LinearGradient(
+                    begin: Alignment.topCenter,
+                    end: Alignment.bottomCenter,
+                    colors: [Color(0x80000000), Color(0x00000000)],
+                  ),
+                ),
+              ),
+            ),
+            Positioned(
+              left: 0,
+              right: 0,
+              top: photoHeight - height * 240 / 844,
+              height: height * 244 / 844,
+              child: const DecoratedBox(
+                decoration: BoxDecoration(
+                  gradient: LinearGradient(
+                    begin: Alignment.topCenter,
+                    end: Alignment.bottomCenter,
+                    stops: [0, 0.6, 1],
+                    colors: [Color(0x009B1117), Color(0xCC9B1117), MuscColors.redDark],
+                  ),
+                ),
+              ),
+            ),
+            const Positioned(
+              left: 24,
+              top: 0,
+              child: SafeArea(
+                child: Padding(padding: EdgeInsets.only(top: 16), child: ClubLogo(size: 64)),
+              ),
+            ),
+            Positioned.fill(
+              child: SafeArea(
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(24, 0, 24, 32),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      const Spacer(),
+                      Semantics(
+                        header: true,
+                        child: Text.rich(
+                          TextSpan(
+                            style: const TextStyle(
+                              fontSize: 36,
+                              height: 1.12,
+                              letterSpacing: -0.5,
+                              color: MuscColors.white,
+                            ),
+                            children: [
+                              TextSpan(
+                                text: l10n.welcomeTitleLine1,
+                                style: const TextStyle(fontWeight: FontWeight.w300),
+                              ),
+                              const TextSpan(text: '\n'),
+                              TextSpan(
+                                text: l10n.welcomeTitleLine2,
+                                style: const TextStyle(fontWeight: FontWeight.w700),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                      const SizedBox(height: 16),
+                      Text(
+                        l10n.welcomeSubtitle,
+                        style: const TextStyle(fontSize: 16, height: 1.5, color: Color(0xD1FFFFFF)),
+                      ),
+                      const SizedBox(height: 40),
+                      _CreateAccountButton(
+                        label: l10n.welcomeCreateAccount,
+                        onPressed: () => go(AuthMode.signUp, Routes.signUp),
+                      ),
+                      const SizedBox(height: 12),
+                      _SignInButton(
+                        label: l10n.welcomeSignIn,
+                        onPressed: () => go(AuthMode.signIn, Routes.signIn),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// Bouton jaune 64 px : rond noir avec flèche jaune, puis le libellé.
+class _CreateAccountButton extends StatelessWidget {
+  const _CreateAccountButton({required this.label, required this.onPressed});
+
+  final String label;
+  final VoidCallback onPressed;
 
   @override
   Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context);
-    final textTheme = Theme.of(context).textTheme;
+    return DecoratedBox(
+      decoration: const BoxDecoration(
+        borderRadius: BorderRadius.all(Radius.circular(32)),
+        boxShadow: [BoxShadow(color: Color(0x733C0408), blurRadius: 24, offset: Offset(0, 8))],
+      ),
+      child: Material(
+        color: MuscColors.yellow,
+        shape: const StadiumBorder(),
+        child: InkWell(
+          customBorder: const StadiumBorder(),
+          onTap: onPressed,
+          child: SizedBox(
+            height: 64,
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(6, 0, 24, 0),
+              child: Row(
+                children: [
+                  const DecoratedBox(
+                    decoration: BoxDecoration(color: MuscColors.black, shape: BoxShape.circle),
+                    child: SizedBox.square(
+                      dimension: 52,
+                      child: Icon(Icons.arrow_forward_rounded, color: MuscColors.yellow, size: 22),
+                    ),
+                  ),
+                  const SizedBox(width: 16),
+                  Text(
+                    label,
+                    style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: MuscColors.black),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
 
-    return Scaffold(
-      backgroundColor: MuscColors.red,
-      body: SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.all(24),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              const Spacer(),
-              const Center(child: ClubLogo(size: 150)),
-              const SizedBox(height: 32),
-              Text(
-                l10n.welcomeTitle,
-                textAlign: TextAlign.center,
-                style: textTheme.headlineMedium?.copyWith(
-                  color: MuscColors.white,
-                  fontWeight: FontWeight.w800,
-                ),
-              ),
-              const SizedBox(height: 8),
-              Text(
-                l10n.welcomeSubtitle,
-                textAlign: TextAlign.center,
-                style: textTheme.bodyLarge?.copyWith(color: MuscColors.white),
-              ),
-              const Spacer(),
-              FilledButton(
-                style: FilledButton.styleFrom(
-                  backgroundColor: MuscColors.white,
-                  foregroundColor: MuscColors.red,
-                ),
-                onPressed: () => context.push(Routes.signUp),
-                child: Text(l10n.welcomeCreateAccount),
-              ),
-              const SizedBox(height: 12),
-              OutlinedButton(
-                style: OutlinedButton.styleFrom(
-                  foregroundColor: MuscColors.white,
-                  side: const BorderSide(color: MuscColors.white),
-                ),
-                onPressed: () => context.push(Routes.signIn),
-                child: Text(l10n.welcomeSignIn),
-              ),
-              if (showGuestAccess) ...[
-                const SizedBox(height: 8),
-                TextButton(
-                  style: TextButton.styleFrom(foregroundColor: MuscColors.white),
-                  onPressed: () => context.go(Routes.home),
-                  child: Text(l10n.welcomeContinueAsGuest),
-                ),
-              ],
-            ],
+/// Bouton noir 56 px, bordure blanche.
+class _SignInButton extends StatelessWidget {
+  const _SignInButton({required this.label, required this.onPressed});
+
+  final String label;
+  final VoidCallback onPressed;
+
+  @override
+  Widget build(BuildContext context) {
+    return Material(
+      color: MuscColors.black,
+      shape: const StadiumBorder(side: BorderSide(color: Color(0x99FFFFFF), width: 1.5)),
+      child: InkWell(
+        customBorder: const StadiumBorder(),
+        onTap: onPressed,
+        child: SizedBox(
+          height: 56,
+          child: Center(
+            child: Text(
+              label,
+              style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: MuscColors.white),
+            ),
           ),
         ),
       ),

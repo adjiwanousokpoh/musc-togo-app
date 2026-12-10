@@ -1,6 +1,5 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:material_ui/material_ui.dart';
 import 'package:musctogo/app/app.dart';
 import 'package:musctogo/app/routes.dart';
 import 'package:musctogo/core/storage/preferences.dart';
@@ -63,8 +62,8 @@ void main() {
 
     await tester.tap(find.text('Commencer'));
     await tester.pumpAndSettle();
-    expect(find.text('Créer un compte'), findsOneWidget);
-    expect(find.text("J'ai déjà un compte ? Se connecter"), findsOneWidget);
+    expect(find.text('Créer mon compte'), findsOneWidget);
+    expect(find.text("J'ai déjà un compte"), findsOneWidget);
   });
 
   testWidgets('« Passer » mène à la dernière slide, puis à l\'écran de bienvenue, sans remontrer les slides',
@@ -78,7 +77,7 @@ void main() {
 
     await tester.tap(find.text('Passer'));
     await tester.pumpAndSettle();
-    expect(find.text('Créer un compte'), findsOneWidget);
+    expect(find.text('Créer mon compte'), findsOneWidget);
 
     final prefs = await SharedPreferences.getInstance();
     expect(prefs.getBool('onboarding_seen'), isTrue);
@@ -89,13 +88,13 @@ void main() {
     await waitForSplash(tester);
 
     expect(find.text('Passer'), findsNothing);
-    expect(find.text('Créer un compte'), findsOneWidget);
+    expect(find.text('Créer mon compte'), findsOneWidget);
   });
 
-  testWidgets('personne connectée : splash puis accueil', (tester) async {
+  testWidgets('marquée connectée sans session : l\'accueil renvoie à la bienvenue', (tester) async {
     await pumpApp(tester, signedIn: true);
     await waitForSplash(tester);
 
-    expect(find.widgetWithText(AppBar, 'Accueil'), findsOneWidget);
+    expect(find.text('Créer mon compte'), findsOneWidget);
   });
 }

@@ -144,3 +144,12 @@ select pg_temp.as_visitor();
 select pg_temp.check((select count(*) = 1 from public.matches m join public.events e on e.match_id = m.id), 'projection liée à un match, visible de tous');
 select pg_temp.as_admin();
 select 'TOUS LES TESTS SONT PASSÉS (avec alignement)' as resultat;
+
+-- ---------------------------------------------------------------- visibilité du sexe (migration 4)
+select pg_temp.as_user('t-sexe');
+insert into public.profiles (id, email, first_name, last_name, city, sex, sex_visible, birth_date, birth_date_visible)
+values ('t-sexe', 't-sexe@demo.musctogo.tg', 'Afi', 'L', 'Lomé', 'female', true, '1995-04-12', true);
+update public.profiles set sex_visible = false where id = 't-sexe';
+select pg_temp.check((select not sex_visible from public.profiles where id = 't-sexe'), 'choix de visibilité du sexe modifiable');
+select pg_temp.as_admin();
+select 'TOUS LES TESTS SONT PASSÉS (avec visibilité du sexe)' as resultat;

@@ -1,4 +1,31 @@
+import 'dart:typed_data';
+
 import 'app_user.dart';
+
+/// Informations saisies à l'inscription (étape 3), envoyées à l'étape 4.
+class ProfileDraft {
+  const ProfileDraft({
+    required this.firstName,
+    required this.lastName,
+    required this.city,
+    this.sex,
+    this.sexVisible = false,
+    this.birthDate,
+    this.birthDateVisible = true,
+    this.photo,
+  });
+
+  final String firstName;
+  final String lastName;
+  final String city;
+  final Sex? sex;
+  final bool sexVisible;
+  final DateTime? birthDate;
+  final bool birthDateVisible;
+
+  /// Photo choisie (JPEG), envoyée avec le profil.
+  final Uint8List? photo;
+}
 
 /// Profils (`users/{uid}`). L'app ne modifie que les informations personnelles ;
 /// statut, rôle et cotisation sont écrits par le serveur.
@@ -6,14 +33,8 @@ abstract interface class UserRepository {
   Stream<AppUser?> watchUser(String uid);
 
   /// Création du profil à l'inscription (parcours §2.4) : toujours « inscrit ».
-  Future<void> createProfile({
-    required String uid,
-    required String email,
-    String? phone,
-    required String firstName,
-    required String lastName,
-    required String city,
-  });
+  /// [email] ou [phone] : l'identifiant du compte de connexion.
+  Future<void> createProfile({required String uid, String? email, String? phone, required ProfileDraft draft});
 
   Future<void> updateProfile(String uid, {String? firstName, String? lastName, String? city, String? photoUrl});
 }

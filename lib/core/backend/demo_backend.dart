@@ -118,6 +118,12 @@ class DemoBackend
   String? get currentUid => _currentUid;
 
   @override
+  String? get currentEmail => _currentUid == null ? null : _users[_currentUid]?.email ?? _pendingEmail;
+
+  /// Adresse de la dernière connexion par code (compte encore sans profil).
+  String? _pendingEmail;
+
+  @override
   Stream<String?> uidChanges() => _watch(() => _currentUid);
 
   @override
@@ -144,6 +150,7 @@ class DemoBackend
       throw const BackendException('invalid-code', 'Code incorrect. Vérifie l’e-mail et réessaie.');
     }
     _pendingCodes.remove(verificationId);
+    _pendingEmail = pending.email;
     _currentUid = _emailToUid[pending.email] ??= _newId('uid');
     _notify();
   }
@@ -166,18 +173,22 @@ class DemoBackend
   Stream<AppUser?> watchUser(String uid) => _watch(() => _users[uid]);
 
   @override
-  Future<void> createProfile({
-    required String uid,
-    required String email,
-    String? phone,
-    required String firstName,
-    required String lastName,
-    required String city,
-  }) async {
+  Future<void> createProfile({required String uid, String? email, String? phone, required ProfileDraft draft}) async {
     if (uid != _currentUid) _requireProfile(false);
     if (_users.containsKey(uid)) throw const BackendException('already-exists', 'Ce profil existe déjà.');
-    _users[uid] = AppUser(uid: uid, email: email, phone: phone, firstName: firstName, lastName: lastName, city: city);
-    _emailToUid[email] = uid;
+    _users[uid] = AppUser(
+      uid: uid,
+      email: email ?? '',
+      phone: phone,
+      firstName: draft.firstName.trim(),
+      lastName: draft.lastName.trim(),
+      city: draft.city.trim(),
+      sex: draft.sex,
+      sexVisible: draft.sexVisible,
+      birthDate: draft.birthDate,
+      birthDateVisible: draft.birthDateVisible,
+    );
+    if (email != null) _emailToUid[email] = uid;
     _notify();
   }
 

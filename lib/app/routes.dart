@@ -4,13 +4,30 @@ abstract final class Routes {
   static const splash = '/';
   static const onboarding = '/presentation';
   static const welcome = '/bienvenue';
+
+  /// Inscription = demande d'adhésion, en 4 étapes (parcours §2).
   static const signUp = '/inscription';
+  static const signUpCode = '/inscription/code';
+  static const signUpProfile = '/inscription/profil';
+  static const signUpRules = '/inscription/reglement';
+  static const signUpSent = '/inscription/envoyee';
+
+  /// Règlement seul, pour renvoyer une demande depuis le profil.
+  static const signUpRulesResend = '/profil/demande';
+
   static const signIn = '/connexion';
+  static const signInCode = '/connexion/code';
+
+  /// Profil seul, tant que la demande n'est pas validée (parcours §2.11).
+  static const myProfile = '/profil';
+
+  /// App complète, membres validés.
   static const home = '/accueil';
 }
 
 /// Écran à afficher après le splash screen (parcours §1.4) :
-/// - connecté → accueil ;
+/// - connecté → accueil (qui renvoie vers le profil seul si la personne
+///   n'est pas encore membre) ;
 /// - premier lancement → slides de présentation ;
 /// - sinon → écran de bienvenue.
 String routeAfterSplash({

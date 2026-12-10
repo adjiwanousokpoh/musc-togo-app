@@ -4,6 +4,9 @@ abstract interface class AuthRepository {
   /// Personne connectée sur ce téléphone, ou `null`.
   String? get currentUid;
 
+  /// Adresse e-mail du compte connecté (pour créer son profil).
+  String? get currentEmail;
+
   Stream<String?> uidChanges();
 
   /// Envoie le code par e-mail ; renvoie l'identifiant de la vérification.

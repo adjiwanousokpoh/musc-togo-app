@@ -27,6 +27,10 @@ abstract final class SupabaseRows {
       lastName: row['last_name'] as String,
       city: row['city'] as String,
       photoUrl: row['photo_url'] as String?,
+      sex: row['sex'] == null ? null : _enum(Sex.values, row['sex'], Sex.male),
+      sexVisible: (row['sex_visible'] as bool?) ?? false,
+      birthDate: row['birth_date'] == null ? null : DateTime.parse(row['birth_date'] as String),
+      birthDateVisible: (row['birth_date_visible'] as bool?) ?? false,
       membershipStatus: status,
       membershipRequest: requestedAt == null
           ? null
