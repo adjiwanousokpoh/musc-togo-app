@@ -3,6 +3,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../app/backend.dart';
+import '../../../app/config.dart';
 import '../../../app/routes.dart';
 import '../../../app/theme.dart';
 import '../../../core/widgets/club_logo.dart';
@@ -137,6 +139,14 @@ class WelcomeScreen extends ConsumerWidget {
                         label: l10n.welcomeSignIn,
                         onPressed: () => go(AuthMode.signIn, Routes.signIn),
                       ),
+                      if (ref.watch(appConfigProvider).backend == Backend.fake) ...[
+                        const SizedBox(height: 16),
+                        _DemoButton(onPressed: () {
+                          final demo = ref.read(demoBackendProvider);
+                          demo.signInAs('membre-a-jour');
+                          context.go(Routes.home);
+                        }),
+                      ],
                     ],
                   ),
                 ),
@@ -192,6 +202,24 @@ class _CreateAccountButton extends StatelessWidget {
             ),
           ),
         ),
+      ),
+    );
+  }
+}
+
+/// Bouton démo, visible uniquement en mode fake.
+class _DemoButton extends StatelessWidget {
+  const _DemoButton({required this.onPressed});
+  final VoidCallback onPressed;
+
+  @override
+  Widget build(BuildContext context) {
+    return GestureDetector(
+      onTap: onPressed,
+      child: const Text(
+        'Connexion démo (Kossi, membre)',
+        textAlign: TextAlign.center,
+        style: TextStyle(fontSize: 13, color: Color(0x99FFFFFF), decoration: TextDecoration.underline, decorationColor: Color(0x99FFFFFF)),
       ),
     );
   }

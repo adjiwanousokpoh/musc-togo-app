@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:musctogo/app/app.dart';
+import 'package:musctogo/app/config.dart';
 import 'package:musctogo/app/routes.dart';
 import 'package:musctogo/core/storage/preferences.dart';
 import 'package:musctogo/features/auth/domain/auth_state.dart';
@@ -17,6 +18,7 @@ Future<void> pumpApp(
   await tester.pumpWidget(
     ProviderScope(
       overrides: [
+        appConfigProvider.overrideWithValue(AppConfig.dev),
         sharedPreferencesProvider.overrideWithValue(instance),
         isSignedInProvider.overrideWithValue(signedIn),
       ],
