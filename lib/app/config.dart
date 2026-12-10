@@ -3,17 +3,22 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 /// Environnement de l'app (guide technique : flavors dev / prod).
 enum AppEnvironment { dev, prod }
 
-/// D'où viennent les données.
+/// D'où viennent les données (décision du 10 déc. : serveur Supabase,
+/// Firebase seulement pour le SMS et les notifications).
 enum Backend {
-  /// Données de démonstration en mémoire, sans réseau. Sert tant que le
-  /// projet Firebase n'existe pas (T05), et pour les tests.
+  /// Données de démonstration en mémoire, sans réseau (tests, démo).
   fake,
 
-  /// Émulateurs Firebase sur le PC (projet demo-musctogo).
-  firebaseEmulators,
+  /// Projet Supabase en ligne (musc-togo).
+  supabase,
+}
 
-  /// Vrai projet Firebase (musc-togo-dev ou musc-togo-prod, à créer en T05).
-  firebase,
+/// Projet Supabase « musc-togo » (région West EU). L'URL et la clé
+/// publishable sont publiques par conception : la sécurité vient des règles
+/// RLS de la base. Ne jamais mettre ici la clé secret / service_role.
+abstract final class SupabaseProject {
+  static const url = 'https://pavsxcycqctosbsujxxy.supabase.co';
+  static const publishableKey = 'sb_publishable_ihXRxgmbCC4ciT3Jvrv8iA_CDRjseGL';
 }
 
 class AppConfig {
@@ -40,10 +45,11 @@ class AppConfig {
     memberCardPublicKeyBase64: 'K9yu9oLFvsJgkSwurCxzwWyja3JYuWn6bMrXvQgoJNQ=',
   );
 
-  /// Version prod : le projet Firebase et sa clé n'existent pas encore (T05).
+  /// Version prod : projet Supabase ; la clé des cartes sera créée côté
+  /// serveur au portage (T05).
   static const prod = AppConfig(
     environment: AppEnvironment.prod,
-    backend: Backend.firebase,
+    backend: Backend.supabase,
     memberCardPublicKeyBase64: '',
   );
 }

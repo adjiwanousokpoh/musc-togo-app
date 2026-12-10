@@ -10,7 +10,7 @@ import 'config.dart';
 Future<void> bootstrap(AppConfig config) async {
   WidgetsFlutterBinding.ensureInitialized();
   if (config.backend != Backend.fake) {
-    // Branchement de Firebase (firebase_core, firebase_auth…) à la tâche T05,
+    // Branchement de Supabase (supabase_flutter) au portage du serveur (T05),
     // une fois le projet créé avec `flutterfire configure`.
     throw UnsupportedError(
       'Le back-end ${config.backend.name} n’est pas encore branché (tâche T05). '
