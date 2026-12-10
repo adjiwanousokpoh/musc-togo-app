@@ -1,8 +1,9 @@
-import 'package:flutter/services.dart';
+﻿import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:package_info_plus/package_info_plus.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import '../../../app/backend.dart';
 import '../../../app/routes.dart';
@@ -43,52 +44,64 @@ class ProfileScreen extends ConsumerWidget {
               children: [
                 _Header(onEdit: () => context.push(Routes.editProfile)),
                 const SizedBox(height: 24),
-                _IdentityCard(user: user),
+                _IdentityBanner(user: user),
+                const SizedBox(height: 16),
                 if (user.profession != null ||
                     user.bio != null ||
                     user.whatsappNumber != null) ...[
-                  const SizedBox(height: 24),
                   _AboutSection(user: user),
+                  const SizedBox(height: 16),
                 ],
-                const SizedBox(height: 24),
-                _MenuItem(
+                _GreyMenuItem(
                   icon: Icons.edit_rounded,
                   title: 'Modifier mon profil',
                   subtitle: 'Photo, nom, infos personnelles',
                   onTap: () => context.push(Routes.editProfile),
                 ),
                 const SizedBox(height: 8),
-                _MenuItem(
+                _GreyMenuItem(
+                  icon: Icons.credit_card_rounded,
+                  title: 'Ma carte de membre',
+                  subtitle: 'QR code et numero de membre',
+                  onTap: () => context.push(Routes.memberCard),
+                ),
+                const SizedBox(height: 8),
+                _GreyMenuItem(
                   icon: Icons.lock_outline_rounded,
-                  title: 'Confidentialité',
+                  title: 'Confidentialite',
                   subtitle: 'Ce que les membres voient de toi',
                   onTap: () => context.push(Routes.privacy),
                 ),
                 const SizedBox(height: 8),
-                _MenuItem(
+                _GreyMenuItem(
+                  icon: Icons.notifications_outlined,
+                  title: 'Notifications',
+                  subtitle: 'Gerer mes alertes',
+                  onTap: () => context.push(Routes.notifications),
+                ),
+                const SizedBox(height: 8),
+                _GreyMenuItem(
                   icon: Icons.receipt_long_rounded,
-                  title: 'Ma cotisation et mes reçus',
+                  title: 'Ma cotisation et mes recus',
                   subtitle: 'Historique et statut',
                   onTap: () {},
                 ),
                 const SizedBox(height: 8),
-                _MenuItem(
+                _GreyMenuItem(
                   icon: Icons.help_outline_rounded,
                   title: 'Aide et contact',
                   subtitle: 'FAQ, contacter le bureau',
                   onTap: () => context.push(Routes.helpContact),
                 ),
                 const SizedBox(height: 8),
-                _MenuItem(
+                _GreyMenuItem(
                   icon: Icons.menu_book_rounded,
-                  title: 'Règlement du club',
-                  subtitle: 'Consulter les règles',
+                  title: 'Reglement du club',
+                  subtitle: 'Consulter les regles',
                   onTap: () {},
                 ),
                 const SizedBox(height: 24),
-                _SignOutButton(
-                  onTap: () => showSignOutSheet(context, ref),
-                ),
+                _SignOutButton(onTap: () => showSignOutSheet(context, ref)),
                 const SizedBox(height: 16),
                 const _VersionLabel(),
               ],
@@ -165,103 +178,262 @@ class _BackButton extends StatelessWidget {
   }
 }
 
-class _IdentityCard extends StatelessWidget {
-  const _IdentityCard({required this.user});
+// Banniere rouge avec degrade et maillot SVG floque (prenom + numero membre)
+class _IdentityBanner extends StatelessWidget {
+  const _IdentityBanner({required this.user});
   final AppUser user;
-
-  @override
-  Widget build(BuildContext context) {
-    final initials = _initials(user.firstName, user.lastName);
-    final isMember = user.membershipStatus == MembershipStatus.member;
-    final paidOk = user.paidUntil != null && user.paidUntil!.isAfter(DateTime.now());
-
-    return Container(
-      padding: const EdgeInsets.all(24),
-      decoration: BoxDecoration(
-        color: MuscColors.black,
-        borderRadius: BorderRadius.circular(32),
-      ),
-      child: Column(
-        children: [
-          Container(
-            width: 96,
-            height: 96,
-            decoration: BoxDecoration(
-              shape: BoxShape.circle,
-              border: Border.all(color: MuscColors.yellow, width: 3),
-              image: user.photoUrl != null
-                  ? DecorationImage(image: NetworkImage(user.photoUrl!), fit: BoxFit.cover)
-                  : null,
-            ),
-            alignment: Alignment.center,
-            child: user.photoUrl == null
-                ? Text(
-                    initials,
-                    style: const TextStyle(fontSize: 32, fontWeight: FontWeight.w700, color: Colors.white),
-                  )
-                : null,
-          ),
-          const SizedBox(height: 16),
-          Text(
-            user.fullName,
-            style: const TextStyle(fontSize: 24, fontWeight: FontWeight.w700, color: Colors.white),
-            textAlign: TextAlign.center,
-          ),
-          const SizedBox(height: 4),
-          Text(
-            user.email,
-            style: const TextStyle(fontSize: 14, color: Color(0xCCFFFFFF)),
-            textAlign: TextAlign.center,
-          ),
-          if (isMember) ...[
-            const SizedBox(height: 16),
-            Wrap(
-              spacing: 8,
-              runSpacing: 8,
-              alignment: WrapAlignment.center,
-              children: [
-                if (user.memberSince != null) _Badge(
-                  text: 'Membre depuis ${user.memberSince!.year}',
-                  color: const Color(0x33FFFFFF),
-                  textColor: Colors.white,
-                ),
-                _Badge(
-                  text: paidOk ? 'Cotisation à jour' : 'Cotisation en retard',
-                  color: paidOk ? MuscColors.green : const Color(0xFFCC3333),
-                  textColor: Colors.white,
-                ),
-              ],
-            ),
-          ],
-        ],
-      ),
-    );
-  }
 
   static String _initials(String firstName, String lastName) {
     final f = firstName.isNotEmpty ? firstName[0].toUpperCase() : '';
     final l = lastName.isNotEmpty ? lastName[0].toUpperCase() : '';
     return '$f$l';
   }
-}
-
-class _Badge extends StatelessWidget {
-  const _Badge({required this.text, required this.color, required this.textColor});
-  final String text;
-  final Color color;
-  final Color textColor;
 
   @override
   Widget build(BuildContext context) {
+    final isMember = user.membershipStatus == MembershipStatus.member;
+    final paidOk = user.paidUntil != null && user.paidUntil!.isAfter(DateTime.now());
+    final memberNum = user.memberNumber ?? '';
+
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-      decoration: BoxDecoration(color: color, borderRadius: BorderRadius.circular(20)),
-      child: Text(
-        text,
-        style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: textColor),
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(28),
+        gradient: const LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: [Color(0xFFC4161C), Color(0xFF6B0D10)],
+        ),
+      ),
+      clipBehavior: Clip.antiAlias,
+      child: Stack(
+        children: [
+          // Maillot SVG en filigrane (cote droit)
+          Positioned(
+            right: -20,
+            top: -10,
+            child: Opacity(
+              opacity: 0.12,
+              child: _JerseySvg(
+                name: user.firstName.isNotEmpty ? user.firstName.toUpperCase() : '',
+                number: memberNum,
+                size: 180,
+              ),
+            ),
+          ),
+          Padding(
+            padding: const EdgeInsets.all(24),
+            child: Row(
+              children: [
+                // Avatar
+                Container(
+                  width: 80,
+                  height: 80,
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    border: Border.all(color: MuscColors.yellow, width: 3),
+                    image: user.photoUrl != null
+                        ? DecorationImage(image: NetworkImage(user.photoUrl!), fit: BoxFit.cover)
+                        : null,
+                    color: Colors.white.withValues(alpha: 0.15),
+                  ),
+                  alignment: Alignment.center,
+                  child: user.photoUrl == null
+                      ? Text(
+                          _initials(user.firstName, user.lastName),
+                          style: const TextStyle(
+                            fontSize: 28,
+                            fontWeight: FontWeight.w700,
+                            color: Colors.white,
+                          ),
+                        )
+                      : null,
+                ),
+                const SizedBox(width: 16),
+                // Infos
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        user.fullName,
+                        style: const TextStyle(
+                          fontSize: 20,
+                          fontWeight: FontWeight.w700,
+                          color: Colors.white,
+                        ),
+                      ),
+                      if (memberNum.isNotEmpty) ...[
+                        const SizedBox(height: 2),
+                        Text(
+                          'N $memberNum',
+                          style: TextStyle(
+                            fontSize: 13,
+                            color: Colors.white.withValues(alpha: 0.7),
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                      ],
+                      const SizedBox(height: 10),
+                      if (isMember)
+                        Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+                          decoration: BoxDecoration(
+                            color: paidOk ? MuscColors.green : const Color(0xFFCC3333),
+                            borderRadius: BorderRadius.circular(20),
+                          ),
+                          child: Text(
+                            paidOk ? 'Cotisation a jour' : 'Cotisation en retard',
+                            style: const TextStyle(
+                              fontSize: 12,
+                              fontWeight: FontWeight.w600,
+                              color: Colors.white,
+                            ),
+                          ),
+                        ),
+                      if (!isMember)
+                        Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+                          decoration: BoxDecoration(
+                            color: Colors.white.withValues(alpha: 0.2),
+                            borderRadius: BorderRadius.circular(20),
+                          ),
+                          child: Text(
+                            _statusLabel(user.membershipStatus),
+                            style: const TextStyle(
+                              fontSize: 12,
+                              fontWeight: FontWeight.w600,
+                              color: Colors.white,
+                            ),
+                          ),
+                        ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
       ),
     );
   }
+
+  static String _statusLabel(MembershipStatus s) {
+    switch (s) {
+      case MembershipStatus.pending:
+        return 'En attente de validation';
+      case MembershipStatus.refused:
+        return 'Demande refusee';
+      case MembershipStatus.member:
+        return 'Membre';
+      case MembershipStatus.none:
+        return 'Pas encore membre';
+    }
+  }
+}
+
+// SVG simplifie d un maillot de foot avec prenom et numero
+class _JerseySvg extends StatelessWidget {
+  const _JerseySvg({required this.name, required this.number, required this.size});
+  final String name;
+  final String number;
+  final double size;
+
+  @override
+  Widget build(BuildContext context) {
+    return CustomPaint(
+      size: Size(size, size * 1.2),
+      painter: _JerseyPainter(name: name, number: number),
+    );
+  }
+}
+
+class _JerseyPainter extends CustomPainter {
+  const _JerseyPainter({required this.name, required this.number});
+  final String name;
+  final String number;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final paint = Paint()
+      ..color = Colors.white
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = size.width * 0.025;
+
+    final w = size.width;
+    final h = size.height;
+
+    // Corps du maillot
+    final body = Path()
+      ..moveTo(w * 0.25, h * 0.1)
+      ..lineTo(w * 0.1, h * 0.3)
+      ..lineTo(w * 0.25, h * 0.35)
+      ..lineTo(w * 0.25, h * 0.95)
+      ..lineTo(w * 0.75, h * 0.95)
+      ..lineTo(w * 0.75, h * 0.35)
+      ..lineTo(w * 0.9, h * 0.3)
+      ..lineTo(w * 0.75, h * 0.1)
+      ..quadraticBezierTo(w * 0.5, h * 0.18, w * 0.25, h * 0.1)
+      ..close();
+    canvas.drawPath(body, paint);
+
+    // Manches
+    final leftSleeve = Path()
+      ..moveTo(w * 0.25, h * 0.1)
+      ..lineTo(w * 0.0, h * 0.08)
+      ..lineTo(w * 0.1, h * 0.3)
+      ..lineTo(w * 0.25, h * 0.35);
+    canvas.drawPath(leftSleeve, paint);
+
+    final rightSleeve = Path()
+      ..moveTo(w * 0.75, h * 0.1)
+      ..lineTo(w * 1.0, h * 0.08)
+      ..lineTo(w * 0.9, h * 0.3)
+      ..lineTo(w * 0.75, h * 0.35);
+    canvas.drawPath(rightSleeve, paint);
+
+    // Numero
+    if (number.isNotEmpty) {
+      final numPainter = TextPainter(
+        text: TextSpan(
+          text: number,
+          style: TextStyle(
+            color: Colors.white,
+            fontSize: h * 0.22,
+            fontWeight: FontWeight.w900,
+          ),
+        ),
+        textDirection: TextDirection.ltr,
+      )..layout();
+      numPainter.paint(
+        canvas,
+        Offset(w / 2 - numPainter.width / 2, h * 0.5 - numPainter.height / 2),
+      );
+    }
+
+    // Nom
+    if (name.isNotEmpty) {
+      final namePainter = TextPainter(
+        text: TextSpan(
+          text: name.length > 10 ? name.substring(0, 10) : name,
+          style: TextStyle(
+            color: Colors.white,
+            fontSize: h * 0.08,
+            fontWeight: FontWeight.w700,
+            letterSpacing: 1.5,
+          ),
+        ),
+        textDirection: TextDirection.ltr,
+      )..layout(maxWidth: w * 0.7);
+      namePainter.paint(
+        canvas,
+        Offset(w / 2 - namePainter.width / 2, h * 0.38),
+      );
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant _JerseyPainter old) =>
+      old.name != name || old.number != number;
 }
 
 class _AboutSection extends StatelessWidget {
@@ -274,10 +446,10 @@ class _AboutSection extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         const Text(
-          'À propos',
+          'A propos',
           style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: Color(0xFF555555)),
         ),
-        const SizedBox(height: 12),
+        const SizedBox(height: 8),
         Container(
           width: double.infinity,
           padding: const EdgeInsets.all(16),
@@ -291,7 +463,11 @@ class _AboutSection extends StatelessWidget {
               if (user.profession != null) ...[
                 Text(
                   user.profession!,
-                  style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: Color(0xFF111111)),
+                  style: const TextStyle(
+                    fontSize: 16,
+                    fontWeight: FontWeight.w700,
+                    color: Color(0xFF111111),
+                  ),
                 ),
                 const SizedBox(height: 8),
               ],
@@ -303,22 +479,32 @@ class _AboutSection extends StatelessWidget {
                 const SizedBox(height: 12),
               ],
               if (user.whatsappNumber != null)
-                Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
-                  decoration: BoxDecoration(
-                    color: const Color(0xFF25D366),
-                    borderRadius: BorderRadius.circular(24),
+                GestureDetector(
+                  onTap: () => launchUrl(
+                    Uri.parse('https://wa.me/${user.whatsappNumber!.replaceAll(RegExp(r'[^0-9]'), '')}'),
+                    mode: LaunchMode.externalApplication,
                   ),
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      const Icon(Icons.message_rounded, color: Colors.white, size: 18),
-                      const SizedBox(width: 8),
-                      Text(
-                        'WhatsApp : ${user.whatsappNumber}',
-                        style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: Colors.white),
-                      ),
-                    ],
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+                    decoration: BoxDecoration(
+                      color: const Color(0xFF25D366),
+                      borderRadius: BorderRadius.circular(24),
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        const Icon(Icons.message_rounded, color: Colors.white, size: 18),
+                        const SizedBox(width: 8),
+                        Text(
+                          'WhatsApp : ${user.whatsappNumber}',
+                          style: const TextStyle(
+                            fontSize: 14,
+                            fontWeight: FontWeight.w600,
+                            color: Colors.white,
+                          ),
+                        ),
+                      ],
+                    ),
                   ),
                 ),
             ],
@@ -329,8 +515,9 @@ class _AboutSection extends StatelessWidget {
   }
 }
 
-class _MenuItem extends StatelessWidget {
-  const _MenuItem({
+// Menu gris clair avec icone rouge fonce (#9B1117)
+class _GreyMenuItem extends StatelessWidget {
+  const _GreyMenuItem({
     required this.icon,
     required this.title,
     required this.subtitle,
@@ -345,26 +532,26 @@ class _MenuItem extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Material(
-      color: MuscColors.black,
-      borderRadius: BorderRadius.circular(36),
+      color: const Color(0xFFF4F4F4),
+      borderRadius: BorderRadius.circular(20),
       child: InkWell(
-        borderRadius: BorderRadius.circular(36),
+        borderRadius: BorderRadius.circular(20),
         onTap: onTap,
         child: SizedBox(
-          height: 72,
+          height: 68,
           child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 12),
+            padding: const EdgeInsets.symmetric(horizontal: 16),
             child: Row(
               children: [
                 Container(
-                  width: 48,
-                  height: 48,
+                  width: 40,
+                  height: 40,
                   decoration: BoxDecoration(
                     shape: BoxShape.circle,
-                    color: Colors.white.withValues(alpha: 0.08),
+                    color: MuscColors.red.withValues(alpha: 0.1),
                   ),
                   alignment: Alignment.center,
-                  child: Icon(icon, color: MuscColors.yellow, size: 22),
+                  child: Icon(icon, color: MuscColors.red, size: 20),
                 ),
                 const SizedBox(width: 12),
                 Expanded(
@@ -375,32 +562,20 @@ class _MenuItem extends StatelessWidget {
                       Text(
                         title,
                         style: const TextStyle(
-                          fontSize: 16,
-                          fontWeight: FontWeight.w700,
-                          color: Colors.white,
+                          fontSize: 15,
+                          fontWeight: FontWeight.w600,
+                          color: Color(0xFF111111),
                         ),
                       ),
                       const SizedBox(height: 2),
                       Text(
                         subtitle,
-                        style: TextStyle(
-                          fontSize: 13,
-                          color: Colors.white.withValues(alpha: 0.7),
-                        ),
+                        style: const TextStyle(fontSize: 12, color: Color(0xFF888888)),
                       ),
                     ],
                   ),
                 ),
-                Container(
-                  width: 40,
-                  height: 40,
-                  decoration: BoxDecoration(
-                    shape: BoxShape.circle,
-                    color: Colors.white.withValues(alpha: 0.14),
-                  ),
-                  alignment: Alignment.center,
-                  child: const Icon(Icons.chevron_right_rounded, color: Colors.white, size: 20),
-                ),
+                const Icon(Icons.chevron_right_rounded, color: Color(0xFFCCCCCC), size: 20),
               ],
             ),
           ),
@@ -418,17 +593,28 @@ class _SignOutButton extends StatelessWidget {
   Widget build(BuildContext context) {
     return Material(
       color: Colors.transparent,
-      shape: StadiumBorder(side: BorderSide(color: const Color(0xFF111111).withValues(alpha: 0.2), width: 1.5)),
+      shape: StadiumBorder(
+        side: BorderSide(color: const Color(0xFF111111).withValues(alpha: 0.2), width: 1.5),
+      ),
       child: InkWell(
         customBorder: const StadiumBorder(),
         onTap: onTap,
         child: const SizedBox(
           height: 56,
-          child: Center(
-            child: Text(
-              'Se déconnecter',
-              style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: Color(0xFF111111)),
-            ),
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Icon(Icons.logout_rounded, size: 18, color: Color(0xFF111111)),
+              SizedBox(width: 8),
+              Text(
+                'Se deconnecter',
+                style: TextStyle(
+                  fontSize: 16,
+                  fontWeight: FontWeight.w700,
+                  color: Color(0xFF111111),
+                ),
+              ),
+            ],
           ),
         ),
       ),
@@ -469,12 +655,12 @@ Future<void> showSignOutSheet(BuildContext context, WidgetRef ref) async {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           const Text(
-            'Te déconnecter ?',
+            'Te deconnecter ?',
             style: TextStyle(fontSize: 24, fontWeight: FontWeight.w700, color: Color(0xFF111111)),
           ),
           const SizedBox(height: 12),
           const Text(
-            'Ta carte de membre reste sur ton téléphone, même hors connexion. Tu pourras te reconnecter avec ton e-mail.',
+            'Ta carte de membre reste sur ton telephone, meme hors connexion. Tu pourras te reconnecter avec ton e-mail.',
             style: TextStyle(fontSize: 16, height: 1.5, color: Color(0xFF333333)),
           ),
           const SizedBox(height: 24),
@@ -488,7 +674,7 @@ Future<void> showSignOutSheet(BuildContext context, WidgetRef ref) async {
                 height: 56,
                 child: Center(
                   child: Text(
-                    'Rester connecté',
+                    'Rester connecte',
                     style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: Colors.white),
                   ),
                 ),
@@ -508,8 +694,12 @@ Future<void> showSignOutSheet(BuildContext context, WidgetRef ref) async {
                 height: 56,
                 child: Center(
                   child: Text(
-                    'Se déconnecter',
-                    style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: Color(0xFF111111)),
+                    'Se deconnecter',
+                    style: TextStyle(
+                      fontSize: 16,
+                      fontWeight: FontWeight.w700,
+                      color: Color(0xFF111111),
+                    ),
                   ),
                 ),
               ),
