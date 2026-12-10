@@ -8,6 +8,9 @@ import '../features/auth/presentation/profile_form_screen.dart';
 import '../features/auth/presentation/request_sent_screen.dart';
 import '../features/auth/presentation/rules_screen.dart';
 import '../features/events/presentation/events_screen.dart';
+import '../features/events/domain/club_event.dart';
+import '../features/events/presentation/event_detail_screen.dart';
+import '../features/events/presentation/event_form_screen.dart';
 import '../features/matches/domain/football_match.dart';
 import '../features/matches/presentation/match_detail_screen.dart';
 import '../features/matches/presentation/matches_screen.dart';
@@ -60,6 +63,14 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: Routes.matchDetail,
         builder: (_, state) => MatchDetailScreen(match: state.extra! as FootballMatch),
+      ),
+      GoRoute(
+        path: Routes.eventDetail,
+        builder: (_, state) => EventDetailScreen(event: state.extra! as ClubEvent),
+      ),
+      GoRoute(
+        path: Routes.eventForm,
+        builder: (_, state) => EventFormScreen(event: state.extra as ClubEvent?),
       ),
       ShellRoute(
         builder: (_, state, child) => MainShell(child: child),

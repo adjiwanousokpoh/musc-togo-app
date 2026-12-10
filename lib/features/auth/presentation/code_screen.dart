@@ -17,7 +17,7 @@ import 'auth_widgets.dart';
 class CodeScreen extends ConsumerStatefulWidget {
   const CodeScreen({super.key});
 
-  static const maxAttempts = 3;
+  static const maxAttempts = 5; // TODO: remettre à 3 avant la mise en prod (augmenté à 5 pour les tests)
   static const resendDelay = Duration(seconds: 60);
 
   @override

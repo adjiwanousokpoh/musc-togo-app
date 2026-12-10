@@ -229,7 +229,7 @@ class _OverdueBanner extends StatelessWidget {
                     ),
                     const SizedBox(height: 4),
                     Text(
-                      'Ta cotisation est en retard. Règle-la auprès d’un trésorier.',
+                      "Ta cotisation est en retard. Regle-la aupres d'un tresorier.",
                       style: TextStyle(fontSize: 16, height: 1.4, color: Colors.black.withValues(alpha: 0.85), fontFamily: MuscFonts.text),
                     ),
                   ],
@@ -924,8 +924,8 @@ class _NoBirthdayCard extends StatelessWidget {
               children: [
                 Text(
                   isToday
-                      ? 'Pas d’anniversaire aujourd’hui'
-                      : 'Pas d’anniversaire le $day/${month.toString().padLeft(2, '0')}',
+                      ? "Pas d'anniversaire aujourd'hui"
+                      : "Pas d'anniversaire le $day/${month.toString().padLeft(2, '0')}",
                   style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600, color: Color(0xFF111111), fontFamily: MuscFonts.text),
                 ),
               ],
@@ -1086,7 +1086,7 @@ class _NewsCard extends StatelessWidget {
     final diff = DateTime.now().difference(post.publishedAt);
     if (diff.inDays > 0) return 'Il y a ${diff.inDays} j';
     if (diff.inHours > 0) return 'Il y a ${diff.inHours} h';
-    return 'À l’instant';
+    return "A l'instant";
   }
 
   @override

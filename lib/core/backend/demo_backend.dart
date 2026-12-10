@@ -26,21 +26,8 @@ import 'backend_exception.dart';
 /// profils, mêmes refus, mêmes numéros de membre, carte signée en Ed25519,
 /// paiement Mobile Money simulé. Les comptes de démonstration sont ceux de
 /// functions/scripts/seed.ts ; le code reçu par e-mail est toujours [demoCode].
-class DemoBackend
-    implements
-        AuthRepository,
-        UserRepository,
-        MembershipRepository,
-        MemberCardRepository,
-        PostRepository,
-        EventRepository,
-        MatchRepository,
-        PaymentRepository {
-  DemoBackend({
-    DateTime Function()? clock,
-    this.paymentDelay = const Duration(seconds: 3),
-    bool seed = true,
-  }) : _clock = clock ?? DateTime.now {
+class DemoBackend implements AuthRepository, UserRepository, MembershipRepository, MemberCardRepository, PostRepository, EventRepository, MatchRepository, PaymentRepository {
+  DemoBackend({DateTime Function()? clock, this.paymentDelay = const Duration(seconds: 3), bool seed = true}) : _clock = clock ?? DateTime.now {
     if (seed) _seed();
   }
 
@@ -98,8 +85,8 @@ class DemoBackend
   AppUser _requireCurrentUser() {
     final uid = _currentUid;
     final user = uid == null ? null : _users[uid];
-    if (uid == null) throw const BackendException('unauthenticated', 'Connecte-toi pour continuer.');
-    if (user == null) throw const BackendException('failed-precondition', 'Complète ton profil pour continuer.');
+    if (uid == null) throw const BackendException("unauthenticated", "Connecte-toi pour continuer.");
+    if (user == null) throw const BackendException("failed-precondition", "Complète ton profil pour continuer.");
     return user;
   }
 
@@ -109,8 +96,7 @@ class DemoBackend
     if (!allowed) throw const BackendException('permission-denied', "Tu n'as pas les droits pour cette action.");
   }
 
-  AppUser _requireUser(String uid) =>
-      _users[uid] ?? (throw const BackendException('not-found', 'Personne introuvable.'));
+  AppUser _requireUser(String uid) => _users[uid] ?? (throw const BackendException("not-found", "Personne introuvable."));
 
   // ---------------------------------------------------------------- AuthRepository
 
@@ -138,16 +124,16 @@ class DemoBackend
     final pending = _pendingCodes[verificationId];
     if (pending == null || !_now.isBefore(pending.expiresAt)) {
       _pendingCodes.remove(verificationId);
-      throw const BackendException('code-expired', 'Ce code a expiré. Demande un nouveau code.');
+      throw const BackendException("code-expired", "Ce code a expiré. Demande un nouveau code.");
     }
     if (code != demoCode) {
       final attempts = pending.attempts + 1;
       if (attempts >= maxCodeAttempts) {
         _pendingCodes.remove(verificationId);
-        throw const BackendException('too-many-attempts', 'Trop d’essais. Réessaie dans 15 minutes.');
+        throw const BackendException("too-many-attempts", "Trop d'essais. Reessaie dans 15 minutes.");
       }
       _pendingCodes[verificationId] = (email: pending.email, attempts: attempts, expiresAt: pending.expiresAt);
-      throw const BackendException('invalid-code', 'Code incorrect. Vérifie l’e-mail et réessaie.');
+      throw const BackendException("invalid-code", "Code incorrect. Verifie l'e-mail et reessaie.");
     }
     _pendingCodes.remove(verificationId);
     _pendingEmail = pending.email;
@@ -175,7 +161,7 @@ class DemoBackend
   @override
   Future<void> createProfile({required String uid, String? email, String? phone, required ProfileDraft draft}) async {
     if (uid != _currentUid) _requireProfile(false);
-    if (_users.containsKey(uid)) throw const BackendException('already-exists', 'Ce profil existe déjà.');
+    if (_users.containsKey(uid)) throw const BackendException("already-exists", "Ce profil existe déjà.");
     _users[uid] = AppUser(
       uid: uid,
       email: email ?? '',
@@ -234,9 +220,8 @@ class DemoBackend
 
   @override
   Stream<List<AppUser>> watchAllMembers() => _watch(() {
-        return _users.values.where((u) => u.membershipStatus == MembershipStatus.member).toList()
-          ..sort((a, b) => a.lastName.compareTo(b.lastName));
-      });
+    return _users.values.where((u) => u.membershipStatus == MembershipStatus.member).toList()..sort((a, b) => a.lastName.compareTo(b.lastName));
+  });
 
   // ---------------------------------------------------------------- MembershipRepository
 
@@ -244,10 +229,10 @@ class DemoBackend
   Future<void> requestMembership({required bool claimsExistingMember}) async {
     final user = _requireCurrentUser();
     if (user.membershipStatus == MembershipStatus.pending) {
-      throw const BackendException('already-exists', 'Ta demande est déjà en attente de validation.');
+      throw const BackendException("already-exists", "Ta demande est déjà en attente de validation.");
     }
     if (user.membershipStatus == MembershipStatus.member) {
-      throw const BackendException('already-exists', 'Tu es déjà membre.');
+      throw const BackendException("already-exists", "Tu es déjà membre.");
     }
     _users[user.uid] = user.copyWith(
       membershipStatus: MembershipStatus.pending,
@@ -261,12 +246,7 @@ class DemoBackend
       final u = _users[user.uid];
       if (u == null || u.membershipStatus != MembershipStatus.pending) return;
       final number = '$memberNumberPrefix-${_now.toUtc().year}-${(_nextMemberSequence++).toString().padLeft(4, '0')}';
-      _users[user.uid] = u.copyWith(
-        membershipStatus: MembershipStatus.member,
-        memberNumber: number,
-        memberSince: _now,
-        refusalReason: null,
-      );
+      _users[user.uid] = u.copyWith(membershipStatus: MembershipStatus.member, memberNumber: number, memberSince: _now, refusalReason: null);
       _notify();
     });
   }
@@ -285,7 +265,7 @@ class DemoBackend
     _requireProfile(_currentProfile.canManageClub);
     final user = _requireUser(uid);
     if (user.membershipStatus != MembershipStatus.pending) {
-      throw const BackendException('failed-precondition', 'Cette demande a déjà été traitée.');
+      throw const BackendException("failed-precondition", "Cette demande a déjà été traitée.");
     }
     return user;
   }
@@ -293,14 +273,8 @@ class DemoBackend
   @override
   Future<String?> approve(String uid) async {
     final user = _requirePending(uid);
-    final number = user.memberNumber ??
-        '$memberNumberPrefix-${_now.toUtc().year}-${(_nextMemberSequence++).toString().padLeft(4, '0')}';
-    _users[uid] = user.copyWith(
-      membershipStatus: MembershipStatus.member,
-      memberNumber: number,
-      memberSince: user.memberSince ?? _now,
-      refusalReason: null,
-    );
+    final number = user.memberNumber ?? '$memberNumberPrefix-${_now.toUtc().year}-${(_nextMemberSequence++).toString().padLeft(4, '0')}';
+    _users[uid] = user.copyWith(membershipStatus: MembershipStatus.member, memberNumber: number, memberSince: user.memberSince ?? _now, refusalReason: null);
     _notify();
     return number;
   }
@@ -309,7 +283,7 @@ class DemoBackend
   Future<void> refuse(String uid, {required String reason}) async {
     final user = _requirePending(uid);
     if (reason.trim().isEmpty) {
-      throw const BackendException('invalid-argument', 'Indique le motif du refus.');
+      throw const BackendException("invalid-argument", "Indique le motif du refus.");
     }
     _users[uid] = user.copyWith(membershipStatus: MembershipStatus.refused, refusalReason: reason.trim());
     _notify();
@@ -323,7 +297,7 @@ class DemoBackend
       throw const BackendException('failed-precondition', "Cette personne n'est pas membre.");
     }
     if (user.role == UserRole.superadmin || user.role == UserRole.president) {
-      throw const BackendException('permission-denied', 'Retire d’abord le rôle de cette personne.');
+      throw const BackendException("permission-denied", "Retire d'abord le role de cette personne.");
     }
     _users[uid] = user.copyWith(membershipStatus: MembershipStatus.none, role: null);
     _notify();
@@ -333,20 +307,20 @@ class DemoBackend
   Future<void> setRole(String uid, UserRole? role) async {
     _requireProfile(_currentProfile.canManageRoles);
     if (role == UserRole.superadmin) {
-      throw const BackendException('permission-denied', 'Le rôle de super administrateur ne se donne pas ici.');
+      throw const BackendException("permission-denied", "Le rôle de super administrateur ne se donne pas ici.");
     }
     if (role == UserRole.president && _currentProfile != Profile.superadmin) {
-      throw const BackendException('permission-denied', 'Seul le super administrateur nomme le président.');
+      throw const BackendException("permission-denied", "Seul le super administrateur nomme le président.");
     }
     if (uid == _currentUid) {
-      throw const BackendException('failed-precondition', 'Tu ne peux pas changer ton propre rôle.');
+      throw const BackendException("failed-precondition", "Tu ne peux pas changer ton propre rôle.");
     }
     final user = _requireUser(uid);
     if (user.membershipStatus != MembershipStatus.member) {
-      throw const BackendException('failed-precondition', 'Un rôle ne peut être donné qu’à un membre.');
+      throw const BackendException("failed-precondition", "Un role ne peut etre donne qu'a un membre.");
     }
     if (user.role == UserRole.superadmin || (user.role == UserRole.president && _currentProfile != Profile.superadmin)) {
-      throw const BackendException('permission-denied', 'Tu ne peux pas changer le rôle de cette personne.');
+      throw const BackendException("permission-denied", "Tu ne peux pas changer le rôle de cette personne.");
     }
     _users[uid] = user.copyWith(role: role);
     _notify();
@@ -358,7 +332,7 @@ class DemoBackend
   Future<String> fetchCardToken() async {
     final user = _requireCurrentUser();
     if (user.membershipStatus != MembershipStatus.member || user.memberNumber == null) {
-      throw const BackendException('failed-precondition', 'Ta carte sera disponible une fois ton adhésion validée.');
+      throw const BackendException("failed-precondition", "Ta carte sera disponible une fois ton adhésion validée.");
     }
     final issuedAt = _now.millisecondsSinceEpoch;
     final payload = {
@@ -378,46 +352,43 @@ class DemoBackend
 
   // ---------------------------------------------------------------- PostRepository
 
-  bool _canSee(Audience audience, Profile profile) =>
-      audience == Audience.public || profile.canAccessMembersArea;
+  bool _canSee(Audience audience, Profile profile) => audience == Audience.public || profile.canAccessMembersArea;
 
   @override
   Stream<List<Post>> watchPosts(Profile profile) => _watch(() {
-        final posts = _posts.values.where((p) => _canSee(p.audience, profile)).toList()
-          ..sort((a, b) {
-            if (a.pinned != b.pinned) return a.pinned ? -1 : 1;
-            return b.publishedAt.compareTo(a.publishedAt);
-          });
-        return posts;
+    final posts = _posts.values.where((p) => _canSee(p.audience, profile)).toList()
+      ..sort((a, b) {
+        if (a.pinned != b.pinned) return a.pinned ? -1 : 1;
+        return b.publishedAt.compareTo(a.publishedAt);
       });
+    return posts;
+  });
 
   // ---------------------------------------------------------------- EventRepository
 
   @override
   Stream<List<ClubEvent>> watchUpcoming(Profile profile) => _watch(() {
-        final events = _events.values
-            .where((e) => _canSee(e.audience, profile) && e.startsAt.isAfter(_now))
-            .toList()
-          ..sort((a, b) => a.startsAt.compareTo(b.startsAt));
-        return events;
-      });
+    final events = _events.values.where((e) => _canSee(e.audience, profile) && e.startsAt.isAfter(_now)).toList()..sort((a, b) => a.startsAt.compareTo(b.startsAt));
+    return events;
+  });
 
   @override
-  Stream<bool> watchIsRegistered(String eventId) =>
-      _watch(() => _currentUid != null && (_attendees[eventId]?.contains(_currentUid) ?? false));
+  Stream<bool> watchIsRegistered(String eventId) => _watch(() => _currentUid != null && (_attendees[eventId]?.contains(_currentUid) ?? false));
 
   @override
   Future<void> register(String eventId) async {
     final user = _requireCurrentUser();
-    final event = _events[eventId] ?? (throw const BackendException('not-found', 'Événement introuvable.'));
+    final event = _events[eventId] ?? (throw const BackendException("not-found", "Evenement introuvable."));
     _requireProfile(_canSee(event.audience, Profile.of(user)));
+    if (!event.startsAt.isAfter(_now)) {
+      throw const BackendException("failed-precondition", "Les inscriptions sont fermées pour cet événement.");
+    }
     if (!event.isFree) {
-      throw const BackendException('failed-precondition', 'Cet événement est payant : l’inscription passe par le paiement.');
+      throw const BackendException("failed-precondition", "Cet evenement est payant : l'inscription passe par le paiement.");
     }
     final attendees = _attendees.putIfAbsent(eventId, () => <String>{});
     if (event.capacity > 0 && attendees.length >= event.capacity && !attendees.contains(user.uid)) {
-      // Liste d'attente : à venir avec la Function onAttendeeWrite (point 4 du parcours).
-      throw const BackendException('resource-exhausted', 'Il n’y a plus de place pour cet événement.');
+      throw const BackendException("resource-exhausted", "Il n'y a plus de place pour cet evenement.");
     }
     attendees.add(user.uid);
     _notify();
@@ -430,11 +401,73 @@ class DemoBackend
     _notify();
   }
 
+  @override
+  Stream<List<ClubEvent>> watchAll() => _watch(() {
+    _requireProfile(_currentProfile.canManageClub);
+    return _events.values.toList()..sort((a, b) => b.startsAt.compareTo(a.startsAt));
+  });
+
+  @override
+  Stream<List<AppUser>> watchAttendees(String eventId) => _watch(() {
+    _requireProfile(_currentProfile.canManageClub);
+    final uids = _attendees[eventId] ?? {};
+    return _users.values.where((u) => uids.contains(u.uid)).toList();
+  });
+
+  @override
+  Future<ClubEvent> createEvent(ClubEventInput input) async {
+    _requireProfile(_currentProfile.canManageClub);
+    final id = DateTime.now().millisecondsSinceEpoch.toString();
+    final event = ClubEvent(
+      id: id,
+      title: input.title,
+      type: input.type,
+      audience: input.audience,
+      startsAt: input.startsAt,
+      location: input.location,
+      description: input.description,
+      capacity: input.capacity,
+      priceXof: input.priceXof,
+    );
+    _events[id] = event;
+    _notify();
+    return event;
+  }
+
+  @override
+  Future<void> updateEvent(String id, ClubEventInput input) async {
+    _requireProfile(_currentProfile.canManageClub);
+    final existing = _events[id];
+    if (existing == null) throw const BackendException("not-found", "Evenement introuvable.");
+    final attendeeCount = _attendees[id]?.length ?? 0;
+    if (input.capacity > 0 && input.capacity < attendeeCount) {
+      throw BackendException("failed-precondition", "Il y a déjà $attendeeCount inscrits ; augmente le nombre de places.");
+    }
+    _events[id] = existing.copyWith(
+      title: input.title,
+      type: input.type,
+      audience: input.audience,
+      startsAt: input.startsAt,
+      location: input.location,
+      description: input.description,
+      capacity: input.capacity,
+      priceXof: input.priceXof,
+    );
+    _notify();
+  }
+
+  @override
+  Future<void> deleteEvent(String id) async {
+    _requireProfile(_currentProfile.canManageClub);
+    _events.remove(id);
+    _attendees.remove(id);
+    _notify();
+  }
+
   // ---------------------------------------------------------------- MatchRepository
 
   @override
-  Stream<List<FootballMatch>> watchMatches() =>
-      _watch(() => _matches.values.toList()..sort((a, b) => a.kickoffAt.compareTo(b.kickoffAt)));
+  Stream<List<FootballMatch>> watchMatches() => _watch(() => _matches.values.toList()..sort((a, b) => a.kickoffAt.compareTo(b.kickoffAt)));
 
   @override
   Future<void> syncMatches() async {}
@@ -446,18 +479,10 @@ class DemoBackend
     final user = _requireCurrentUser();
     _requireProfile(Profile.of(user).canAccessMembersArea);
     if (!RegExp(r'^\+[1-9]\d{7,14}$').hasMatch(payerPhone)) {
-      throw const BackendException('invalid-argument', 'Numéro de téléphone invalide (format +228XXXXXXXX).');
+      throw const BackendException("invalid-argument", "Numéro de téléphone invalide (format +228XXXXXXXX).");
     }
     final id = _newId('pay');
-    _payments[id] = Payment(
-      id: id,
-      uid: user.uid,
-      amountXof: duesAmountXof,
-      method: method,
-      payerPhone: payerPhone,
-      status: PaymentStatus.pending,
-      createdAt: _now,
-    );
+    _payments[id] = Payment(id: id, uid: user.uid, amountXof: duesAmountXof, method: method, payerPhone: payerPhone, status: PaymentStatus.pending, createdAt: _now);
     _notify();
     Timer(paymentDelay, () => _completePayment(id, succeeded: !payerPhone.endsWith(failingPayerSuffix)));
     return id;
@@ -482,16 +507,15 @@ class DemoBackend
 
   @override
   Stream<Payment?> watchPayment(String paymentId) => _watch(() {
-        final payment = _payments[paymentId];
-        return payment != null && payment.uid == _currentUid ? payment : null;
-      });
+    final payment = _payments[paymentId];
+    return payment != null && payment.uid == _currentUid ? payment : null;
+  });
 
   @override
   Stream<List<Payment>> watchMyPayments() => _watch(() {
-        final mine = _payments.values.where((p) => p.uid == _currentUid).toList()
-          ..sort((a, b) => b.createdAt.compareTo(a.createdAt));
-        return mine;
-      });
+    final mine = _payments.values.where((p) => p.uid == _currentUid).toList()..sort((a, b) => b.createdAt.compareTo(a.createdAt));
+    return mine;
+  });
 
   // ---------------------------------------------------------------- données de démonstration
 
@@ -501,7 +525,11 @@ class DemoBackend
     DateTime birthdayThisYear(int month, int day) => DateTime(now.year, month, day);
 
     void person(
-      String uid, String phone, String firstName, String lastName, String city, {
+      String uid,
+      String phone,
+      String firstName,
+      String lastName,
+      String city, {
       MembershipStatus status = MembershipStatus.none,
       UserRole? role,
       int? paidInDays,
@@ -537,9 +565,7 @@ class DemoBackend
         memberNumber: isMember ? '$memberNumberPrefix-${now.toUtc().year}-${(_nextMemberSequence++).toString().padLeft(4, "0")}' : null,
         memberSince: isMember ? days(memberSinceDays ?? -300) : null,
         paidUntil: paidInDays == null ? null : days(paidInDays),
-        membershipRequest: status == MembershipStatus.pending
-            ? MembershipRequest(requestedAt: days(-2), claimsExistingMember: claims)
-            : null,
+        membershipRequest: status == MembershipStatus.pending ? MembershipRequest(requestedAt: days(-2), claimsExistingMember: claims) : null,
         refusalReason: status == MembershipStatus.refused ? 'Photo de profil non conforme. Merci de mettre une photo visible.' : null,
       );
       _emailToUid['$uid@demo.musctogo.tg'] = uid;
@@ -547,74 +573,195 @@ class DemoBackend
 
     const m = MembershipStatus.member;
 
-    person('superadmin', '+22890110001', 'Kofi', 'Ametépé', 'Lomé',
-      status: m, role: UserRole.superadmin, paidInDays: 200, memberSinceDays: -730,
-      sex: Sex.male, birthDate: DateTime(1985, 3, 15), birthDateVisible: true,
-      profession: 'Entrepreneur', bio: 'Président fondateur du MUSC TOGO. Glory Glory Man United !',
-      whatsappNumber: '+22890110001', whatsappVisible: true);
+    person(
+      'superadmin',
+      '+22890110001',
+      'Kofi',
+      'Ametépé',
+      'Lomé',
+      status: m,
+      role: UserRole.superadmin,
+      paidInDays: 200,
+      memberSinceDays: -730,
+      sex: Sex.male,
+      birthDate: DateTime(1985, 3, 15),
+      birthDateVisible: true,
+      profession: 'Entrepreneur',
+      bio: 'Président fondateur du MUSC TOGO. Glory Glory Man United !',
+      whatsappNumber: '+22890110001',
+      whatsappVisible: true,
+    );
 
-    person('bureau', '+22890220002', 'Akossiwa', 'Dossou', 'Lomé',
-      status: m, role: UserRole.board, paidInDays: 120, memberSinceDays: -600,
-      sex: Sex.female, birthDate: DateTime(1990, 7, 22), birthDateVisible: true,
-      profession: 'Journaliste', bio: 'Secrétaire du fan club. Je gère les publications et les événements.',
-      whatsappNumber: '+22890220002', whatsappVisible: true);
+    person(
+      'bureau',
+      '+22890220002',
+      'Akossiwa',
+      'Dossou',
+      'Lomé',
+      status: m,
+      role: UserRole.board,
+      paidInDays: 120,
+      memberSinceDays: -600,
+      sex: Sex.female,
+      birthDate: DateTime(1990, 7, 22),
+      birthDateVisible: true,
+      profession: 'Journaliste',
+      bio: 'Secrétaire du fan club. Je gère les publications et les événements.',
+      whatsappNumber: '+22890220002',
+      whatsappVisible: true,
+    );
 
-    person('tresorier', '+22890330003', 'Messan', 'Koudjo', 'Kara',
-      status: m, role: UserRole.treasurer, paidInDays: 30, memberSinceDays: -500,
-      sex: Sex.male, birthDate: DateTime(1988, 11, 5), birthDateVisible: true,
-      profession: 'Comptable', bio: 'Trésorier du MUSC TOGO. Les comptes sont à jour !',
-      whatsappNumber: '+22890330003', whatsappVisible: true);
+    person(
+      'tresorier',
+      '+22890330003',
+      'Messan',
+      'Koudjo',
+      'Kara',
+      status: m,
+      role: UserRole.treasurer,
+      paidInDays: 30,
+      memberSinceDays: -500,
+      sex: Sex.male,
+      birthDate: DateTime(1988, 11, 5),
+      birthDateVisible: true,
+      profession: 'Comptable',
+      bio: 'Trésorier du MUSC TOGO. Les comptes sont à jour !',
+      whatsappNumber: '+22890330003',
+      whatsappVisible: true,
+    );
 
-    person('membre-a-jour', '+22890440004', 'Kossi', 'Agbéko', 'Lomé',
-      status: m, paidInDays: 90, memberSinceDays: -400,
-      sex: Sex.male, birthDate: DateTime(1995, 6, 12), birthDateVisible: true,
-      profession: 'Développeur web', bio: 'Fan de Man United depuis 2008. Rien ne vaut Old Trafford !',
-      whatsappNumber: '+22890440004', whatsappVisible: true);
+    person(
+      'membre-a-jour',
+      '+22890440004',
+      'Kossi',
+      'Agbéko',
+      'Lomé',
+      status: m,
+      paidInDays: 90,
+      memberSinceDays: -400,
+      sex: Sex.male,
+      birthDate: DateTime(1995, 6, 12),
+      birthDateVisible: true,
+      profession: 'Développeur web',
+      bio: 'Fan de Man United depuis 2008. Rien ne vaut Old Trafford !',
+      whatsappNumber: '+22890440004',
+      whatsappVisible: true,
+    );
 
-    person('membre-anniv', '+22890440014', 'Edem', 'Agbodjan', 'Lomé',
-      status: m, paidInDays: 60, memberSinceDays: -200,
-      sex: Sex.male, birthDate: birthdayThisYear(now.month, now.day), birthDateVisible: true,
-      profession: 'Étudiant', bio: 'Red Devil depuis toujours.',
-      whatsappNumber: '+22890440014', whatsappVisible: true);
+    person(
+      'membre-anniv',
+      '+22890440014',
+      'Edem',
+      'Agbodjan',
+      'Lomé',
+      status: m,
+      paidInDays: 60,
+      memberSinceDays: -200,
+      sex: Sex.male,
+      birthDate: birthdayThisYear(now.month, now.day),
+      birthDateVisible: true,
+      profession: 'Étudiant',
+      bio: 'Red Devil depuis toujours.',
+      whatsappNumber: '+22890440014',
+      whatsappVisible: true,
+    );
 
-    person('membre-en-retard', '+22890550005', 'Ama', 'Mensah', 'Sokodé',
-      status: m, paidInDays: -20, memberSinceDays: -350,
-      sex: Sex.female, birthDate: DateTime(1992, 1, 28), birthDateVisible: true,
-      profession: 'Infirmière', bio: 'Supportrice depuis la finale de Moscou 2008.',
-      whatsappNumber: '+22890550005', whatsappVisible: false);
+    person(
+      'membre-en-retard',
+      '+22890550005',
+      'Ama',
+      'Mensah',
+      'Sokodé',
+      status: m,
+      paidInDays: -20,
+      memberSinceDays: -350,
+      sex: Sex.female,
+      birthDate: DateTime(1992, 1, 28),
+      birthDateVisible: true,
+      profession: 'Infirmière',
+      bio: 'Supportrice depuis la finale de Moscou 2008.',
+      whatsappNumber: '+22890550005',
+      whatsappVisible: false,
+    );
 
-    person('membre-a-regler', '+22890660006', 'Yao', 'Kpodar', 'Kpalimé',
-      status: m, memberSinceDays: -180,
-      sex: Sex.male, birthDate: DateTime(1998, 9, 3), birthDateVisible: false,
-      profession: 'Mécanicien');
+    person(
+      'membre-a-regler',
+      '+22890660006',
+      'Yao',
+      'Kpodar',
+      'Kpalimé',
+      status: m,
+      memberSinceDays: -180,
+      sex: Sex.male,
+      birthDate: DateTime(1998, 9, 3),
+      birthDateVisible: false,
+      profession: 'Mécanicien',
+    );
 
-    person('membre-kara', '+22890660016', 'Ablavi', 'Tchala', 'Kara',
-      status: m, paidInDays: 150, memberSinceDays: -450,
-      sex: Sex.female, birthDate: DateTime(1993, 4, 17), birthDateVisible: true,
-      profession: 'Enseignante', bio: 'Responsable de la section Kara.',
-      whatsappNumber: '+22890660016', whatsappVisible: true);
+    person(
+      'membre-kara',
+      '+22890660016',
+      'Ablavi',
+      'Tchala',
+      'Kara',
+      status: m,
+      paidInDays: 150,
+      memberSinceDays: -450,
+      sex: Sex.female,
+      birthDate: DateTime(1993, 4, 17),
+      birthDateVisible: true,
+      profession: 'Enseignante',
+      bio: 'Responsable de la section Kara.',
+      whatsappNumber: '+22890660016',
+      whatsappVisible: true,
+    );
 
-    person('membre-atakpame', '+22890660026', 'Komi', 'Aholou', 'Atakpamé',
-      status: m, paidInDays: 45, memberSinceDays: -280,
-      sex: Sex.male, birthDate: DateTime(2000, 12, 25), birthDateVisible: true,
-      profession: 'Commerçant');
+    person(
+      'membre-atakpame',
+      '+22890660026',
+      'Komi',
+      'Aholou',
+      'Atakpamé',
+      status: m,
+      paidInDays: 45,
+      memberSinceDays: -280,
+      sex: Sex.male,
+      birthDate: DateTime(2000, 12, 25),
+      birthDateVisible: true,
+      profession: 'Commerçant',
+    );
 
-    person('demande-1', '+22890770007', 'Afi', 'Lawson', 'Lomé',
-      status: MembershipStatus.pending, claims: true,
-      sex: Sex.female, birthDate: DateTime(1997, 8, 10), birthDateVisible: true,
-      profession: 'Coiffeuse');
-
-    person('demande-2', '+22890880008', 'Komla', 'Adjo', 'Atakpamé',
+    person(
+      'demande-1',
+      '+22890770007',
+      'Afi',
+      'Lawson',
+      'Lomé',
       status: MembershipStatus.pending,
-      sex: Sex.male, birthDate: DateTime(1999, 2, 14), birthDateVisible: true,
-      profession: 'Étudiant', bio: 'Fan de Rashford et de Bruno.');
+      claims: true,
+      sex: Sex.female,
+      birthDate: DateTime(1997, 8, 10),
+      birthDateVisible: true,
+      profession: 'Coiffeuse',
+    );
 
-    person('inscrit', '+22890990009', 'Folly', 'Akakpo', 'Lomé',
-      sex: Sex.male, birthDate: DateTime(2001, 5, 20));
+    person(
+      'demande-2',
+      '+22890880008',
+      'Komla',
+      'Adjo',
+      'Atakpamé',
+      status: MembershipStatus.pending,
+      sex: Sex.male,
+      birthDate: DateTime(1999, 2, 14),
+      birthDateVisible: true,
+      profession: 'Étudiant',
+      bio: 'Fan de Rashford et de Bruno.',
+    );
 
-    person('refuse', '+22890100010', 'Sena', 'Dogbé', 'Lomé',
-      status: MembershipStatus.refused,
-      sex: Sex.male, birthDate: DateTime(1996, 10, 30));
+    person('inscrit', '+22890990009', 'Folly', 'Akakpo', 'Lomé', sex: Sex.male, birthDate: DateTime(2001, 5, 20));
+
+    person('refuse', '+22890100010', 'Sena', 'Dogbé', 'Lomé', status: MembershipStatus.refused, sex: Sex.male, birthDate: DateTime(1996, 10, 30));
 
     // Annonces
 
@@ -622,7 +769,8 @@ class DemoBackend
       Post(
         id: 'bienvenue',
         title: 'Bienvenue sur l\'app MUSC TOGO !',
-        body: 'L\'application officielle du fan club des supporters de Manchester United au Togo est enfin disponible. '
+        body:
+            'L\'application officielle du fan club des supporters de Manchester United au Togo est enfin disponible. '
             'Retrouvez ici toutes les actualités, les événements et votre carte de membre numérique. '
             'N\'hésitez pas à inviter vos amis supporters à rejoindre le club !',
         audience: Audience.public,
@@ -633,7 +781,8 @@ class DemoBackend
       Post(
         id: 'ag',
         title: 'Assemblée générale du 28 décembre',
-        body: 'L\'assemblée générale annuelle du MUSC TOGO se tiendra le samedi 28 décembre 2026 à 15h00 '
+        body:
+            'L\'assemblée générale annuelle du MUSC TOGO se tiendra le samedi 28 décembre 2026 à 15h00 '
             'au Hôtel Onomo, Lomé. Ordre du jour : bilan moral, bilan financier, renouvellement du bureau, '
             'projets 2027. La présence de tous les membres est vivement souhaitée.',
         audience: Audience.members,
@@ -644,7 +793,8 @@ class DemoBackend
       Post(
         id: 'projection-recap',
         title: 'Retour sur la projection United vs Arsenal',
-        body: 'Plus de 40 supporters réunis au Tropic Bar pour ce choc de Premier League ! '
+        body:
+            'Plus de 40 supporters réunis au Tropic Bar pour ce choc de Premier League ! '
             'Ambiance de folie, chants et maillots rouges. Merci à tous les présents. '
             'Rendez-vous samedi prochain pour le derby contre City.',
         audience: Audience.public,
@@ -654,7 +804,8 @@ class DemoBackend
       Post(
         id: 'maillots',
         title: 'Commande groupée de maillots 2026/2027',
-        body: 'Le bureau organise une commande groupée de maillots officiels pour la saison 2026/2027. '
+        body:
+            'Le bureau organise une commande groupée de maillots officiels pour la saison 2026/2027. '
             'Prix préférentiel pour les membres : 25 000 FCFA (domicile) et 28 000 FCFA (extérieur). '
             'Inscrivez-vous auprès du trésorier avant le 20 décembre. Paiement à la commande.',
         audience: Audience.members,
@@ -665,7 +816,8 @@ class DemoBackend
       Post(
         id: 'partenariat',
         title: 'Nouveau partenariat avec Tropic Bar',
-        body: 'Le MUSC TOGO a signé un partenariat avec le Tropic Bar de Lomé. '
+        body:
+            'Le MUSC TOGO a signé un partenariat avec le Tropic Bar de Lomé. '
             'Les membres bénéficient de 10% de réduction sur présentation de leur carte de membre. '
             'C\'est aussi notre lieu officiel de projection à Lomé.',
         audience: Audience.public,
@@ -675,7 +827,8 @@ class DemoBackend
       Post(
         id: 'cotisations-rappel',
         title: 'Rappel : cotisations 2026',
-        body: 'Chers membres, pensez à régler votre cotisation annuelle de 12 000 FCFA. '
+        body:
+            'Chers membres, pensez à régler votre cotisation annuelle de 12 000 FCFA. '
             'Vous pouvez payer en espèces auprès de Messan (trésorier) lors des projections '
             'ou aux événements du club. Le paiement Mobile Money arrive bientôt !',
         audience: Audience.members,
@@ -685,7 +838,8 @@ class DemoBackend
       Post(
         id: 'section-kara',
         title: 'Ouverture de la section Kara',
-        body: 'La section Kara du MUSC TOGO est officiellement ouverte ! '
+        body:
+            'La section Kara du MUSC TOGO est officiellement ouverte ! '
             'Ablavi Tchala en est la responsable. Les projections se tiendront au Bar Le Plateau. '
             'Supporters de Kara et alentours, rejoignez-nous !',
         audience: Audience.public,
@@ -721,7 +875,8 @@ class DemoBackend
         location: 'Tropic Bar, Lomé',
         capacity: 60,
         matchId: 'm1',
-        description: 'Derby de Manchester ! Venez nombreux supporter les Red Devils. '
+        description:
+            'Derby de Manchester ! Venez nombreux supporter les Red Devils. '
             'Entrée gratuite pour les membres. Réservez votre place.',
       ),
       ClubEvent(
@@ -744,7 +899,8 @@ class DemoBackend
         location: 'Cascade de Kpalimé',
         capacity: 25,
         priceXof: 5000,
-        description: 'Sortie entre supporters ! Transport en bus depuis Lomé. '
+        description:
+            'Sortie entre supporters ! Transport en bus depuis Lomé. '
             'Pique-nique inclus. Inscription auprès du bureau.',
       ),
       ClubEvent(
@@ -755,7 +911,8 @@ class DemoBackend
         startsAt: days(18),
         location: 'Hôtel Onomo, Lomé',
         capacity: 100,
-        description: 'Bilan moral et financier, renouvellement du bureau, projets 2027. '
+        description:
+            'Bilan moral et financier, renouvellement du bureau, projets 2027. '
             'Présence obligatoire pour les membres du bureau. Carte de membre requise.',
       ),
       ClubEvent(
@@ -766,7 +923,8 @@ class DemoBackend
         startsAt: days(25),
         location: 'Orphelinat Espoir, Lomé',
         capacity: 30,
-        description: 'Le MUSC TOGO rend visite aux enfants de l\'orphelinat Espoir. '
+        description:
+            'Le MUSC TOGO rend visite aux enfants de l\'orphelinat Espoir. '
             'Apportez des dons (vêtements, fournitures scolaires, jouets).',
       ),
       ClubEvent(
@@ -786,33 +944,53 @@ class DemoBackend
     // Paiements (historique)
 
     _payments['pay-1'] = Payment(
-      id: 'pay-1', uid: 'membre-a-jour', amountXof: 12000,
-      method: PaymentMethod.cash, status: PaymentStatus.succeeded,
-      createdAt: days(-60), completedAt: days(-60),
+      id: 'pay-1',
+      uid: 'membre-a-jour',
+      amountXof: 12000,
+      method: PaymentMethod.cash,
+      status: PaymentStatus.succeeded,
+      createdAt: days(-60),
+      completedAt: days(-60),
       coversUntil: days(90),
     );
     _payments['pay-2'] = Payment(
-      id: 'pay-2', uid: 'membre-en-retard', amountXof: 12000,
-      method: PaymentMethod.cash, status: PaymentStatus.succeeded,
-      createdAt: days(-385), completedAt: days(-385),
+      id: 'pay-2',
+      uid: 'membre-en-retard',
+      amountXof: 12000,
+      method: PaymentMethod.cash,
+      status: PaymentStatus.succeeded,
+      createdAt: days(-385),
+      completedAt: days(-385),
       coversUntil: days(-20),
     );
     _payments['pay-3'] = Payment(
-      id: 'pay-3', uid: 'tresorier', amountXof: 12000,
-      method: PaymentMethod.cash, status: PaymentStatus.succeeded,
-      createdAt: days(-30), completedAt: days(-30),
+      id: 'pay-3',
+      uid: 'tresorier',
+      amountXof: 12000,
+      method: PaymentMethod.cash,
+      status: PaymentStatus.succeeded,
+      createdAt: days(-30),
+      completedAt: days(-30),
       coversUntil: days(30),
     );
     _payments['pay-4'] = Payment(
-      id: 'pay-4', uid: 'bureau', amountXof: 12000,
-      method: PaymentMethod.cash, status: PaymentStatus.succeeded,
-      createdAt: days(-90), completedAt: days(-90),
+      id: 'pay-4',
+      uid: 'bureau',
+      amountXof: 12000,
+      method: PaymentMethod.cash,
+      status: PaymentStatus.succeeded,
+      createdAt: days(-90),
+      completedAt: days(-90),
       coversUntil: days(120),
     );
     _payments['pay-5'] = Payment(
-      id: 'pay-5', uid: 'superadmin', amountXof: 12000,
-      method: PaymentMethod.cash, status: PaymentStatus.succeeded,
-      createdAt: days(-30), completedAt: days(-30),
+      id: 'pay-5',
+      uid: 'superadmin',
+      amountXof: 12000,
+      method: PaymentMethod.cash,
+      status: PaymentStatus.succeeded,
+      createdAt: days(-30),
+      completedAt: days(-30),
       coversUntil: days(200),
     );
 

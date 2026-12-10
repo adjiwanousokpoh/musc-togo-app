@@ -2,6 +2,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import '../../../app/backend.dart';
 import '../../../app/routes.dart';
@@ -197,6 +198,8 @@ class ProfileOnlyScreen extends ConsumerWidget {
                   ),
                   const SizedBox(height: 8),
                 ],
+                const _WhatsAppBureauButton(),
+                const SizedBox(height: 8),
                 _SignOutLink(onTap: signOut),
               ],
             ),
@@ -461,7 +464,33 @@ class _RefusedCard extends StatelessWidget {
       '${d.day.toString().padLeft(2, '0')}/${d.month.toString().padLeft(2, '0')}/${d.year}';
 }
 
-/// Carte noire : pas de demande envoyée.
+const _bureauWhatsApp = '22890006923';
+
+class _WhatsAppBureauButton extends StatelessWidget {
+  const _WhatsAppBureauButton();
+
+  @override
+  Widget build(BuildContext context) {
+    return SizedBox(
+      height: 48,
+      child: ElevatedButton.icon(
+        style: ElevatedButton.styleFrom(
+          backgroundColor: const Color(0xFF25D366),
+          foregroundColor: Colors.white,
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+        ),
+        icon: const Icon(Icons.chat_bubble_outline_rounded, size: 20),
+        label: const Text('Contacter le bureau sur WhatsApp'),
+        onPressed: () async {
+          final uri = Uri.parse('https://wa.me/$_bureauWhatsApp');
+          await launchUrl(uri, mode: LaunchMode.externalApplication);
+        },
+      ),
+    );
+  }
+}
+
+/// Carte noire : pas de demande envoyee.
 class _NoneCard extends StatelessWidget {
   const _NoneCard({required this.l10n});
   final AppLocalizations l10n;

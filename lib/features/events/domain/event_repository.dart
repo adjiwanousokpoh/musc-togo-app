@@ -1,15 +1,65 @@
+import '../../../core/audience.dart';
+import '../../members/domain/app_user.dart';
 import '../../members/domain/profile.dart';
 import 'club_event.dart';
 
 abstract interface class EventRepository {
-  /// Événements à venir visibles par ce profil, les plus proches d'abord.
+  /// Evenements a venir visibles par ce profil, les plus proches d'abord.
   Stream<List<ClubEvent>> watchUpcoming(Profile profile);
+
+  /// Tous les evenements (passes + a venir) — bureau uniquement.
+  Stream<List<ClubEvent>> watchAll();
 
   Stream<bool> watchIsRegistered(String eventId);
 
-  /// « Je participe » (gratuit) ; les événements payants passent par le paiement.
+  /// Liste des participants — bureau uniquement.
+  Stream<List<AppUser>> watchAttendees(String eventId);
+
+  /// "Je participe" (gratuit) ; les evenements payants passent par le paiement.
   Future<void> register(String eventId);
 
-  /// « Annuler ma participation ».
+  /// "Annuler ma participation".
   Future<void> unregister(String eventId);
+
+  /// Creer un evenement (bureau).
+  Future<ClubEvent> createEvent(ClubEventInput input);
+
+  /// Modifier un evenement (bureau).
+  Future<void> updateEvent(String id, ClubEventInput input);
+
+  /// Supprimer un evenement (bureau).
+  Future<void> deleteEvent(String id);
+}
+
+class ClubEventInput {
+  const ClubEventInput({
+    required this.title,
+    required this.type,
+    required this.audience,
+    required this.startsAt,
+    required this.location,
+    this.description,
+    this.capacity = 0,
+    this.priceXof = 0,
+  });
+
+  final String title;
+  final EventType type;
+  final Audience audience;
+  final DateTime startsAt;
+  final String location;
+  final String? description;
+  final int capacity;
+  final int priceXof;
+
+  Map<String, dynamic> toRow() => {
+    'title': title,
+    'type': type.name,
+    'audience': audience.name,
+    'starts_at': startsAt.toIso8601String(),
+    'location': location,
+    'description': description ?? '',
+    'capacity': capacity,
+    'price_xof': priceXof,
+  };
 }

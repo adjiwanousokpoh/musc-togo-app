@@ -26,11 +26,7 @@ abstract final class SupabaseProject {
 }
 
 class AppConfig {
-  const AppConfig({
-    required this.environment,
-    required this.backend,
-    required this.memberCardPublicKeyBase64,
-  });
+  const AppConfig({required this.environment, required this.backend, required this.memberCardPublicKeyBase64});
 
   final AppEnvironment environment;
   final Backend backend;
@@ -51,6 +47,14 @@ class AppConfig {
     memberCardPublicKeyBase64: String.fromEnvironment('BACKEND') == 'supabase'
         ? SupabaseProject.memberCardPublicKey
         : 'K9yu9oLFvsJgkSwurCxzwWyja3JYuWn6bMrXvQgoJNQ=',
+  );
+
+  /// Variante locale de développement connectée au projet Supabase en ligne.
+  /// Utilisée pour valider les parcours sans toucher à la configuration fake.
+  static const onlineDev = AppConfig(
+    environment: AppEnvironment.dev,
+    backend: Backend.supabase,
+    memberCardPublicKeyBase64: SupabaseProject.memberCardPublicKey,
   );
 
   /// Version prod : projet Supabase.

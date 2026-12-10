@@ -39,6 +39,10 @@ abstract final class Routes {
   static const memberDetail = '/communaute/membre';
 
   static const matchDetail = '/matchs/detail';
+
+  static const birthdays = '/anniversaires';
+  static const eventDetail = '/evenements/detail';
+  static const eventForm = '/evenements/formulaire';
 }
 
 /// Écran à afficher après le splash screen (parcours §1.4) :

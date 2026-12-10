@@ -604,7 +604,7 @@ class _EmptyState extends StatelessWidget {
             if (query.isNotEmpty) ...[
               const SizedBox(height: 8),
               const Text(
-                'Vérifie l’orthographe ou cherche par ville ou profession.',
+                "Verifie l'orthographe ou cherche par ville ou profession.",
                 textAlign: TextAlign.center,
                 style: TextStyle(fontSize: 13, height: 1.5, color: Color(0xFF555555), fontFamily: MuscFonts.text),
               ),
