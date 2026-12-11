@@ -34,8 +34,7 @@ Map<int, List<AppUser>> birthdaysByDay(List<AppUser> members) {
   return map;
 }
 
-List<AppUser> birthdaysOn(Map<int, List<AppUser>> byDay, DateTime day) =>
-    byDay[birthdayKey(day.month, day.day)] ?? const [];
+List<AppUser> birthdaysOn(Map<int, List<AppUser>> byDay, DateTime day) => byDay[birthdayKey(day.month, day.day)] ?? const [];
 
 /// « Afi », « Afi et Komlan », « Afi, Komlan et Edem », « Afi, Komlan et 2 autres ».
 String birthdayNames(List<AppUser> people) {
@@ -59,18 +58,11 @@ String initialsOf(AppUser u) =>
     '${u.firstName.isNotEmpty ? u.firstName[0] : ''}${u.lastName.isNotEmpty ? u.lastName[0] : ''}'.toUpperCase();
 
 /// Ouvre le profil public du membre (fiche de Ma communauté).
-void openMemberProfile(BuildContext context, AppUser user) =>
-    context.push(Routes.memberDetail, extra: user);
+void openMemberProfile(BuildContext context, AppUser user) => context.push(Routes.memberDetail, extra: user);
 
 /// Photo ou initiales du membre ; un toucher ouvre son profil public.
 class MemberAvatarButton extends StatelessWidget {
-  const MemberAvatarButton({
-    super.key,
-    required this.user,
-    this.size = 40,
-    this.background = MuscColors.red,
-    this.ringColor,
-  });
+  const MemberAvatarButton({super.key, required this.user, this.size = 40, this.background = MuscColors.red, this.ringColor});
 
   final AppUser user;
   final double size;
@@ -101,12 +93,7 @@ class MemberAvatarButton extends StatelessWidget {
 /// Mois affiché + bandeau d'une semaine (lun. → dim.) que l'on fait glisser.
 /// Un toucher sur le mois ouvre un calendrier pour choisir un autre jour.
 class BirthdayWeekPicker extends StatefulWidget {
-  const BirthdayWeekPicker({
-    super.key,
-    required this.selected,
-    required this.byDay,
-    required this.onSelected,
-  });
+  const BirthdayWeekPicker({super.key, required this.selected, required this.byDay, required this.onSelected});
 
   final DateTime selected;
   final Map<int, List<AppUser>> byDay;
@@ -148,8 +135,7 @@ class _BirthdayWeekPickerState extends State<BirthdayWeekPicker> {
     super.dispose();
   }
 
-  DateTime _mondayForPage(int page) =>
-      DateTime(_baseMonday.year, _baseMonday.month, _baseMonday.day + 7 * (page - _origin));
+  DateTime _mondayForPage(int page) => DateTime(_baseMonday.year, _baseMonday.month, _baseMonday.day + 7 * (page - _origin));
 
   int _pageFor(DateTime d) => _origin + (_mondayOf(d).difference(_baseMonday).inHours / (24 * 7)).round();
 
@@ -202,28 +188,35 @@ class _BirthdayWeekPickerState extends State<BirthdayWeekPicker> {
         ),
         const SizedBox(height: 8),
         SizedBox(
-          height: 104,
+          // Marge haut et bas : les jours respirent et l'ombre du jour
+          // choisi n'est pas coupée.
+          height: 128,
           child: PageView.builder(
             controller: _pages,
             onPageChanged: (page) => setState(() => _page = page),
             itemBuilder: (context, page) {
               final monday = _mondayForPage(page);
-              return Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                crossAxisAlignment: CrossAxisAlignment.center,
-                children: [
-                  for (var i = 0; i < 7; i++)
-                    Builder(builder: (context) {
-                      final date = DateTime(monday.year, monday.month, monday.day + i);
-                      return _DayCell(
-                        date: date,
-                        selected: date == widget.selected,
-                        today: date == today,
-                        hasBirthday: widget.byDay.containsKey(birthdayKey(date.month, date.day)),
-                        onTap: () => widget.onSelected(date),
-                      );
-                    }),
-                ],
+              return Padding(
+                padding: const EdgeInsets.symmetric(vertical: 16),
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  crossAxisAlignment: CrossAxisAlignment.center,
+                  children: [
+                    for (var i = 0; i < 7; i++)
+                      Builder(
+                        builder: (context) {
+                          final date = DateTime(monday.year, monday.month, monday.day + i);
+                          return _DayCell(
+                            date: date,
+                            selected: date == widget.selected,
+                            today: date == today,
+                            hasBirthday: widget.byDay.containsKey(birthdayKey(date.month, date.day)),
+                            onTap: () => widget.onSelected(date),
+                          );
+                        },
+                      ),
+                  ],
+                ),
               );
             },
           ),
@@ -234,13 +227,7 @@ class _BirthdayWeekPickerState extends State<BirthdayWeekPicker> {
 }
 
 class _DayCell extends StatelessWidget {
-  const _DayCell({
-    required this.date,
-    required this.selected,
-    required this.today,
-    required this.hasBirthday,
-    required this.onTap,
-  });
+  const _DayCell({required this.date, required this.selected, required this.today, required this.hasBirthday, required this.onTap});
 
   final DateTime date;
   final bool selected;
@@ -394,9 +381,15 @@ class BirthdayDayCard extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(title, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: _ink, fontFamily: MuscFonts.text)),
+                    Text(
+                      title,
+                      style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: _ink, fontFamily: MuscFonts.text),
+                    ),
                     const SizedBox(height: 2),
-                    Text(subtitle, style: const TextStyle(fontSize: 13, color: _muted, fontFamily: MuscFonts.text)),
+                    Text(
+                      subtitle,
+                      style: const TextStyle(fontSize: 13, color: _muted, fontFamily: MuscFonts.text),
+                    ),
                   ],
                 ),
               ),
