@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../../app/backend.dart';
 import '../../../app/routes.dart';
 import '../../../app/theme.dart';
+import '../../../core/widgets/club_network_image.dart';
 import '../domain/club_event.dart';
 
 final _isRegisteredProvider = StreamProvider.autoDispose.family<bool, String>(
@@ -386,29 +387,13 @@ class _AttendeeRowState extends State<_AttendeeRow> {
     final initials = name.isNotEmpty
         ? name.split(' ').take(2).map((p) => p.isNotEmpty ? p[0].toUpperCase() : '').join()
         : '?';
+    final photoUrl = widget.user.photoUrl as String?;
 
     return SizedBox(
       height: 60,
       child: Row(
         children: [
-          Container(
-            width: 44,
-            height: 44,
-            decoration: BoxDecoration(
-              shape: BoxShape.circle,
-              color: MuscColors.red,
-            ),
-            alignment: Alignment.center,
-            child: Text(
-              initials,
-              style: const TextStyle(
-                fontSize: 13,
-                fontWeight: FontWeight.w700,
-                color: Colors.white,
-                fontFamily: MuscFonts.text,
-              ),
-            ),
-          ),
+          ClubAvatar(photoUrl: photoUrl, initials: initials, size: 44, backgroundColor: MuscColors.red),
           const SizedBox(width: 12),
           Expanded(
             child: Text(
@@ -462,11 +447,10 @@ class _ManageImageHeader extends StatelessWidget {
   Widget build(BuildContext context) {
     return Stack(
       children: [
-        Container(
+        ClubNetworkImage(
+          url: event.imageUrl,
           width: double.infinity,
           height: 260,
-          color: const Color(0xFFCCCCCC),
-          child: const Icon(Icons.image_outlined, size: 64, color: Color(0xFF999999)),
         ),
         Positioned(
           top: 48,
@@ -491,11 +475,10 @@ class _ImageHeader extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
+    return ClubNetworkImage(
+      url: event.imageUrl,
       width: double.infinity,
       height: 340,
-      color: const Color(0xFFCCCCCC),
-      child: const Icon(Icons.image_outlined, size: 64, color: Color(0xFF999999)),
     );
   }
 }

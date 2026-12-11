@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:convert';
+import 'dart:typed_data';
 
 import 'package:cryptography/cryptography.dart';
 
@@ -178,6 +179,9 @@ class DemoBackend implements AuthRepository, UserRepository, MembershipRepositor
     if (email != null) _emailToUid[email] = uid;
     _notify();
   }
+
+  @override
+  Future<String> uploadAvatar(String uid, Uint8List bytes) async => '';
 
   @override
   Future<void> updateProfile(
@@ -413,6 +417,10 @@ class DemoBackend implements AuthRepository, UserRepository, MembershipRepositor
     final uids = _attendees[eventId] ?? {};
     return _users.values.where((u) => uids.contains(u.uid)).toList();
   });
+
+  @override
+  @override
+  Future<String> uploadEventImage(String eventId, Uint8List bytes) async => '';
 
   @override
   Future<ClubEvent> createEvent(ClubEventInput input) async {

@@ -1,11 +1,16 @@
+import 'dart:typed_data';
+
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:image_picker/image_picker.dart';
 import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../app/backend.dart';
 import '../../../app/theme.dart';
 import '../../../core/audience.dart';
+import '../../../core/widgets/club_network_image.dart';
 import '../domain/club_event.dart';
 import '../domain/event_repository.dart';
 
@@ -27,6 +32,7 @@ class _EventFormScreenState extends ConsumerState<EventFormScreen> {
   late EventType _type;
   late Audience _audience;
   late DateTime _startsAt;
+  Uint8List? _coverPhoto;
   bool _collecte = false;
   bool _featured = true;
   bool _notifyMembers = true;
@@ -56,6 +62,21 @@ class _EventFormScreenState extends ConsumerState<EventFormScreen> {
     _capacity.dispose();
     _price.dispose();
     super.dispose();
+  }
+
+  Future<void> _pickCoverPhoto() async {
+    try {
+      final file = await ImagePicker().pickImage(source: ImageSource.gallery, maxWidth: 1200, imageQuality: 85);
+      if (file == null) return;
+      final bytes = await file.readAsBytes();
+      if (mounted) setState(() => _coverPhoto = bytes);
+    } on PlatformException catch (_) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Impossible d\'accéder à la galerie.')),
+        );
+      }
+    }
   }
 
   Future<void> _pickDate() async {
@@ -88,21 +109,57 @@ class _EventFormScreenState extends ConsumerState<EventFormScreen> {
       return;
     }
     setState(() => _saving = true);
-    final input = ClubEventInput(
-      title: _title.text.trim(),
-      type: _type,
-      audience: _audience,
-      startsAt: _startsAt,
-      location: _location.text.trim(),
-      description: _description.text.trim().isEmpty ? null : _description.text.trim(),
-      capacity: int.tryParse(_capacity.text.trim()) ?? 0,
-      priceXof: int.tryParse(_price.text.trim()) ?? 0,
-    );
     try {
+      final repo = ref.read(eventRepositoryProvider);
       if (_editing) {
-        await ref.read(eventRepositoryProvider).updateEvent(widget.event!.id, input);
+        // Pour une édition : upload image d'abord si nouvelle photo choisie.
+        String? imageUrl = widget.event?.imageUrl;
+        if (_coverPhoto != null) {
+          imageUrl = await repo.uploadEventImage(widget.event!.id, _coverPhoto!);
+        }
+        await repo.updateEvent(
+          widget.event!.id,
+          ClubEventInput(
+            title: _title.text.trim(),
+            type: _type,
+            audience: _audience,
+            startsAt: _startsAt,
+            location: _location.text.trim(),
+            description: _description.text.trim().isEmpty ? null : _description.text.trim(),
+            imageUrl: imageUrl,
+            capacity: int.tryParse(_capacity.text.trim()) ?? 0,
+            priceXof: int.tryParse(_price.text.trim()) ?? 0,
+          ),
+        );
       } else {
-        await ref.read(eventRepositoryProvider).createEvent(input);
+        // Création : créer l'événement puis uploader la photo avec son vrai ID.
+        final event = await repo.createEvent(ClubEventInput(
+          title: _title.text.trim(),
+          type: _type,
+          audience: _audience,
+          startsAt: _startsAt,
+          location: _location.text.trim(),
+          description: _description.text.trim().isEmpty ? null : _description.text.trim(),
+          capacity: int.tryParse(_capacity.text.trim()) ?? 0,
+          priceXof: int.tryParse(_price.text.trim()) ?? 0,
+        ));
+        if (_coverPhoto != null) {
+          final imageUrl = await repo.uploadEventImage(event.id, _coverPhoto!);
+          await repo.updateEvent(
+            event.id,
+            ClubEventInput(
+              title: event.title,
+              type: event.type,
+              audience: event.audience,
+              startsAt: event.startsAt,
+              location: event.location,
+              description: event.description,
+              imageUrl: imageUrl,
+              capacity: event.capacity,
+              priceXof: event.priceXof,
+            ),
+          );
+        }
       }
       if (!mounted) return;
       context.pop();
@@ -181,28 +238,72 @@ class _EventFormScreenState extends ConsumerState<EventFormScreen> {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   // Cover photo area
-                  Container(
-                    height: 200,
-                    decoration: BoxDecoration(
-                      color: const Color(0xFFEEF1F4),
+                  GestureDetector(
+                    onTap: _pickCoverPhoto,
+                    child: ClipRRect(
                       borderRadius: BorderRadius.circular(28),
-                      border: Border.all(color: const Color(0xFFCFCFCF), width: 2),
-                    ),
-                    child: Column(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        Container(
-                          width: 52,
-                          height: 52,
-                          decoration: const BoxDecoration(shape: BoxShape.circle, color: Colors.white),
-                          child: const Icon(Icons.image_outlined, color: Color(0xFF111111), size: 24),
-                        ),
-                        const SizedBox(height: 8),
-                        const Text(
-                          'Ajouter une photo de couverture',
-                          style: TextStyle(fontSize: 13, color: Color(0xFF555555), fontFamily: MuscFonts.text),
-                        ),
-                      ],
+                      child: Stack(
+                        alignment: Alignment.center,
+                        children: [
+                          if (_coverPhoto != null)
+                            SizedBox(
+                              height: 200,
+                              width: double.infinity,
+                              child: Image.memory(_coverPhoto!, fit: BoxFit.cover),
+                            )
+                          else
+                            ClubNetworkImage(
+                              url: widget.event?.imageUrl,
+                              width: double.infinity,
+                              height: 200,
+                              placeholder: Container(
+                                height: 200,
+                                decoration: BoxDecoration(
+                                  color: const Color(0xFFEEF1F4),
+                                  borderRadius: BorderRadius.circular(28),
+                                  border: Border.all(color: const Color(0xFFCFCFCF), width: 2),
+                                ),
+                                child: Column(
+                                  mainAxisAlignment: MainAxisAlignment.center,
+                                  children: [
+                                    Container(
+                                      width: 52,
+                                      height: 52,
+                                      decoration: const BoxDecoration(shape: BoxShape.circle, color: Colors.white),
+                                      child: const Icon(Icons.image_outlined, color: Color(0xFF111111), size: 24),
+                                    ),
+                                    const SizedBox(height: 8),
+                                    const Text(
+                                      'Ajouter une photo de couverture',
+                                      style: TextStyle(fontSize: 13, color: Color(0xFF555555), fontFamily: MuscFonts.text),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ),
+                          // Overlay "Modifier" si une image est déjà présente
+                          if (_coverPhoto != null || widget.event?.imageUrl != null)
+                            Positioned(
+                              bottom: 10,
+                              right: 10,
+                              child: Container(
+                                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                                decoration: BoxDecoration(
+                                  color: Colors.black.withValues(alpha: 0.6),
+                                  borderRadius: BorderRadius.circular(16),
+                                ),
+                                child: const Row(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    Icon(Icons.edit, color: Colors.white, size: 14),
+                                    SizedBox(width: 4),
+                                    Text('Modifier', style: TextStyle(color: Colors.white, fontSize: 12, fontFamily: MuscFonts.text)),
+                                  ],
+                                ),
+                              ),
+                            ),
+                        ],
+                      ),
                     ),
                   ),
                   const SizedBox(height: 16),

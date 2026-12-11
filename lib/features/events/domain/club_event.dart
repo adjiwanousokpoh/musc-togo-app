@@ -22,6 +22,7 @@ abstract class ClubEvent with _$ClubEvent {
     /// Prix en FCFA ; 0 = gratuit.
     @Default(0) int priceXof,
     String? description,
+    String? imageUrl,
     String? matchId,
   }) = _ClubEvent;
 

@@ -7,6 +7,7 @@ import 'package:url_launcher/url_launcher.dart';
 import '../../../app/backend.dart';
 import '../../../app/routes.dart';
 import '../../../app/theme.dart';
+import '../../../core/widgets/club_network_image.dart';
 import '../domain/app_user.dart';
 
 class CommunityScreen extends ConsumerStatefulWidget {
@@ -363,13 +364,7 @@ class _MemberCard extends StatelessWidget {
 
     Widget memberInfoRow = Row(
       children: [
-        Container(
-          width: 52,
-          height: 52,
-          decoration: BoxDecoration(color: _avatarColor, borderRadius: BorderRadius.circular(26)),
-          alignment: Alignment.center,
-          child: Text(_initials, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: Colors.white, fontFamily: MuscFonts.text)),
-        ),
+        ClubAvatar(photoUrl: member.photoUrl, initials: _initials, size: 52, backgroundColor: _avatarColor),
         const SizedBox(width: 12),
         Expanded(
           child: Column(

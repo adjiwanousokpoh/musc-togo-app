@@ -1,3 +1,5 @@
+import 'dart:typed_data';
+
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../features/auth/domain/auth_repository.dart';
@@ -166,6 +168,17 @@ class SupabaseBackend implements AuthRepository, UserRepository, MembershipRepos
   });
 
   @override
+  Future<String> uploadAvatar(String uid, Uint8List bytes) => _guard(() async {
+    final path = '$uid/avatar.jpg';
+    await _client.storage.from('avatars').uploadBinary(
+      path,
+      bytes,
+      fileOptions: const FileOptions(contentType: 'image/jpeg', upsert: true),
+    );
+    return _client.storage.from('avatars').getPublicUrl(path);
+  });
+
+  @override
   Future<void> updateProfile(
     String uid, {
     String? firstName,
@@ -304,6 +317,17 @@ class SupabaseBackend implements AuthRepository, UserRepository, MembershipRepos
       return (data as List).map((row) => SupabaseRows.user(Map<String, dynamic>.from(row as Map))).where((user) => ids.contains(user.uid)).toList();
     }),
   );
+
+  @override
+  Future<String> uploadEventImage(String eventId, Uint8List bytes) => _guard(() async {
+    final path = '$eventId/cover.jpg';
+    await _client.storage.from('events').uploadBinary(
+      path,
+      bytes,
+      fileOptions: const FileOptions(contentType: 'image/jpeg', upsert: true),
+    );
+    return _client.storage.from('events').getPublicUrl(path);
+  });
 
   @override
   Future<ClubEvent> createEvent(ClubEventInput input) => _guard(() async {

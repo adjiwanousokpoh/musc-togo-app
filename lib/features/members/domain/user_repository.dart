@@ -40,6 +40,9 @@ abstract interface class UserRepository {
   /// [email] ou [phone] : l'identifiant du compte de connexion.
   Future<void> createProfile({required String uid, String? email, String? phone, required ProfileDraft draft});
 
+  /// Upload la photo de profil et retourne la nouvelle URL publique.
+  Future<String> uploadAvatar(String uid, Uint8List bytes);
+
   Future<void> updateProfile(
     String uid, {
     String? firstName,

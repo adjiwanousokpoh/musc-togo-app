@@ -76,6 +76,7 @@ abstract final class SupabaseRows {
         capacity: (row['capacity'] as int?) ?? 0,
         priceXof: (row['price_xof'] as int?) ?? 0,
         description: row['description'] as String?,
+        imageUrl: row['image_url'] as String?,
         matchId: row['match_id'] as String?,
       );
 

@@ -18,7 +18,7 @@ mixin _$ClubEvent {
 
  String get id; String get title; EventType get type; Audience get audience; DateTime get startsAt; String get location;/// Nombre de places ; 0 = sans limite.
  int get capacity;/// Prix en FCFA ; 0 = gratuit.
- int get priceXof; String? get description; String? get matchId;
+ int get priceXof; String? get description; String? get imageUrl; String? get matchId;
 /// Create a copy of ClubEvent
 /// with the given fields replaced by the non-null parameter values.
 @JsonKey(includeFromJson: false, includeToJson: false)
@@ -32,20 +32,20 @@ $ClubEventCopyWith<ClubEvent> get copyWith => _$ClubEventCopyWithImpl<ClubEvent>
 @override
 bool operator ==(Object other) {
   final _this = this as ClubEvent;
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is ClubEvent&&(identical(other.id, _this.id) || other.id == _this.id)&&(identical(other.title, _this.title) || other.title == _this.title)&&(identical(other.type, _this.type) || other.type == _this.type)&&(identical(other.audience, _this.audience) || other.audience == _this.audience)&&(identical(other.startsAt, _this.startsAt) || other.startsAt == _this.startsAt)&&(identical(other.location, _this.location) || other.location == _this.location)&&(identical(other.capacity, _this.capacity) || other.capacity == _this.capacity)&&(identical(other.priceXof, _this.priceXof) || other.priceXof == _this.priceXof)&&(identical(other.description, _this.description) || other.description == _this.description)&&(identical(other.matchId, _this.matchId) || other.matchId == _this.matchId));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is ClubEvent&&(identical(other.id, _this.id) || other.id == _this.id)&&(identical(other.title, _this.title) || other.title == _this.title)&&(identical(other.type, _this.type) || other.type == _this.type)&&(identical(other.audience, _this.audience) || other.audience == _this.audience)&&(identical(other.startsAt, _this.startsAt) || other.startsAt == _this.startsAt)&&(identical(other.location, _this.location) || other.location == _this.location)&&(identical(other.capacity, _this.capacity) || other.capacity == _this.capacity)&&(identical(other.priceXof, _this.priceXof) || other.priceXof == _this.priceXof)&&(identical(other.description, _this.description) || other.description == _this.description)&&(identical(other.imageUrl, _this.imageUrl) || other.imageUrl == _this.imageUrl)&&(identical(other.matchId, _this.matchId) || other.matchId == _this.matchId));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
 int get hashCode {
   final _this = this as ClubEvent;
-  return Object.hash(runtimeType,_this.id,_this.title,_this.type,_this.audience,_this.startsAt,_this.location,_this.capacity,_this.priceXof,_this.description,_this.matchId);
+  return Object.hash(runtimeType,_this.id,_this.title,_this.type,_this.audience,_this.startsAt,_this.location,_this.capacity,_this.priceXof,_this.description,_this.imageUrl,_this.matchId);
 }
 
 @override
 String toString() {
   final _this = this as ClubEvent;
-  return 'ClubEvent(id: ${_this.id}, title: ${_this.title}, type: ${_this.type}, audience: ${_this.audience}, startsAt: ${_this.startsAt}, location: ${_this.location}, capacity: ${_this.capacity}, priceXof: ${_this.priceXof}, description: ${_this.description}, matchId: ${_this.matchId})';
+  return 'ClubEvent(id: ${_this.id}, title: ${_this.title}, type: ${_this.type}, audience: ${_this.audience}, startsAt: ${_this.startsAt}, location: ${_this.location}, capacity: ${_this.capacity}, priceXof: ${_this.priceXof}, description: ${_this.description}, imageUrl: ${_this.imageUrl}, matchId: ${_this.matchId})';
 }
 
 
@@ -56,7 +56,7 @@ abstract mixin class $ClubEventCopyWith<$Res>  {
   factory $ClubEventCopyWith(ClubEvent value, $Res Function(ClubEvent) _then) = _$ClubEventCopyWithImpl;
 @useResult
 $Res call({
- String id, String title, EventType type, Audience audience, DateTime startsAt, String location, int capacity, int priceXof, String? description, String? matchId
+ String id, String title, EventType type, Audience audience, DateTime startsAt, String location, int capacity, int priceXof, String? description, String? imageUrl, String? matchId
 });
 
 
@@ -73,7 +73,7 @@ class _$ClubEventCopyWithImpl<$Res>
 
 /// Create a copy of ClubEvent
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? id = null,Object? title = null,Object? type = null,Object? audience = null,Object? startsAt = null,Object? location = null,Object? capacity = null,Object? priceXof = null,Object? description = freezed,Object? matchId = freezed,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? id = null,Object? title = null,Object? type = null,Object? audience = null,Object? startsAt = null,Object? location = null,Object? capacity = null,Object? priceXof = null,Object? description = freezed,Object? imageUrl = freezed,Object? matchId = freezed,}) {
   return _then(ClubEvent(
 id: null == id ? _self.id : id // ignore: cast_nullable_to_non_nullable
 as String,title: null == title ? _self.title : title // ignore: cast_nullable_to_non_nullable
@@ -84,6 +84,7 @@ as DateTime,location: null == location ? _self.location : location // ignore: ca
 as String,capacity: null == capacity ? _self.capacity : capacity // ignore: cast_nullable_to_non_nullable
 as int,priceXof: null == priceXof ? _self.priceXof : priceXof // ignore: cast_nullable_to_non_nullable
 as int,description: freezed == description ? _self.description : description // ignore: cast_nullable_to_non_nullable
+as String?,imageUrl: freezed == imageUrl ? _self.imageUrl : imageUrl // ignore: cast_nullable_to_non_nullable
 as String?,matchId: freezed == matchId ? _self.matchId : matchId // ignore: cast_nullable_to_non_nullable
 as String?,
   ));
@@ -170,10 +171,10 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String id,  String title,  EventType type,  Audience audience,  DateTime startsAt,  String location,  int capacity,  int priceXof,  String? description,  String? matchId)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String id,  String title,  EventType type,  Audience audience,  DateTime startsAt,  String location,  int capacity,  int priceXof,  String? description,  String? imageUrl,  String? matchId)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _ClubEvent() when $default != null:
-return $default(_that.id,_that.title,_that.type,_that.audience,_that.startsAt,_that.location,_that.capacity,_that.priceXof,_that.description,_that.matchId);case _:
+return $default(_that.id,_that.title,_that.type,_that.audience,_that.startsAt,_that.location,_that.capacity,_that.priceXof,_that.description,_that.imageUrl,_that.matchId);case _:
   return orElse();
 
 }
@@ -191,10 +192,10 @@ return $default(_that.id,_that.title,_that.type,_that.audience,_that.startsAt,_t
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String id,  String title,  EventType type,  Audience audience,  DateTime startsAt,  String location,  int capacity,  int priceXof,  String? description,  String? matchId)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String id,  String title,  EventType type,  Audience audience,  DateTime startsAt,  String location,  int capacity,  int priceXof,  String? description,  String? imageUrl,  String? matchId)  $default,) {final _that = this;
 switch (_that) {
 case _ClubEvent():
-return $default(_that.id,_that.title,_that.type,_that.audience,_that.startsAt,_that.location,_that.capacity,_that.priceXof,_that.description,_that.matchId);case _:
+return $default(_that.id,_that.title,_that.type,_that.audience,_that.startsAt,_that.location,_that.capacity,_that.priceXof,_that.description,_that.imageUrl,_that.matchId);case _:
   throw StateError('Unexpected subclass');
 
 }
@@ -211,10 +212,10 @@ return $default(_that.id,_that.title,_that.type,_that.audience,_that.startsAt,_t
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String id,  String title,  EventType type,  Audience audience,  DateTime startsAt,  String location,  int capacity,  int priceXof,  String? description,  String? matchId)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String id,  String title,  EventType type,  Audience audience,  DateTime startsAt,  String location,  int capacity,  int priceXof,  String? description,  String? imageUrl,  String? matchId)?  $default,) {final _that = this;
 switch (_that) {
 case _ClubEvent() when $default != null:
-return $default(_that.id,_that.title,_that.type,_that.audience,_that.startsAt,_that.location,_that.capacity,_that.priceXof,_that.description,_that.matchId);case _:
+return $default(_that.id,_that.title,_that.type,_that.audience,_that.startsAt,_that.location,_that.capacity,_that.priceXof,_that.description,_that.imageUrl,_that.matchId);case _:
   return null;
 
 }
@@ -226,7 +227,7 @@ return $default(_that.id,_that.title,_that.type,_that.audience,_that.startsAt,_t
 @JsonSerializable()
 
 class _ClubEvent extends ClubEvent {
-  const _ClubEvent({required this.id, required this.title, required this.type, required this.audience, required this.startsAt, required this.location, this.capacity = 0, this.priceXof = 0, this.description, this.matchId}): super._();
+  const _ClubEvent({required this.id, required this.title, required this.type, required this.audience, required this.startsAt, required this.location, this.capacity = 0, this.priceXof = 0, this.description, this.imageUrl, this.matchId}): super._();
   factory _ClubEvent.fromJson(Map<String, dynamic> json) => _$ClubEventFromJson(json);
 
 @override final  String id;
@@ -240,6 +241,7 @@ class _ClubEvent extends ClubEvent {
 /// Prix en FCFA ; 0 = gratuit.
 @override@JsonKey() final  int priceXof;
 @override final  String? description;
+@override final  String? imageUrl;
 @override final  String? matchId;
 
 /// Create a copy of ClubEvent
@@ -255,18 +257,18 @@ Map<String, dynamic> toJson() {
 
 @override
 bool operator ==(Object other) {
-    return identical(this, other) || (other.runtimeType == runtimeType&&other is _ClubEvent&&(identical(other.id, id) || other.id == id)&&(identical(other.title, title) || other.title == title)&&(identical(other.type, type) || other.type == type)&&(identical(other.audience, audience) || other.audience == audience)&&(identical(other.startsAt, startsAt) || other.startsAt == startsAt)&&(identical(other.location, location) || other.location == location)&&(identical(other.capacity, capacity) || other.capacity == capacity)&&(identical(other.priceXof, priceXof) || other.priceXof == priceXof)&&(identical(other.description, description) || other.description == description)&&(identical(other.matchId, matchId) || other.matchId == matchId));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _ClubEvent&&(identical(other.id, id) || other.id == id)&&(identical(other.title, title) || other.title == title)&&(identical(other.type, type) || other.type == type)&&(identical(other.audience, audience) || other.audience == audience)&&(identical(other.startsAt, startsAt) || other.startsAt == startsAt)&&(identical(other.location, location) || other.location == location)&&(identical(other.capacity, capacity) || other.capacity == capacity)&&(identical(other.priceXof, priceXof) || other.priceXof == priceXof)&&(identical(other.description, description) || other.description == description)&&(identical(other.imageUrl, imageUrl) || other.imageUrl == imageUrl)&&(identical(other.matchId, matchId) || other.matchId == matchId));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
 int get hashCode {
-    return Object.hash(runtimeType,id,title,type,audience,startsAt,location,capacity,priceXof,description,matchId);
+    return Object.hash(runtimeType,id,title,type,audience,startsAt,location,capacity,priceXof,description,imageUrl,matchId);
 }
 
 @override
 String toString() {
-    return 'ClubEvent(id: $id, title: $title, type: $type, audience: $audience, startsAt: $startsAt, location: $location, capacity: $capacity, priceXof: $priceXof, description: $description, matchId: $matchId)';
+    return 'ClubEvent(id: $id, title: $title, type: $type, audience: $audience, startsAt: $startsAt, location: $location, capacity: $capacity, priceXof: $priceXof, description: $description, imageUrl: $imageUrl, matchId: $matchId)';
 }
 
 
@@ -277,7 +279,7 @@ abstract mixin class _$ClubEventCopyWith<$Res> implements $ClubEventCopyWith<$Re
   factory _$ClubEventCopyWith(_ClubEvent value, $Res Function(_ClubEvent) _then) = __$ClubEventCopyWithImpl;
 @override @useResult
 $Res call({
- String id, String title, EventType type, Audience audience, DateTime startsAt, String location, int capacity, int priceXof, String? description, String? matchId
+ String id, String title, EventType type, Audience audience, DateTime startsAt, String location, int capacity, int priceXof, String? description, String? imageUrl, String? matchId
 });
 
 
@@ -294,7 +296,7 @@ class __$ClubEventCopyWithImpl<$Res>
 
 /// Create a copy of ClubEvent
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? id = null,Object? title = null,Object? type = null,Object? audience = null,Object? startsAt = null,Object? location = null,Object? capacity = null,Object? priceXof = null,Object? description = freezed,Object? matchId = freezed,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? id = null,Object? title = null,Object? type = null,Object? audience = null,Object? startsAt = null,Object? location = null,Object? capacity = null,Object? priceXof = null,Object? description = freezed,Object? imageUrl = freezed,Object? matchId = freezed,}) {
   return _then(_ClubEvent(
 id: null == id ? _self.id : id // ignore: cast_nullable_to_non_nullable
 as String,title: null == title ? _self.title : title // ignore: cast_nullable_to_non_nullable
@@ -305,6 +307,7 @@ as DateTime,location: null == location ? _self.location : location // ignore: ca
 as String,capacity: null == capacity ? _self.capacity : capacity // ignore: cast_nullable_to_non_nullable
 as int,priceXof: null == priceXof ? _self.priceXof : priceXof // ignore: cast_nullable_to_non_nullable
 as int,description: freezed == description ? _self.description : description // ignore: cast_nullable_to_non_nullable
+as String?,imageUrl: freezed == imageUrl ? _self.imageUrl : imageUrl // ignore: cast_nullable_to_non_nullable
 as String?,matchId: freezed == matchId ? _self.matchId : matchId // ignore: cast_nullable_to_non_nullable
 as String?,
   ));

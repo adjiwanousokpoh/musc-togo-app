@@ -123,7 +123,12 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
     setState(() => _saving = true);
     try {
       final uid = ref.read(currentUidProvider).value!;
-      await ref.read(userRepositoryProvider).updateProfile(
+      final repo = ref.read(userRepositoryProvider);
+      String? newPhotoUrl;
+      if (_photo != null) {
+        newPhotoUrl = await repo.uploadAvatar(uid, _photo!);
+      }
+      await repo.updateProfile(
             uid,
             firstName: _first.text.trim(),
             lastName: _last.text.trim(),
@@ -134,6 +139,7 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
             profession: _professionValue,
             bio: _bio.text.trim().isEmpty ? null : _bio.text.trim(),
             whatsappNumber: _whatsapp.text.trim().isEmpty ? null : _whatsapp.text.trim(),
+            photoUrl: newPhotoUrl,
           );
       if (mounted) {
         showMuscSnack(context, 'Profil enregistré');

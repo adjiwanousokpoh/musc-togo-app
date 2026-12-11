@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../app/backend.dart';
 import '../../../app/theme.dart';
+import '../../../core/widgets/club_network_image.dart';
 import '../domain/post.dart';
 
 class NewsScreen extends ConsumerWidget {
@@ -86,21 +87,11 @@ class _PostCard extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           if (post.imageUrl != null)
-            ClipRRect(
+            ClubNetworkImage(
+              url: post.imageUrl,
+              width: double.infinity,
+              height: 180,
               borderRadius: const BorderRadius.vertical(top: Radius.circular(20)),
-              child: Image.network(
-                post.imageUrl!,
-                width: double.infinity,
-                height: 180,
-                fit: BoxFit.cover,
-                errorBuilder: (_, _, _) => Container(
-                  width: double.infinity,
-                  height: 180,
-                  color: const Color(0xFFEDEDED),
-                  alignment: Alignment.center,
-                  child: const Icon(Icons.image_outlined, size: 48, color: Color(0xFFCCCCCC)),
-                ),
-              ),
             ),
           Padding(
             padding: const EdgeInsets.all(16),

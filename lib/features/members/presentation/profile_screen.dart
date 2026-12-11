@@ -8,6 +8,7 @@ import 'package:url_launcher/url_launcher.dart';
 import '../../../app/backend.dart';
 import '../../../app/routes.dart';
 import '../../../app/theme.dart';
+import '../../../core/widgets/club_network_image.dart';
 import '../domain/app_user.dart';
 
 const _whiteBars = SystemUiOverlayStyle(
@@ -227,11 +228,8 @@ class _IdentityBanner extends StatelessWidget {
                   clipBehavior: Clip.none,
                   children: [
                     Container(
-                      width: 56,
-                      height: 56,
                       decoration: BoxDecoration(
                         shape: BoxShape.circle,
-                        color: const Color(0xFF6E0B10),
                         boxShadow: [
                           BoxShadow(
                             color: Colors.white.withValues(alpha: 0.85),
@@ -239,17 +237,13 @@ class _IdentityBanner extends StatelessWidget {
                             spreadRadius: 2,
                           ),
                         ],
-                        image: user.photoUrl != null
-                            ? DecorationImage(image: NetworkImage(user.photoUrl!), fit: BoxFit.cover)
-                            : null,
                       ),
-                      alignment: Alignment.center,
-                      child: user.photoUrl == null
-                          ? Text(
-                              _initials(user.firstName, user.lastName),
-                              style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700, color: Colors.white),
-                            )
-                          : null,
+                      child: ClubAvatar(
+                        photoUrl: user.photoUrl,
+                        initials: _initials(user.firstName, user.lastName),
+                        size: 56,
+                        backgroundColor: const Color(0xFF6E0B10),
+                      ),
                     ),
                     if (isMember)
                       Positioned(

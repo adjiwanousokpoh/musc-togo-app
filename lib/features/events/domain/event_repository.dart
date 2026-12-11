@@ -1,3 +1,5 @@
+import 'dart:typed_data';
+
 import '../../../core/audience.dart';
 import '../../members/domain/app_user.dart';
 import '../../members/domain/profile.dart';
@@ -22,6 +24,9 @@ abstract interface class EventRepository {
   Future<void> unregister(String eventId);
 
   /// Creer un evenement (bureau).
+  /// Upload une image de couverture et retourne son URL publique.
+  Future<String> uploadEventImage(String eventId, Uint8List bytes);
+
   Future<ClubEvent> createEvent(ClubEventInput input);
 
   /// Modifier un evenement (bureau).
@@ -39,6 +44,7 @@ class ClubEventInput {
     required this.startsAt,
     required this.location,
     this.description,
+    this.imageUrl,
     this.capacity = 0,
     this.priceXof = 0,
   });
@@ -49,6 +55,7 @@ class ClubEventInput {
   final DateTime startsAt;
   final String location;
   final String? description;
+  final String? imageUrl;
   final int capacity;
   final int priceXof;
 
@@ -61,5 +68,6 @@ class ClubEventInput {
     'description': description ?? '',
     'capacity': capacity,
     'price_xof': priceXof,
+    if (imageUrl != null) 'image_url': imageUrl,
   };
 }

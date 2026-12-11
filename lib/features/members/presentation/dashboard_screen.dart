@@ -8,6 +8,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../../app/backend.dart';
 import '../../../app/routes.dart';
 import '../../../app/theme.dart';
+import '../../../core/widgets/club_network_image.dart';
 import '../../events/domain/club_event.dart';
 import '../../matches/domain/football_match.dart';
 import '../../posts/domain/post.dart';
@@ -124,22 +125,15 @@ class _Header extends StatelessWidget {
           GestureDetector(
             onTap: () => context.push(Routes.profile),
             child: Container(
-              width: 48,
-              height: 48,
               decoration: BoxDecoration(
                 shape: BoxShape.circle,
-                color: MuscColors.black,
                 border: Border.all(color: MuscColors.yellow, width: 2),
               ),
-              alignment: Alignment.center,
-              child: Text(
-                _initials,
-                style: const TextStyle(
-                  fontSize: 16,
-                  fontWeight: FontWeight.w700,
-                  color: Colors.white,
-                  fontFamily: MuscFonts.text,
-                ),
+              child: ClubAvatar(
+                photoUrl: user.photoUrl,
+                initials: _initials,
+                size: 48,
+                backgroundColor: MuscColors.black,
               ),
             ),
           ),
@@ -846,23 +840,11 @@ class _BirthdayCard extends StatelessWidget {
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
       child: Row(
         children: [
-          Container(
-            width: 40,
-            height: 40,
-            decoration: BoxDecoration(
-              shape: BoxShape.circle,
-              color: MuscColors.black,
-              image: user.photoUrl != null
-                  ? DecorationImage(image: NetworkImage(user.photoUrl!), fit: BoxFit.cover)
-                  : null,
-            ),
-            alignment: Alignment.center,
-            child: user.photoUrl == null
-                ? Text(
-                    '${user.firstName.isNotEmpty ? user.firstName[0] : ''}${user.lastName.isNotEmpty ? user.lastName[0] : ''}'.toUpperCase(),
-                    style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: Colors.white, fontFamily: MuscFonts.text),
-                  )
-                : null,
+          ClubAvatar(
+            photoUrl: user.photoUrl,
+            initials: '${user.firstName.isNotEmpty ? user.firstName[0] : ''}${user.lastName.isNotEmpty ? user.lastName[0] : ''}'.toUpperCase(),
+            size: 40,
+            backgroundColor: MuscColors.black,
           ),
           const SizedBox(width: 12),
           Expanded(

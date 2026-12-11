@@ -16,6 +16,7 @@ _ClubEvent _$ClubEventFromJson(Map<String, dynamic> json) => _ClubEvent(
   capacity: (json['capacity'] as num?)?.toInt() ?? 0,
   priceXof: (json['priceXof'] as num?)?.toInt() ?? 0,
   description: json['description'] as String?,
+  imageUrl: json['imageUrl'] as String?,
   matchId: json['matchId'] as String?,
 );
 
@@ -30,6 +31,7 @@ Map<String, dynamic> _$ClubEventToJson(_ClubEvent instance) =>
       'capacity': instance.capacity,
       'priceXof': instance.priceXof,
       'description': instance.description,
+      'imageUrl': instance.imageUrl,
       'matchId': instance.matchId,
     };
 

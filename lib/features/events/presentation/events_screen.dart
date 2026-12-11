@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../../app/backend.dart';
 import '../../../app/routes.dart';
 import '../../../app/theme.dart';
+import '../../../core/widgets/club_network_image.dart';
 import '../domain/club_event.dart';
 
 class EventsScreen extends ConsumerWidget {
@@ -18,6 +19,7 @@ class EventsScreen extends ConsumerWidget {
     final user = ref.watch(currentUserProvider).value;
     final firstName = user?.firstName ?? '';
     final initials = _initials(user?.firstName ?? '', user?.lastName ?? '');
+    final photoUrl = user?.photoUrl;
 
     final repository = ref.watch(eventRepositoryProvider);
 
@@ -35,6 +37,7 @@ class EventsScreen extends ConsumerWidget {
               SliverToBoxAdapter(
                 child: _Header(
                   initials: initials,
+                  photoUrl: photoUrl,
                   firstName: firstName,
                   subtitle: canManage ? 'Bureau' : _greeting(),
                   canManage: canManage,
@@ -142,12 +145,14 @@ class EventsScreen extends ConsumerWidget {
 class _Header extends ConsumerWidget {
   const _Header({
     required this.initials,
+    required this.photoUrl,
     required this.firstName,
     required this.subtitle,
     required this.canManage,
   });
 
   final String initials;
+  final String? photoUrl;
   final String firstName;
   final String subtitle;
   final bool canManage;
@@ -161,22 +166,15 @@ class _Header extends ConsumerWidget {
           GestureDetector(
             onTap: () => context.push(Routes.profile),
             child: Container(
-              width: 52,
-              height: 52,
-              decoration: BoxDecoration(
+              decoration: const BoxDecoration(
                 shape: BoxShape.circle,
-                color: Colors.black,
-                boxShadow: const [BoxShadow(color: MuscColors.yellow, blurRadius: 0, spreadRadius: 2)],
+                boxShadow: [BoxShadow(color: MuscColors.yellow, blurRadius: 0, spreadRadius: 2)],
               ),
-              alignment: Alignment.center,
-              child: Text(
-                initials,
-                style: const TextStyle(
-                  fontSize: 16,
-                  fontWeight: FontWeight.w700,
-                  color: Colors.white,
-                  fontFamily: MuscFonts.text,
-                ),
+              child: ClubAvatar(
+                photoUrl: photoUrl,
+                initials: initials,
+                size: 52,
+                backgroundColor: Colors.black,
               ),
             ),
           ),
@@ -511,14 +509,11 @@ class _FeaturedCard extends StatelessWidget {
           children: [
             Stack(
               children: [
-                Container(
+                ClubNetworkImage(
+                  url: event.imageUrl,
                   width: double.infinity,
                   height: 180,
-                  decoration: BoxDecoration(
-                    color: const Color(0xFFCCCCCC),
-                    borderRadius: BorderRadius.circular(24),
-                  ),
-                  child: const Icon(Icons.image_outlined, size: 48, color: Color(0xFF999999)),
+                  borderRadius: BorderRadius.circular(24),
                 ),
                 Positioned(
                   top: 12,
@@ -589,14 +584,11 @@ class _SmallCard extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Container(
+            ClubNetworkImage(
+              url: event.imageUrl,
               width: double.infinity,
               height: 120,
-              decoration: BoxDecoration(
-                color: const Color(0xFFDDDDDD),
-                borderRadius: BorderRadius.circular(18),
-              ),
-              child: const Icon(Icons.image_outlined, size: 36, color: Color(0xFF999999)),
+              borderRadius: BorderRadius.circular(18),
             ),
             const SizedBox(height: 8),
             Padding(
@@ -654,14 +646,11 @@ class _BureauEventRow extends StatelessWidget {
         padding: const EdgeInsets.all(8),
         child: Row(
           children: [
-            Container(
+            ClubNetworkImage(
+              url: event.imageUrl,
               width: 72,
               height: 72,
-              decoration: BoxDecoration(
-                color: const Color(0xFFDDDDDD),
-                borderRadius: BorderRadius.circular(18),
-              ),
-              child: const Icon(Icons.image_outlined, size: 28, color: Color(0xFF999999)),
+              borderRadius: BorderRadius.circular(18),
             ),
             const SizedBox(width: 12),
             Expanded(
