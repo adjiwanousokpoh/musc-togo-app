@@ -271,6 +271,11 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
                       _FieldLabel('Numéro WhatsApp'),
                       const SizedBox(height: 8),
                       _WhiteField(controller: _whatsapp, hint: '+228 XX XX XX XX', keyboard: TextInputType.phone),
+                      const SizedBox(height: 6),
+                      const Text(
+                        "Les membres pourront t'écrire sur WhatsApp si tu l'autorises dans Confidentialité.",
+                        style: TextStyle(fontSize: 13, height: 1.5, color: Color(0xFF555555)),
+                      ),
                       const SizedBox(height: 16),
 
                       _FieldLabel('Adresse e-mail'),
@@ -280,11 +285,11 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
 
                       _FieldLabel('Téléphone'),
                       const SizedBox(height: 8),
-                      _WhiteField(controller: _phone, enabled: false),
-                      const SizedBox(height: 4),
+                      _LockedPhoneField(controller: _phone),
+                      const SizedBox(height: 6),
                       const Text(
                         'Pour changer de numéro, contacte le bureau.',
-                        style: TextStyle(fontSize: 13, color: Color(0xFF888888)),
+                        style: TextStyle(fontSize: 13, height: 1.5, color: Color(0xFF555555)),
                       ),
                       const SizedBox(height: 24),
                     ],
@@ -585,6 +590,34 @@ class _SexOption extends StatelessWidget {
             ),
           ),
         ),
+      ),
+    );
+  }
+}
+
+class _LockedPhoneField extends StatelessWidget {
+  const _LockedPhoneField({required this.controller});
+  final TextEditingController controller;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      height: 56,
+      padding: const EdgeInsets.symmetric(horizontal: 16),
+      decoration: BoxDecoration(
+        color: const Color(0xFFEDEDED),
+        borderRadius: BorderRadius.circular(16),
+      ),
+      child: Row(
+        children: [
+          Expanded(
+            child: Text(
+              controller.text.isEmpty ? '—' : controller.text,
+              style: const TextStyle(fontSize: 16, color: Color(0xFF999999)),
+            ),
+          ),
+          const Icon(Icons.lock_outline_rounded, size: 20, color: Color(0xFF555555)),
+        ],
       ),
     );
   }

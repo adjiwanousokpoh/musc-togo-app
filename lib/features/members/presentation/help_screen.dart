@@ -51,7 +51,7 @@ class HelpScreen extends StatelessWidget {
                 ),
                 const SizedBox(height: 24),
                 const Text(
-                  'Questions frequentes',
+                  'Questions fréquentes',
                   style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: Color(0xFF555555)),
                 ),
                 const SizedBox(height: 12),
