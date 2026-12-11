@@ -11,6 +11,7 @@ import '../features/events/presentation/events_screen.dart';
 import '../features/events/domain/club_event.dart';
 import '../features/events/presentation/event_detail_screen.dart';
 import '../features/events/presentation/event_form_screen.dart';
+import '../features/events/presentation/my_events_screen.dart';
 import '../features/matches/domain/football_match.dart';
 import '../features/matches/presentation/match_detail_screen.dart';
 import '../features/matches/presentation/matches_screen.dart';
@@ -71,6 +72,14 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: Routes.eventForm,
         builder: (_, state) => EventFormScreen(event: state.extra as ClubEvent?),
+      ),
+      GoRoute(
+        path: Routes.eventManage,
+        builder: (_, state) => EventManageScreen(event: state.extra! as ClubEvent),
+      ),
+      GoRoute(
+        path: Routes.myEvents,
+        builder: (_, __) => const MyEventsScreen(),
       ),
       ShellRoute(
         builder: (_, state, child) => MainShell(child: child),

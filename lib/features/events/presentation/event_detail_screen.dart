@@ -31,7 +31,7 @@ class _EventDetailScreenState extends ConsumerState<EventDetailScreen> {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text(registered ? 'Ta participation est annulée.' : 'C’est noté, tu es inscrit !'),
+          content: Text(registered ? 'Ta participation est annulée.' : 'C\'est noté, tu es inscrit !'),
           behavior: SnackBarBehavior.floating,
           backgroundColor: registered ? MuscColors.black : MuscColors.green,
         ),
@@ -50,15 +50,92 @@ class _EventDetailScreenState extends ConsumerState<EventDetailScreen> {
     }
   }
 
-  Future<void> _deleteEvent() async {
+  @override
+  Widget build(BuildContext context) {
+    final event = widget.event;
+    final dateLabel = _buildDateLabel(event.startsAt);
+    final isPast = event.startsAt.isBefore(DateTime.now());
+    final cancelled = false; // TODO: ajouter champ `cancelled` au modèle
+
+    final registrationAsync = ref.watch(
+      StreamProvider.autoDispose((ref) => ref.watch(eventRepositoryProvider).watchIsRegistered(event.id)),
+    );
+    final registered = registrationAsync.value ?? false;
+
+    return Scaffold(
+      backgroundColor: Colors.white,
+      body: Stack(
+        children: [
+          ListView(
+            padding: EdgeInsets.zero,
+            children: [
+              _ImageHeader(event: event),
+              _ContentPanel(
+                event: event,
+                dateLabel: dateLabel,
+                cancelled: cancelled,
+              ),
+              const SizedBox(height: 140),
+            ],
+          ),
+          Positioned(
+            top: 48,
+            left: 24,
+            child: _GlassButton(
+              icon: Icons.chevron_left,
+              onTap: () => context.pop(),
+            ),
+          ),
+          Positioned(
+            top: 48,
+            right: 24,
+            child: _GlassButton(
+              icon: Icons.more_vert,
+              onTap: () {},
+            ),
+          ),
+          if (!isPast && !cancelled)
+            Positioned(
+              left: 0,
+              right: 0,
+              bottom: 0,
+              child: _BottomBar(
+                registered: registered,
+                working: _working,
+                onToggle: () => _toggleParticipation(registered),
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+
+  static String _buildDateLabel(DateTime dt) {
+    final raw = DateFormat('EEE. d MMM., HH:mm', 'fr_FR').format(dt);
+    return '${raw[0].toUpperCase()}${raw.substring(1)}, départ devant le [lieu]';
+  }
+}
+
+// ── Event Manage Screen (bureau) ──────────────────────────────────────────────
+
+class EventManageScreen extends ConsumerStatefulWidget {
+  const EventManageScreen({super.key, required this.event});
+  final ClubEvent event;
+
+  @override
+  ConsumerState<EventManageScreen> createState() => _EventManageScreenState();
+}
+
+class _EventManageScreenState extends ConsumerState<EventManageScreen> {
+  Future<void> _cancelEvent() async {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
-        title: const Text('Supprimer cet événement ?'),
-        content: Text('« ${widget.event.title} » sera supprimé.'),
+        title: const Text('Annuler cet événement ?'),
+        content: const Text('Un motif est demandé. Les inscrits seront prévenus.'),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Garder')),
-          TextButton(onPressed: () => Navigator.pop(context, true), child: const Text('Supprimer')),
+          TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Non')),
+          TextButton(onPressed: () => Navigator.pop(context, true), child: const Text('Annuler l\'événement')),
         ],
       ),
     );
@@ -75,145 +152,656 @@ class _EventDetailScreenState extends ConsumerState<EventDetailScreen> {
   @override
   Widget build(BuildContext context) {
     final event = widget.event;
-    final profile = ref.watch(profileProvider);
-    final canManage = profile.canManageClub;
-    final registration = ref.watch(
-      StreamProvider.autoDispose((ref) => ref.watch(eventRepositoryProvider).watchIsRegistered(event.id)),
-    );
-    final registered = registration.value ?? false;
-    final date = DateFormat('EEEE d MMMM yyyy', 'fr_FR').format(event.startsAt);
-    final dateLabel = '${date[0].toUpperCase()}${date.substring(1)} à ${DateFormat('HH:mm').format(event.startsAt)}';
-    final isPast = event.startsAt.isBefore(DateTime.now());
+    final dateLabel = _shortDate(event.startsAt);
 
     return Scaffold(
       backgroundColor: Colors.white,
-      body: CustomScrollView(
-        slivers: [
-          SliverAppBar(
-            pinned: true,
-            expandedHeight: 170,
-            backgroundColor: MuscColors.black,
-            actions: [
-              if (canManage) ...[
-                IconButton(
-                  tooltip: 'Modifier',
-                  onPressed: () => context.push(Routes.eventForm, extra: event),
-                  icon: const Icon(Icons.edit_outlined, color: Colors.white),
+      body: StreamBuilder(
+        stream: ref.watch(eventRepositoryProvider).watchAttendees(event.id),
+        builder: (context, snapshot) {
+          final attendees = snapshot.data ?? [];
+          return ListView(
+            padding: EdgeInsets.zero,
+            children: [
+              _ManageImageHeader(
+                event: event,
+                onBack: () => context.pop(),
+                onEdit: () => context.push(Routes.eventForm, extra: event),
+              ),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(24, 24, 24, 40),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      children: [
+                        Container(
+                          height: 28,
+                          padding: const EdgeInsets.symmetric(horizontal: 10),
+                          decoration: BoxDecoration(
+                            color: MuscColors.green,
+                            borderRadius: BorderRadius.circular(14),
+                          ),
+                          alignment: Alignment.center,
+                          child: const Text(
+                            'Publiée',
+                            style: TextStyle(
+                              fontSize: 13,
+                              fontWeight: FontWeight.w700,
+                              color: Colors.white,
+                              fontFamily: MuscFonts.text,
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        Text(
+                          dateLabel,
+                          style: const TextStyle(fontSize: 13, color: Color(0xFF111111), fontFamily: MuscFonts.text),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 10),
+                    Text(
+                      event.title,
+                      style: const TextStyle(
+                        fontSize: 28,
+                        fontWeight: FontWeight.w700,
+                        color: Color(0xFF111111),
+                        fontFamily: MuscFonts.text,
+                        height: 1.15,
+                      ),
+                    ),
+                    const SizedBox(height: 14),
+                    Row(
+                      children: [
+                        _ManageStat(
+                          value: '${attendees.length}',
+                          label: 'inscrits',
+                          color: const Color(0xFFF7EF7A),
+                        ),
+                        const SizedBox(width: 10),
+                        const _ManageStat(value: '—', label: 'présents', color: Color(0xFFCFF0D9)),
+                        const SizedBox(width: 10),
+                        const _ManageStat(value: '0 %', label: 'collecte', color: Color(0xFFFFD3D5)),
+                      ],
+                    ),
+                    const SizedBox(height: 20),
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        const Text(
+                          'Pointage du jour J',
+                          style: TextStyle(
+                            fontSize: 20,
+                            fontWeight: FontWeight.w700,
+                            color: Color(0xFF111111),
+                            fontFamily: MuscFonts.text,
+                          ),
+                        ),
+                        if (attendees.isNotEmpty)
+                          Text(
+                            'Voir les ${attendees.length}',
+                            style: const TextStyle(
+                              fontSize: 13,
+                              color: Color(0xFF555555),
+                              fontFamily: MuscFonts.text,
+                            ),
+                          ),
+                      ],
+                    ),
+                    const SizedBox(height: 8),
+                    if (attendees.isEmpty)
+                      const Padding(
+                        padding: EdgeInsets.symmetric(vertical: 16),
+                        child: Text(
+                          'Aucun inscrit pour le moment.',
+                          style: TextStyle(fontSize: 16, color: Color(0xFF555555)),
+                        ),
+                      )
+                    else
+                      ...attendees.map((user) => _AttendeeRow(user: user)),
+                    const SizedBox(height: 16),
+                    SizedBox(
+                      width: double.infinity,
+                      height: 56,
+                      child: ElevatedButton(
+                        onPressed: () {},
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: MuscColors.yellow,
+                          foregroundColor: Colors.black,
+                          shape: const StadiumBorder(),
+                          elevation: 0,
+                        ),
+                        child: const Text(
+                          'Relancer les inscrits',
+                          style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700, fontFamily: MuscFonts.text),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 12),
+                    SizedBox(
+                      width: double.infinity,
+                      height: 56,
+                      child: ElevatedButton(
+                        onPressed: () {},
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: Colors.black,
+                          foregroundColor: Colors.white,
+                          shape: const StadiumBorder(),
+                          elevation: 0,
+                        ),
+                        child: const Text(
+                          'Publier une annonce',
+                          style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700, fontFamily: MuscFonts.text),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 4),
+                    Center(
+                      child: TextButton(
+                        onPressed: _cancelEvent,
+                        child: const Text(
+                          'Annuler l\'événement',
+                          style: TextStyle(
+                            fontSize: 16,
+                            color: MuscColors.redDark,
+                            decoration: TextDecoration.underline,
+                            decorationColor: MuscColors.redDark,
+                            fontFamily: MuscFonts.text,
+                          ),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 4),
+                    const Center(
+                      child: Text(
+                        'Un motif est demandé. Les inscrits sont prévenus.',
+                        textAlign: TextAlign.center,
+                        style: TextStyle(fontSize: 13, color: Color(0xFF555555), fontFamily: MuscFonts.text),
+                      ),
+                    ),
+                  ],
                 ),
-                IconButton(
-                  tooltip: 'Supprimer',
-                  onPressed: _deleteEvent,
-                  icon: const Icon(Icons.delete_outline, color: Colors.white),
-                ),
-              ],
+              ),
             ],
-            flexibleSpace: FlexibleSpaceBar(
-              title: Text(event.title, maxLines: 1, overflow: TextOverflow.ellipsis),
-              background: const Center(child: Icon(Icons.event_rounded, size: 58, color: MuscColors.yellow)),
+          );
+        },
+      ),
+    );
+  }
+
+  static String _shortDate(DateTime dt) {
+    final raw = DateFormat('EEE. d MMM., HH:mm', 'fr_FR').format(dt);
+    return '${raw[0].toUpperCase()}${raw.substring(1)}';
+  }
+}
+
+class _ManageStat extends StatelessWidget {
+  const _ManageStat({required this.value, required this.label, required this.color});
+  final String value;
+  final String label;
+  final Color color;
+
+  @override
+  Widget build(BuildContext context) => Expanded(
+    child: Container(
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(color: color, borderRadius: BorderRadius.circular(22)),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            value,
+            style: const TextStyle(
+              fontSize: 20,
+              fontWeight: FontWeight.w700,
+              color: Color(0xFF111111),
+              fontFamily: MuscFonts.text,
             ),
           ),
-          SliverPadding(
-            padding: const EdgeInsets.all(24),
-            sliver: SliverList.list(
-              children: [
-                _EventInfo(icon: Icons.calendar_month_outlined, text: dateLabel),
-                const SizedBox(height: 14),
-                _EventInfo(icon: Icons.location_on_outlined, text: event.location),
-                const SizedBox(height: 14),
-                _EventInfo(icon: Icons.category_outlined, text: _typeName(event.type)),
-                if (event.capacity > 0) ...[
-                  const SizedBox(height: 14),
-                  _EventInfo(icon: Icons.people_outline, text: '${event.capacity} places'),
-                ],
-                if (!event.isFree) ...[
-                  const SizedBox(height: 14),
-                  _EventInfo(icon: Icons.payments_outlined, text: '${event.priceXof} FCFA'),
-                ],
-                if (event.description?.isNotEmpty ?? false) ...[
-                  const SizedBox(height: 26),
-                  const Text('À propos', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700)),
-                  const SizedBox(height: 8),
-                  Text(event.description!, style: const TextStyle(fontSize: 15, height: 1.5)),
-                ],
-                if (canManage) ...[const SizedBox(height: 30), _AttendeesSection(eventId: event.id)],
-                const SizedBox(height: 28),
-                if (!isPast && event.isFree)
-                  FilledButton(
-                    onPressed: _working || registration.isLoading ? null : () => _toggleParticipation(registered),
-                    style: FilledButton.styleFrom(
-                      backgroundColor: registered ? const Color(0xFFF0F0F0) : MuscColors.yellow,
-                      foregroundColor: Colors.black,
-                      minimumSize: const Size.fromHeight(54),
+          const SizedBox(height: 2),
+          Text(label, style: const TextStyle(fontSize: 13, color: Color(0xFF333333), fontFamily: MuscFonts.text)),
+        ],
+      ),
+    ),
+  );
+}
+
+class _AttendeeRow extends StatefulWidget {
+  const _AttendeeRow({required this.user});
+  final dynamic user;
+
+  @override
+  State<_AttendeeRow> createState() => _AttendeeRowState();
+}
+
+class _AttendeeRowState extends State<_AttendeeRow> {
+  bool _present = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final name = widget.user.fullName as String? ?? '?';
+    final initials = name.isNotEmpty
+        ? name.split(' ').take(2).map((p) => p.isNotEmpty ? p[0].toUpperCase() : '').join()
+        : '?';
+
+    return SizedBox(
+      height: 60,
+      child: Row(
+        children: [
+          Container(
+            width: 44,
+            height: 44,
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              color: MuscColors.red,
+            ),
+            alignment: Alignment.center,
+            child: Text(
+              initials,
+              style: const TextStyle(
+                fontSize: 13,
+                fontWeight: FontWeight.w700,
+                color: Colors.white,
+                fontFamily: MuscFonts.text,
+              ),
+            ),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Text(
+              name,
+              style: const TextStyle(fontSize: 16, color: Color(0xFF111111), fontFamily: MuscFonts.text),
+            ),
+          ),
+          GestureDetector(
+            onTap: () => setState(() => _present = !_present),
+            child: Container(
+              height: 48,
+              padding: const EdgeInsets.symmetric(horizontal: 14),
+              decoration: BoxDecoration(
+                color: _present ? MuscColors.green : const Color(0xFFF1F1F1),
+                borderRadius: BorderRadius.circular(24),
+              ),
+              child: Row(
+                children: [
+                  if (_present) ...[
+                    const Icon(Icons.check, color: Colors.white, size: 16),
+                    const SizedBox(width: 6),
+                  ],
+                  Text(
+                    'Présent',
+                    style: TextStyle(
+                      fontSize: 13,
+                      fontWeight: FontWeight.w700,
+                      color: _present ? Colors.white : const Color(0xFF111111),
+                      fontFamily: MuscFonts.text,
                     ),
-                    child: _working
-                        ? const SizedBox(width: 22, height: 22, child: CircularProgressIndicator(strokeWidth: 2))
-                        : Text(registered ? 'Annuler ma participation' : 'Je viens'),
-                  )
-                else if (!isPast)
-                  const Text('Pour cet événement payant, contacte le bureau pour confirmer ta participation.'),
-                if (isPast) const Text('Cet événement est terminé.'),
-              ],
+                  ),
+                ],
+              ),
             ),
           ),
         ],
       ),
     );
   }
-
-  static String _typeName(EventType type) => switch (type) {
-    EventType.screening => 'Projection',
-    EventType.outing => 'Sortie',
-    EventType.meeting => 'Réunion',
-    EventType.generalAssembly => 'Assemblée générale',
-    EventType.social => 'Action sociale',
-  };
 }
 
-class _EventInfo extends StatelessWidget {
-  const _EventInfo({required this.icon, required this.text});
+// ── Manage image header ───────────────────────────────────────────────────────
+
+class _ManageImageHeader extends StatelessWidget {
+  const _ManageImageHeader({required this.event, required this.onBack, required this.onEdit});
+  final ClubEvent event;
+  final VoidCallback onBack;
+  final VoidCallback onEdit;
+
+  @override
+  Widget build(BuildContext context) {
+    return Stack(
+      children: [
+        Container(
+          width: double.infinity,
+          height: 260,
+          color: const Color(0xFFCCCCCC),
+          child: const Icon(Icons.image_outlined, size: 64, color: Color(0xFF999999)),
+        ),
+        Positioned(
+          top: 48,
+          left: 24,
+          child: _GlassButton(icon: Icons.chevron_left, onTap: onBack),
+        ),
+        Positioned(
+          top: 48,
+          right: 24,
+          child: _GlassButton(icon: Icons.edit_outlined, onTap: onEdit),
+        ),
+      ],
+    );
+  }
+}
+
+// ── Image header ──────────────────────────────────────────────────────────────
+
+class _ImageHeader extends StatelessWidget {
+  const _ImageHeader({required this.event});
+  final ClubEvent event;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      width: double.infinity,
+      height: 340,
+      color: const Color(0xFFCCCCCC),
+      child: const Icon(Icons.image_outlined, size: 64, color: Color(0xFF999999)),
+    );
+  }
+}
+
+// ── Glass button ──────────────────────────────────────────────────────────────
+
+class _GlassButton extends StatelessWidget {
+  const _GlassButton({required this.icon, required this.onTap});
   final IconData icon;
-  final String text;
+  final VoidCallback onTap;
 
   @override
-  Widget build(BuildContext context) => Row(
-    children: [
-      Icon(icon, size: 20, color: MuscColors.red),
-      const SizedBox(width: 12),
-      Expanded(child: Text(text, style: const TextStyle(fontSize: 15))),
-    ],
-  );
+  Widget build(BuildContext context) {
+    return GestureDetector(
+      onTap: onTap,
+      child: Container(
+        width: 52,
+        height: 52,
+        decoration: BoxDecoration(
+          shape: BoxShape.circle,
+          color: Colors.white.withValues(alpha: 0.35),
+          border: Border.all(color: Colors.white.withValues(alpha: 0.5)),
+        ),
+        child: Icon(icon, color: Colors.white, size: 22),
+      ),
+    );
+  }
 }
 
-class _AttendeesSection extends ConsumerWidget {
-  const _AttendeesSection({required this.eventId});
-  final String eventId;
+// ── Content panel ─────────────────────────────────────────────────────────────
+
+class _ContentPanel extends StatelessWidget {
+  const _ContentPanel({required this.event, required this.dateLabel, required this.cancelled});
+  final ClubEvent event;
+  final String dateLabel;
+  final bool cancelled;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) => StreamBuilder(
-    stream: ref.watch(eventRepositoryProvider).watchAttendees(eventId),
-    builder: (context, snapshot) {
-      if (snapshot.hasError) {
-        return const Text('Impossible de charger les participants.');
-      }
-      if (!snapshot.hasData) return const LinearProgressIndicator();
-      final attendees = snapshot.data!;
-      return Column(
+  Widget build(BuildContext context) {
+    return Container(
+      margin: const EdgeInsets.only(top: -36),
+      decoration: const BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.vertical(top: Radius.circular(36)),
+      ),
+      padding: const EdgeInsets.fromLTRB(24, 24, 24, 24),
+      child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text('Participants (${attendees.length})', style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700)),
-          const SizedBox(height: 12),
-          if (attendees.isEmpty)
-            const Text('Aucun inscrit pour le moment.')
-          else
-            ...attendees.map(
-              (user) => ListTile(
-                contentPadding: EdgeInsets.zero,
-                leading: CircleAvatar(child: Text(user.firstName.isEmpty ? '?' : user.firstName[0].toUpperCase())),
-                title: Text(user.fullName),
+          Row(
+            children: [
+              Container(
+                width: 32,
+                height: 32,
+                decoration: const BoxDecoration(shape: BoxShape.circle, color: Color(0xFFF1F1F1)),
+                child: const Icon(Icons.location_on_outlined, color: Color(0xFF111111), size: 16),
+              ),
+              const SizedBox(width: 8),
+              Text(
+                dateLabel,
+                style: const TextStyle(fontSize: 13, color: Color(0xFF111111), fontFamily: MuscFonts.text),
+              ),
+            ],
+          ),
+          if (cancelled) ...[
+            const SizedBox(height: 10),
+            Container(
+              padding: const EdgeInsets.all(14),
+              decoration: BoxDecoration(
+                color: const Color(0xFFFFE3E4),
+                borderRadius: BorderRadius.circular(22),
+              ),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const Icon(Icons.info_outline, color: MuscColors.red, size: 22),
+                  const SizedBox(width: 12),
+                  const Expanded(
+                    child: Text.rich(
+                      TextSpan(
+                        children: [
+                          TextSpan(
+                            text: 'Événement annulé par le bureau. ',
+                            style: TextStyle(fontWeight: FontWeight.w700, color: Color(0xFF5A0A0E)),
+                          ),
+                          TextSpan(
+                            text: 'Une nouvelle date sera proposée.',
+                            style: TextStyle(color: Color(0xFF5A0A0E)),
+                          ),
+                        ],
+                        style: TextStyle(fontSize: 13, height: 1.5, fontFamily: MuscFonts.text),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
+          const SizedBox(height: 10),
+          Text(
+            event.title,
+            style: TextStyle(
+              fontSize: 28,
+              fontWeight: FontWeight.w700,
+              color: cancelled ? const Color(0xFF888888) : const Color(0xFF111111),
+              decoration: cancelled ? TextDecoration.lineThrough : null,
+              decorationThickness: cancelled ? 2 : null,
+              fontFamily: MuscFonts.text,
+              height: 1.15,
+            ),
+          ),
+          if (event.description?.isNotEmpty ?? false) ...[
+            const SizedBox(height: 10),
+            Text(
+              event.description!,
+              style: const TextStyle(
+                fontSize: 16,
+                height: 1.5,
+                color: Color(0xFF555555),
+                fontFamily: MuscFonts.text,
+              ),
+            ),
+          ],
+          const SizedBox(height: 14),
+          _ParticipantsBlock(),
+        ],
+      ),
+    );
+  }
+}
+
+// ── Participants block ────────────────────────────────────────────────────────
+
+class _ParticipantsBlock extends StatelessWidget {
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.all(6),
+      decoration: BoxDecoration(color: const Color(0xFFEEF1F4), borderRadius: BorderRadius.circular(28)),
+      child: Column(
+        children: [
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
+            child: Row(
+              children: [
+                _AvatarStack(),
+                const SizedBox(width: 12),
+                const Expanded(
+                  child: Text(
+                    'Membres viennent',
+                    style: TextStyle(fontSize: 16, color: Color(0xFF111111), fontFamily: MuscFonts.text),
+                  ),
+                ),
+                Container(
+                  width: 40,
+                  height: 40,
+                  decoration: const BoxDecoration(shape: BoxShape.circle, color: Colors.white),
+                  child: const Icon(Icons.location_on_outlined, color: Color(0xFF111111), size: 18),
+                ),
+              ],
+            ),
+          ),
+          _MapPlaceholder(),
+        ],
+      ),
+    );
+  }
+}
+
+class _AvatarStack extends StatelessWidget {
+  @override
+  Widget build(BuildContext context) {
+    final colors = [MuscColors.red, MuscColors.green, const Color(0xFF555555)];
+    final labels = ['AD', 'KM', 'EY'];
+    return SizedBox(
+      width: 36 + 2 * 28.0,
+      height: 36,
+      child: Stack(
+        children: [
+          for (int i = 0; i < 3; i++)
+            Positioned(
+              left: i * 28.0,
+              child: Container(
+                width: 36,
+                height: 36,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  color: colors[i],
+                  border: Border.all(color: const Color(0xFFEEF1F4), width: 3),
+                ),
+                alignment: Alignment.center,
+                child: Text(
+                  labels[i],
+                  style: const TextStyle(
+                    fontSize: 11,
+                    fontWeight: FontWeight.w700,
+                    color: Colors.white,
+                    fontFamily: MuscFonts.text,
+                  ),
+                ),
               ),
             ),
         ],
-      );
-    },
-  );
+      ),
+    );
+  }
+}
+
+class _MapPlaceholder extends StatelessWidget {
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      height: 170,
+      decoration: BoxDecoration(color: const Color(0xFFDCE2DC), borderRadius: BorderRadius.circular(22)),
+      child: Center(
+        child: Container(
+          width: 44,
+          height: 44,
+          decoration: BoxDecoration(
+            shape: BoxShape.circle,
+            color: Colors.black,
+            boxShadow: [BoxShadow(color: MuscColors.red.withValues(alpha: 0.35), blurRadius: 0, spreadRadius: 6)],
+          ),
+          child: const Icon(Icons.location_on, color: MuscColors.yellow, size: 20),
+        ),
+      ),
+    );
+  }
+}
+
+// ── Bottom bar ────────────────────────────────────────────────────────────────
+
+class _BottomBar extends StatelessWidget {
+  const _BottomBar({required this.registered, required this.working, required this.onToggle});
+  final bool registered;
+  final bool working;
+  final VoidCallback onToggle;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.fromLTRB(24, 16, 24, 32),
+      decoration: const BoxDecoration(
+        color: Colors.white,
+        border: Border(top: BorderSide(color: Color(0xFFEEEEEE))),
+      ),
+      child: Row(
+        children: [
+          if (registered) ...[
+            GestureDetector(
+              onTap: working ? null : onToggle,
+              child: const SizedBox(
+                height: 48,
+                child: Align(
+                  alignment: Alignment.center,
+                  child: Text(
+                    'Je ne viens plus',
+                    style: TextStyle(
+                      fontSize: 13,
+                      color: Color(0xFF111111),
+                      decoration: TextDecoration.underline,
+                      fontFamily: MuscFonts.text,
+                    ),
+                  ),
+                ),
+              ),
+            ),
+            const SizedBox(width: 16),
+          ],
+          Expanded(
+            child: SizedBox(
+              height: 60,
+              child: ElevatedButton(
+                onPressed: working ? null : onToggle,
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: registered ? MuscColors.green : MuscColors.yellow,
+                  foregroundColor: registered ? Colors.white : Colors.black,
+                  shape: const StadiumBorder(),
+                  elevation: 0,
+                ),
+                child: working
+                    ? const SizedBox(
+                        width: 22,
+                        height: 22,
+                        child: CircularProgressIndicator(strokeWidth: 2),
+                      )
+                    : Row(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          if (registered) ...[
+                            const Icon(Icons.check, size: 18),
+                            const SizedBox(width: 8),
+                          ],
+                          Text(
+                            registered ? 'Tu viens' : 'Je viens',
+                            style: const TextStyle(
+                              fontSize: 16,
+                              fontWeight: FontWeight.w700,
+                              fontFamily: MuscFonts.text,
+                            ),
+                          ),
+                        ],
+                      ),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
 }

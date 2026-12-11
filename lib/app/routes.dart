@@ -43,6 +43,8 @@ abstract final class Routes {
   static const birthdays = '/anniversaires';
   static const eventDetail = '/evenements/detail';
   static const eventForm = '/evenements/formulaire';
+  static const eventManage = '/evenements/gerer';
+  static const myEvents = '/mes-evenements';
 }
 
 /// Écran à afficher après le splash screen (parcours §1.4) :

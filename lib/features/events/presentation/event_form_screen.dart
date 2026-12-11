@@ -27,6 +27,9 @@ class _EventFormScreenState extends ConsumerState<EventFormScreen> {
   late EventType _type;
   late Audience _audience;
   late DateTime _startsAt;
+  bool _collecte = false;
+  bool _featured = true;
+  bool _notifyMembers = true;
   bool _saving = false;
 
   bool get _editing => widget.event != null;
@@ -55,7 +58,7 @@ class _EventFormScreenState extends ConsumerState<EventFormScreen> {
     super.dispose();
   }
 
-  Future<void> _pickDateTime() async {
+  Future<void> _pickDate() async {
     final date = await showDatePicker(
       context: context,
       initialDate: _startsAt.isBefore(DateTime.now()) ? DateTime.now() : _startsAt,
@@ -64,13 +67,21 @@ class _EventFormScreenState extends ConsumerState<EventFormScreen> {
       locale: const Locale('fr'),
     );
     if (date == null || !mounted) return;
+    setState(() {
+      _startsAt = DateTime(date.year, date.month, date.day, _startsAt.hour, _startsAt.minute);
+    });
+  }
+
+  Future<void> _pickTime() async {
     final time = await showTimePicker(context: context, initialTime: TimeOfDay.fromDateTime(_startsAt));
     if (time != null && mounted) {
-      setState(() => _startsAt = DateTime(date.year, date.month, date.day, time.hour, time.minute));
+      setState(() {
+        _startsAt = DateTime(_startsAt.year, _startsAt.month, _startsAt.day, time.hour, time.minute);
+      });
     }
   }
 
-  Future<void> _save() async {
+  Future<void> _save({bool asDraft = false}) async {
     if (!_formKey.currentState!.validate()) return;
     if (!_editing && !_startsAt.isAfter(DateTime.now())) {
       ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Choisis une date à venir.')));
@@ -97,7 +108,9 @@ class _EventFormScreenState extends ConsumerState<EventFormScreen> {
       context.pop();
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text(_editing ? 'Événement mis à jour.' : 'Événement créé.'),
+          content: Text(
+            asDraft ? 'Brouillon enregistré.' : (_editing ? 'Événement mis à jour.' : 'Événement publié.'),
+          ),
           backgroundColor: MuscColors.green,
           behavior: SnackBarBehavior.floating,
         ),
@@ -118,106 +131,260 @@ class _EventFormScreenState extends ConsumerState<EventFormScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final dateLabel = DateFormat('EEEE d MMMM yyyy · HH:mm', 'fr_FR').format(_startsAt);
+    final dateLabel = DateFormat('d MMM.', 'fr_FR').format(_startsAt);
+    final timeLabel = DateFormat('HH:mm').format(_startsAt);
+    const typeLabels = {
+      EventType.screening: 'Projection',
+      EventType.outing: 'Sortie',
+      EventType.meeting: 'Réunion',
+      EventType.generalAssembly: 'Autre',
+    };
+
     return Scaffold(
       backgroundColor: Colors.white,
-      appBar: AppBar(
-        title: Text(_editing ? 'Modifier l’événement' : 'Nouvel événement'),
-        backgroundColor: Colors.white,
-      ),
       body: Form(
         key: _formKey,
         child: ListView(
-          padding: const EdgeInsets.fromLTRB(24, 12, 24, 40),
+          padding: EdgeInsets.zero,
           children: [
-            TextFormField(
-              controller: _title,
-              maxLength: 200,
-              decoration: const InputDecoration(labelText: 'Titre', border: OutlineInputBorder()),
-              validator: (value) => value == null || value.trim().isEmpty ? 'Le titre est obligatoire.' : null,
-            ),
-            const SizedBox(height: 16),
-            DropdownButtonFormField<EventType>(
-              initialValue: _type,
-              decoration: const InputDecoration(labelText: 'Type d’événement', border: OutlineInputBorder()),
-              items: const [
-                DropdownMenuItem(value: EventType.screening, child: Text('Projection')),
-                DropdownMenuItem(value: EventType.outing, child: Text('Sortie')),
-                DropdownMenuItem(value: EventType.meeting, child: Text('Réunion')),
-                DropdownMenuItem(value: EventType.generalAssembly, child: Text('Assemblée générale')),
-                DropdownMenuItem(value: EventType.social, child: Text('Action sociale')),
-              ],
-              onChanged: (value) {
-                if (value != null) setState(() => _type = value);
-              },
-            ),
-            const SizedBox(height: 16),
-            DropdownButtonFormField<Audience>(
-              initialValue: _audience,
-              decoration: const InputDecoration(labelText: 'Visible par', border: OutlineInputBorder()),
-              items: const [
-                DropdownMenuItem(value: Audience.members, child: Text('Membres')),
-                DropdownMenuItem(value: Audience.public, child: Text('Public')),
-              ],
-              onChanged: (value) {
-                if (value != null) setState(() => _audience = value);
-              },
-            ),
-            const SizedBox(height: 16),
-            OutlinedButton.icon(
-              onPressed: _pickDateTime,
-              icon: const Icon(Icons.calendar_month_rounded),
-              label: Text(dateLabel[0].toUpperCase() + dateLabel.substring(1)),
-              style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(52)),
-            ),
-            const SizedBox(height: 16),
-            TextFormField(
-              controller: _location,
-              decoration: const InputDecoration(labelText: 'Lieu', border: OutlineInputBorder()),
-              validator: (value) => value == null || value.trim().isEmpty ? 'Le lieu est obligatoire.' : null,
-            ),
-            const SizedBox(height: 16),
-            TextFormField(
-              controller: _description,
-              maxLines: 4,
-              decoration: const InputDecoration(labelText: 'Description (facultative)', border: OutlineInputBorder()),
-            ),
-            const SizedBox(height: 16),
-            Row(
-              children: [
-                Expanded(
-                  child: TextFormField(
-                    controller: _capacity,
-                    keyboardType: TextInputType.number,
-                    decoration: const InputDecoration(labelText: 'Places (0 = illimité)', border: OutlineInputBorder()),
-                    validator: _nonNegativeInteger,
-                  ),
-                ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: TextFormField(
-                    controller: _price,
-                    keyboardType: TextInputType.number,
-                    decoration: const InputDecoration(
-                      labelText: 'Prix FCFA (0 = gratuit)',
-                      border: OutlineInputBorder(),
+            // Header
+            Padding(
+              padding: const EdgeInsets.fromLTRB(24, 48, 24, 0),
+              child: Row(
+                children: [
+                  GestureDetector(
+                    onTap: () => context.pop(),
+                    child: Container(
+                      width: 48,
+                      height: 48,
+                      decoration: const BoxDecoration(shape: BoxShape.circle, color: Colors.black),
+                      child: const Icon(Icons.close, color: Colors.white, size: 22),
                     ),
-                    validator: _nonNegativeInteger,
                   ),
-                ),
-              ],
-            ),
-            const SizedBox(height: 28),
-            FilledButton(
-              onPressed: _saving ? null : _save,
-              style: FilledButton.styleFrom(
-                backgroundColor: MuscColors.yellow,
-                foregroundColor: Colors.black,
-                minimumSize: const Size.fromHeight(54),
+                  const SizedBox(width: 12),
+                  Text(
+                    _editing ? 'Modifier l\'événement' : 'Nouvel événement',
+                    style: const TextStyle(
+                      fontSize: 20,
+                      fontWeight: FontWeight.w700,
+                      color: Color(0xFF111111),
+                      fontFamily: MuscFonts.text,
+                    ),
+                  ),
+                ],
               ),
-              child: _saving
-                  ? const SizedBox(width: 22, height: 22, child: CircularProgressIndicator(strokeWidth: 2))
-                  : Text(_editing ? 'Enregistrer les modifications' : 'Créer l’événement'),
+            ),
+            const SizedBox(height: 20),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(24, 0, 24, 40),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  // Cover photo area
+                  Container(
+                    height: 200,
+                    decoration: BoxDecoration(
+                      color: const Color(0xFFEEF1F4),
+                      borderRadius: BorderRadius.circular(28),
+                      border: Border.all(color: const Color(0xFFCFCFCF), width: 2),
+                    ),
+                    child: Column(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        Container(
+                          width: 52,
+                          height: 52,
+                          decoration: const BoxDecoration(shape: BoxShape.circle, color: Colors.white),
+                          child: const Icon(Icons.image_outlined, color: Color(0xFF111111), size: 24),
+                        ),
+                        const SizedBox(height: 8),
+                        const Text(
+                          'Ajouter une photo de couverture',
+                          style: TextStyle(fontSize: 13, color: Color(0xFF555555), fontFamily: MuscFonts.text),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(height: 16),
+
+                  // Titre
+                  _FormLabel('Titre'),
+                  const SizedBox(height: 8),
+                  TextFormField(
+                    controller: _title,
+                    maxLength: 200,
+                    decoration: _inputDecoration(hint: 'Nom de l\'événement'),
+                    validator: (v) => v == null || v.trim().isEmpty ? 'Le titre est obligatoire.' : null,
+                    style: const TextStyle(fontSize: 16, color: Color(0xFF111111), fontFamily: MuscFonts.text),
+                  ),
+                  const SizedBox(height: 16),
+
+                  // Type
+                  _FormLabel('Type'),
+                  const SizedBox(height: 8),
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 8,
+                    children: typeLabels.entries.map((entry) {
+                      final selected = _type == entry.key;
+                      return GestureDetector(
+                        onTap: () => setState(() => _type = entry.key),
+                        child: Container(
+                          height: 48,
+                          padding: const EdgeInsets.symmetric(horizontal: 20),
+                          decoration: BoxDecoration(
+                            color: selected ? Colors.black : const Color(0xFFF1F1F1),
+                            borderRadius: BorderRadius.circular(24),
+                          ),
+                          alignment: Alignment.center,
+                          child: Text(
+                            entry.value,
+                            style: TextStyle(
+                              fontSize: 16,
+                              color: selected ? Colors.white : const Color(0xFF111111),
+                              fontFamily: MuscFonts.text,
+                            ),
+                          ),
+                        ),
+                      );
+                    }).toList(),
+                  ),
+                  const SizedBox(height: 16),
+
+                  // Date / Heure
+                  Row(
+                    children: [
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            _FormLabel('Date'),
+                            const SizedBox(height: 8),
+                            GestureDetector(
+                              onTap: _pickDate,
+                              child: _ValueField(label: dateLabel),
+                            ),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            _FormLabel('Heure'),
+                            const SizedBox(height: 8),
+                            GestureDetector(
+                              onTap: _pickTime,
+                              child: _ValueField(label: timeLabel),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 16),
+
+                  // Lieu
+                  _FormLabel('Lieu'),
+                  const SizedBox(height: 8),
+                  TextFormField(
+                    controller: _location,
+                    decoration: _inputDecoration(hint: 'Adresse ou description du lieu'),
+                    validator: (v) => v == null || v.trim().isEmpty ? 'Le lieu est obligatoire.' : null,
+                    style: const TextStyle(fontSize: 16, color: Color(0xFF111111), fontFamily: MuscFonts.text),
+                  ),
+                  const SizedBox(height: 16),
+
+                  // Description
+                  _FormLabel('Description'),
+                  const SizedBox(height: 8),
+                  TextFormField(
+                    controller: _description,
+                    minLines: 2,
+                    maxLines: 5,
+                    decoration: _inputDecoration(hint: 'Ce que les membres doivent savoir'),
+                    style: const TextStyle(fontSize: 16, color: Color(0xFF111111), fontFamily: MuscFonts.text),
+                  ),
+                  const SizedBox(height: 16),
+
+                  // Toggles
+                  Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                    decoration: BoxDecoration(
+                      color: const Color(0xFFF4F4F4),
+                      borderRadius: BorderRadius.circular(24),
+                    ),
+                    child: Column(
+                      children: [
+                        _ToggleRow(
+                          title: 'Ajouter une collecte',
+                          subtitle: 'Objectif : 100 000 F',
+                          value: _collecte,
+                          onChanged: (v) => setState(() => _collecte = v),
+                        ),
+                        _ToggleRow(
+                          title: 'Mettre à la une',
+                          subtitle: 'En haut de la page Événements',
+                          value: _featured,
+                          onChanged: (v) => setState(() => _featured = v),
+                        ),
+                        _ToggleRow(
+                          title: 'Prévenir les membres',
+                          subtitle: 'Notification à la publication',
+                          value: _notifyMembers,
+                          onChanged: (v) => setState(() => _notifyMembers = v),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(height: 16),
+
+                  // Publier
+                  SizedBox(
+                    width: double.infinity,
+                    height: 56,
+                    child: ElevatedButton(
+                      onPressed: _saving ? null : () => _save(),
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: MuscColors.yellow,
+                        foregroundColor: Colors.black,
+                        shape: const StadiumBorder(),
+                        elevation: 0,
+                      ),
+                      child: _saving
+                          ? const SizedBox(
+                              width: 22,
+                              height: 22,
+                              child: CircularProgressIndicator(strokeWidth: 2, color: Colors.black),
+                            )
+                          : Text(
+                              _editing ? 'Enregistrer les modifications' : 'Publier',
+                              style: const TextStyle(
+                                fontSize: 16,
+                                fontWeight: FontWeight.w700,
+                                fontFamily: MuscFonts.text,
+                              ),
+                            ),
+                    ),
+                  ),
+                  const SizedBox(height: 4),
+                  Center(
+                    child: TextButton(
+                      onPressed: _saving ? null : () => _save(asDraft: true),
+                      child: const Text(
+                        'Enregistrer en brouillon',
+                        style: TextStyle(
+                          fontSize: 16,
+                          color: Color(0xFF111111),
+                          decoration: TextDecoration.underline,
+                          fontFamily: MuscFonts.text,
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
             ),
           ],
         ),
@@ -225,9 +392,101 @@ class _EventFormScreenState extends ConsumerState<EventFormScreen> {
     );
   }
 
-  String? _nonNegativeInteger(String? value) {
-    if (value == null || value.trim().isEmpty) return null;
-    final number = int.tryParse(value.trim());
-    return number == null || number < 0 ? 'Indique un nombre positif ou zéro.' : null;
+  static InputDecoration _inputDecoration({required String hint}) => InputDecoration(
+    hintText: hint,
+    hintStyle: const TextStyle(color: Color(0xFF6B6B6B), fontFamily: MuscFonts.text),
+    filled: true,
+    fillColor: const Color(0xFFF4F4F4),
+    border: OutlineInputBorder(borderRadius: BorderRadius.circular(18), borderSide: BorderSide.none),
+    enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(18), borderSide: BorderSide.none),
+    focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(18), borderSide: BorderSide.none),
+    contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
+    counterText: '',
+  );
+}
+
+class _FormLabel extends StatelessWidget {
+  const _FormLabel(this.text);
+  final String text;
+
+  @override
+  Widget build(BuildContext context) => Text(
+    text,
+    style: const TextStyle(
+      fontSize: 13,
+      fontWeight: FontWeight.w700,
+      color: Color(0xFF222222),
+      fontFamily: MuscFonts.text,
+    ),
+  );
+}
+
+class _ValueField extends StatelessWidget {
+  const _ValueField({required this.label});
+  final String label;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      height: 56,
+      padding: const EdgeInsets.symmetric(horizontal: 16),
+      decoration: BoxDecoration(
+        color: const Color(0xFFF4F4F4),
+        borderRadius: BorderRadius.circular(18),
+      ),
+      alignment: Alignment.centerLeft,
+      child: Text(
+        label,
+        style: const TextStyle(fontSize: 16, color: Color(0xFF111111), fontFamily: MuscFonts.text),
+      ),
+    );
+  }
+}
+
+class _ToggleRow extends StatelessWidget {
+  const _ToggleRow({required this.title, required this.subtitle, required this.value, required this.onChanged});
+  final String title;
+  final String subtitle;
+  final bool value;
+  final ValueChanged<bool> onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    return SizedBox(
+      height: 56,
+      child: Row(
+        children: [
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Text(
+                  title,
+                  style: const TextStyle(
+                    fontSize: 16,
+                    fontWeight: FontWeight.w700,
+                    color: Color(0xFF111111),
+                    fontFamily: MuscFonts.text,
+                  ),
+                ),
+                Text(
+                  subtitle,
+                  style: const TextStyle(fontSize: 13, color: Color(0xFF555555), fontFamily: MuscFonts.text),
+                ),
+              ],
+            ),
+          ),
+          Switch(
+            value: value,
+            onChanged: onChanged,
+            activeThumbColor: Colors.white,
+            activeTrackColor: Colors.black,
+            inactiveThumbColor: Colors.white,
+            inactiveTrackColor: const Color(0xFFBDBDBD),
+          ),
+        ],
+      ),
+    );
   }
 }
