@@ -1,3 +1,5 @@
+import 'dart:typed_data';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:musctogo/core/audience.dart';
 import 'package:musctogo/core/backend/demo_backend.dart';
@@ -18,6 +20,29 @@ class OfflineRepository implements PostRepository, MemberCardRepository {
 
   @override
   Future<String> fetchCardToken() => Future.error(Exception('pas de réseau'));
+
+  static Future<T> _offline<T>() => Future<T>.error(Exception('pas de réseau'));
+
+  @override
+  Stream<PostFeed> watchFeed(Profile profile) => Stream.error(Exception('pas de réseau'));
+
+  @override
+  Stream<Post?> watchPost(String id) => Stream.error(Exception('pas de réseau'));
+
+  @override
+  Future<String> createPost(PostInput input) => _offline();
+
+  @override
+  Future<void> updatePost(String id, PostInput input) => _offline();
+
+  @override
+  Future<void> setPinned(String id, {required bool pinned}) => _offline();
+
+  @override
+  Future<void> deletePost(String id) => _offline();
+
+  @override
+  Future<String> uploadPostImage(Uint8List bytes) => _offline();
 }
 
 void main() {

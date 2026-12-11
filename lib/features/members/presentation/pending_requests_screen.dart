@@ -39,7 +39,7 @@ class _PendingRequestsScreenState extends ConsumerState<PendingRequestsScreen> {
     try {
       final number = await ref.read(membershipRepositoryProvider).approve(user.uid);
       if (!mounted) return;
-      _showSnack('${user.firstName} est maintenant membre${number != null ? ' Â· $number' : ''} âœ"', success: true);
+      _showSnack('${user.firstName} est maintenant membre${number != null ? ' · $number' : ''} ✓', success: true);
     } catch (e) {
       if (!mounted) return;
       _showSnack(e.toString());
@@ -55,7 +55,7 @@ class _PendingRequestsScreenState extends ConsumerState<PendingRequestsScreen> {
     try {
       await ref.read(membershipRepositoryProvider).refuse(user.uid, reason: reason);
       if (!mounted) return;
-      _showSnack('Demande de ${user.firstName} refusÃ©e.', success: false);
+      _showSnack('Demande de ${user.firstName} refusée.', success: false);
     } catch (e) {
       if (!mounted) return;
       _showSnack(e.toString());
@@ -80,7 +80,7 @@ class _PendingRequestsScreenState extends ConsumerState<PendingRequestsScreen> {
             autofocus: true,
             maxLines: 3,
             decoration: InputDecoration(
-              hintText: 'Ex : informations incomplÃ¨tesâ€¦',
+              hintText: 'Ex : informations incomplètes…',
               border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
               contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
             ),
@@ -129,7 +129,7 @@ class _PendingRequestsScreenState extends ConsumerState<PendingRequestsScreen> {
           ),
           onPressed: () => context.pop(),
         ),
-        title: const Text('Demandes d\'adhÃ©sion',
+        title: const Text('Demandes d\'adhésion',
             style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700, color: Color(0xFF111111), fontFamily: MuscFonts.text)),
         centerTitle: false,
       ),
@@ -220,7 +220,7 @@ class _RequestCard extends StatelessWidget {
       decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(20)),
       padding: const EdgeInsets.all(16),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        // En-tÃªte : avatar + nom + date
+        // En-tête : avatar + nom + date
         Row(children: [
           Container(
             width: 48, height: 48,
@@ -245,7 +245,7 @@ class _RequestCard extends StatelessWidget {
             const SizedBox(height: 2),
             Text(_since, style: const TextStyle(fontSize: 13, color: Color(0xFF888888), fontFamily: MuscFonts.text)),
           ])),
-          // Badge "dÃ©jÃ  membre" si claims
+          // Badge "déjà  membre" si claims
           if (user.membershipRequest?.claimsExistingMember == true)
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
@@ -321,9 +321,9 @@ class _InfoRow extends StatelessWidget {
   }
 }
 
-// â"€â"€â"€ Ã‰tat vide
+// ─── État vide
 
-// â"€â"€â"€ Fiche dÃ©tail d'un demandeur (bottom sheet)
+// ─── Fiche détail d'un demandeur (bottom sheet)
 
 class _UserDetailSheet extends StatelessWidget {
   const _UserDetailSheet({
@@ -389,17 +389,17 @@ class _UserDetailSheet extends StatelessWidget {
                 ],
               ])),
               const SizedBox(height: 24),
-              // Date de demande d'adhÃ©sion
+              // Date de demande d'adhésion
               if (user.membershipRequest != null)
                 _DetailTile(
                   icon: Icons.how_to_reg_outlined,
-                  label: 'Demande envoyÃ©e le',
-                  value: DateFormat('d MMM yyyy Â· HH:mm', 'fr_FR').format(user.membershipRequest!.requestedAt.toLocal()),
+                  label: 'Demande envoyée le',
+                  value: DateFormat('d MMM yyyy · HH:mm', 'fr_FR').format(user.membershipRequest!.requestedAt.toLocal()),
                 ),
-              // Infos dÃ©taillÃ©es
+              // Infos détaillées
               _DetailTile(icon: Icons.email_outlined, label: 'Email', value: user.email),
               if (user.city.isNotEmpty) _DetailTile(icon: Icons.location_on_outlined, label: 'Ville', value: '${user.city}, ${user.country}'),
-              if (user.phone != null) _DetailTile(icon: Icons.phone_outlined, label: 'TÃ©lÃ©phone', value: user.phone!),
+              if (user.phone != null) _DetailTile(icon: Icons.phone_outlined, label: 'Téléphone', value: user.phone!),
               if (user.profession != null && user.professionVisible) _DetailTile(icon: Icons.work_outline_rounded, label: 'Profession', value: user.profession!),
               if (user.sex != null && user.sexVisible) _DetailTile(icon: Icons.person_outline_rounded, label: 'Sexe', value: user.sex == Sex.male ? 'Homme' : 'Femme'),
               if (user.bio != null) ...[
@@ -493,7 +493,7 @@ class _DetailTile extends StatelessWidget {
   }
 }
 
-// â"€â"€â"€ Ã‰tat vide
+// ─── État vide
 
 class _EmptyState extends StatelessWidget {
   @override
@@ -512,7 +512,7 @@ class _EmptyState extends StatelessWidget {
           const Text('Aucune demande en attente',
               style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700, color: Color(0xFF111111), fontFamily: MuscFonts.text)),
           const SizedBox(height: 8),
-          const Text('Toutes les demandes ont Ã©tÃ© traitÃ©es.',
+          const Text('Toutes les demandes ont été traitées.',
               textAlign: TextAlign.center,
               style: TextStyle(fontSize: 14, color: Color(0xFF888888), fontFamily: MuscFonts.text)),
         ]),

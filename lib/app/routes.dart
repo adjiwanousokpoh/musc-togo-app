@@ -26,7 +26,11 @@ abstract final class Routes {
   static const editProfile = '/mon-profil/modifier';
   static const privacy = '/mon-profil/confidentialite';
   static const helpContact = '/mon-profil/aide';
-  static const notifications = '/mon-profil/notifications';
+  /// Réglages « Me prévenir pour » (maquette ProfilNotifs).
+  static const notificationSettings = '/mon-profil/notifications';
+
+  /// Centre de notifications (cloche de la barre du haut).
+  static const notifications = '/notifications';
 
   /// App complète, membres validés.
   static const home = '/accueil';
@@ -44,7 +48,17 @@ abstract final class Routes {
   static const eventDetail = '/evenements/detail';
   static const eventForm = '/evenements/formulaire';
   static const eventManage = '/evenements/gerer';
+  static const eventAnnouncement = '/evenements/annonce';
   static const myEvents = '/mes-evenements';
+
+  /// Annonces : création et modification (bureau), détail par identifiant
+  /// (aussi utilisé par les liens des notifications).
+  static const announcementNew = '/annonces/nouvelle';
+  static const announcementEdit = '/annonces/modifier';
+  static String announcement(String id) => '/annonces/$id';
+
+  /// Détail d'un événement par identifiant (liens des notifications).
+  static String event(String id) => '/evenements/$id';
 }
 
 /// Écran à afficher après le splash screen (parcours §1.4) :

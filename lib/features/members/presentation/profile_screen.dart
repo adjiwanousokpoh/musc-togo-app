@@ -9,6 +9,7 @@ import '../../../app/backend.dart';
 import '../../../app/routes.dart';
 import '../../../app/theme.dart';
 import '../../../core/widgets/club_network_image.dart';
+import '../../notifications/application/notification_host.dart';
 import '../domain/app_user.dart';
 
 const _whiteBars = SystemUiOverlayStyle(
@@ -92,7 +93,7 @@ class ProfileScreen extends ConsumerWidget {
                         icon: const _BellIcon(),
                         title: 'Notifications',
                         subtitle: 'Matchs, evenements, annonces',
-                        onTap: () => context.push(Routes.notifications),
+                        onTap: () => context.push(Routes.notificationSettings),
                       ),
                       const SizedBox(height: 8),
                       _MenuItem(
@@ -685,7 +686,7 @@ class _SignOutButton extends StatelessWidget {
             children: [
               Icon(Icons.logout_rounded, size: 20, color: Color(0xFF111111)),
               SizedBox(width: 8),
-              Text('Se deconnecter', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: Color(0xFF111111))),
+              Text('Se déconnecter', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: Color(0xFF111111))),
             ],
           ),
         ),
@@ -743,7 +744,7 @@ Future<void> showSignOutSheet(BuildContext context, WidgetRef ref) async {
             child: InkWell(
               customBorder: const StadiumBorder(),
               onTap: () => Navigator.pop(context, true),
-              child: const SizedBox(height: 56, child: Center(child: Text('Se deconnecter', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: Color(0xFF111111))))),
+              child: const SizedBox(height: 56, child: Center(child: Text('Se déconnecter', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: Color(0xFF111111))))),
             ),
           ),
         ],
@@ -751,7 +752,7 @@ Future<void> showSignOutSheet(BuildContext context, WidgetRef ref) async {
     ),
   );
   if (result == true && context.mounted) {
-    await ref.read(authRepositoryProvider).signOut();
+    await signOutAndForgetDevice(ref);
     if (context.mounted) context.go(Routes.welcome);
   }
 }

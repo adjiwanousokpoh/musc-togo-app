@@ -29,6 +29,9 @@ abstract class Post with _$Post {
     @Default(AnnouncementType.message) AnnouncementType type,
     /// Notifier les membres par push à la publication.
     @Default(false) bool notifier,
+    /// Date de la dernière modification du texte ou de la photo : les
+    /// membres voient « modifiée » sous la date (maquette AnnonceModifier).
+    DateTime? editedAt,
   }) = _Post;
 
   factory Post.fromJson(Map<String, dynamic> json) => _$PostFromJson(json);

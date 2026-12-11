@@ -10,4 +10,8 @@ abstract interface class PaymentRepository {
 
   /// Historique des paiements de la personne connectée, du plus récent au plus ancien.
   Stream<List<Payment>> watchMyPayments();
+
+  /// Paiements réussis de tout le club depuis [since] (trésorerie et bureau
+  /// seulement : la règle RLS limite les autres profils à leurs paiements).
+  Stream<List<Payment>> watchClubPaymentsSince(DateTime since);
 }

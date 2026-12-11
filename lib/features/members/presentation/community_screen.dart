@@ -11,14 +11,20 @@ import '../../../core/widgets/club_network_image.dart';
 import '../domain/app_user.dart';
 
 class CommunityScreen extends ConsumerStatefulWidget {
-  const CommunityScreen({super.key});
+  const CommunityScreen({super.key, this.initialTab = 0});
+
+  /// Onglet ouvert à l'arrivée (3 = Adhésions, depuis la tuile de l'accueil).
+  final int initialTab;
+
+  /// Valeur du paramètre `?onglet=` qui ouvre l'onglet Adhésions.
+  static const adhesionsTab = 'adhesions';
 
   @override
   ConsumerState<CommunityScreen> createState() => _CommunityScreenState();
 }
 
 class _CommunityScreenState extends ConsumerState<CommunityScreen> {
-  int _tab = 0;
+  late int _tab = widget.initialTab;
   final _search = TextEditingController();
 
   @override

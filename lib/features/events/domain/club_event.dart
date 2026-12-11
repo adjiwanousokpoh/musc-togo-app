@@ -31,6 +31,10 @@ abstract class ClubEvent with _$ClubEvent {
     String? description,
     String? imageUrl,
     String? matchId,
+    DateTime? createdAt,
+    /// Renseigné quand la présidence ou le super admin annule l'événement.
+    DateTime? cancelledAt,
+    String? cancelReason,
   }) = _ClubEvent;
 
   const ClubEvent._();
@@ -38,4 +42,6 @@ abstract class ClubEvent with _$ClubEvent {
   factory ClubEvent.fromJson(Map<String, dynamic> json) => _$ClubEventFromJson(json);
 
   bool get isFree => priceXof == 0;
+
+  bool get isCancelled => cancelledAt != null;
 }

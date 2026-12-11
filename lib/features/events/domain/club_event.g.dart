@@ -18,6 +18,13 @@ _ClubEvent _$ClubEventFromJson(Map<String, dynamic> json) => _ClubEvent(
   description: json['description'] as String?,
   imageUrl: json['imageUrl'] as String?,
   matchId: json['matchId'] as String?,
+  createdAt: json['createdAt'] == null
+      ? null
+      : DateTime.parse(json['createdAt'] as String),
+  cancelledAt: json['cancelledAt'] == null
+      ? null
+      : DateTime.parse(json['cancelledAt'] as String),
+  cancelReason: json['cancelReason'] as String?,
 );
 
 Map<String, dynamic> _$ClubEventToJson(_ClubEvent instance) =>
@@ -33,6 +40,9 @@ Map<String, dynamic> _$ClubEventToJson(_ClubEvent instance) =>
       'description': instance.description,
       'imageUrl': instance.imageUrl,
       'matchId': instance.matchId,
+      'createdAt': instance.createdAt?.toIso8601String(),
+      'cancelledAt': instance.cancelledAt?.toIso8601String(),
+      'cancelReason': instance.cancelReason,
     };
 
 const _$EventTypeEnumMap = {

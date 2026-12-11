@@ -9,10 +9,13 @@ android {
     }
 
     namespace = "tg.musctogo.app"
-    compileSdk = flutter.compileSdkVersion
+    // 37 : requis par flutter_local_notifications (rétrocompatible, minSdk inchangé).
+    compileSdk = 37
     ndkVersion = flutter.ndkVersion
 
     compileOptions {
+        // Requis par flutter_local_notifications (notifications du club).
+        isCoreLibraryDesugaringEnabled = true
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
     }
@@ -60,4 +63,8 @@ kotlin {
 
 flutter {
     source = "../.."
+}
+
+dependencies {
+    coreLibraryDesugaring("com.android.tools:desugar_jdk_libs:2.1.4")
 }

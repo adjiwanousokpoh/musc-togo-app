@@ -1,8 +1,12 @@
 import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../app/backend.dart';
 import '../../../app/theme.dart';
+import '../../notifications/application/notification_host.dart';
+import '../../notifications/domain/app_notification.dart';
 
 const _whiteBars = SystemUiOverlayStyle(
   statusBarColor: Colors.transparent,
@@ -13,22 +17,82 @@ const _whiteBars = SystemUiOverlayStyle(
   systemNavigationBarIconBrightness: Brightness.dark,
 );
 
-class NotificationsScreen extends StatefulWidget {
+final _preferencesProvider = StreamProvider.autoDispose<NotificationPreferences>(
+  (ref) => ref.watch(notificationRepositoryProvider).watchPreferences(),
+);
+
+/// Réglages « Me prévenir pour » (maquette ProfilNotifs), enregistrés sur le
+/// serveur : c'est lui qui décide d'envoyer ou non chaque notification.
+class NotificationsScreen extends ConsumerStatefulWidget {
   const NotificationsScreen({super.key});
 
   @override
-  State<NotificationsScreen> createState() => _NotificationsScreenState();
+  ConsumerState<NotificationsScreen> createState() => _NotificationsScreenState();
 }
 
-class _NotificationsScreenState extends State<NotificationsScreen> {
-  bool _matchs = true;
-  bool _events = true;
-  bool _annonces = true;
-  bool _cotisation = true;
-  bool _anniversaires = false;
+class _NotificationsScreenState extends ConsumerState<NotificationsScreen> with WidgetsBindingObserver {
+  NotificationPreferences? _local;
+  bool? _enabled;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+    _checkPermission();
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) _checkPermission();
+  }
+
+  Future<void> _checkPermission() async {
+    final enabled = await ref.read(pushServiceProvider).areEnabled();
+    if (mounted) setState(() => _enabled = enabled);
+  }
+
+  Future<void> _activate() async {
+    final enabled = await ref.read(pushServiceProvider).requestPermission();
+    if (!mounted) return;
+    setState(() => _enabled = enabled);
+    if (!enabled) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          behavior: SnackBarBehavior.floating,
+          content: Text('Active les notifications de MUSC TOGO dans les réglages du téléphone.'),
+        ),
+      );
+    }
+  }
+
+  Future<void> _update(NotificationPreferences current, NotificationPreferences next) async {
+    setState(() => _local = next);
+    try {
+      await ref.read(notificationRepositoryProvider).savePreferences(next);
+    } catch (_) {
+      if (!mounted) return;
+      setState(() => _local = current);
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          behavior: SnackBarBehavior.floating,
+          content: Text("Réglage non enregistré. Vérifie ta connexion et réessaie."),
+        ),
+      );
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
+    final server = ref.watch(_preferencesProvider).value;
+    final prefs = _local ?? server ?? const NotificationPreferences();
+    void set(NotificationPreferences next) => _update(prefs, next);
+
     return AnnotatedRegion<SystemUiOverlayStyle>(
       value: _whiteBars,
       child: Scaffold(
@@ -41,8 +105,10 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
               children: [
                 _Header(onBack: () => context.pop()),
                 const SizedBox(height: 24),
-                _PermissionBanner(),
-                const SizedBox(height: 16),
+                if (_enabled == false) ...[
+                  _PermissionBanner(onActivate: _activate),
+                  const SizedBox(height: 16),
+                ],
                 const Text(
                   'Me prévenir pour',
                   style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: Color(0xFF555555)),
@@ -51,36 +117,36 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
                 _NotifToggle(
                   title: 'Matchs et projections',
                   subtitle: "Rappel 1 h avant le coup d'envoi.",
-                  value: _matchs,
-                  onChanged: (v) => setState(() => _matchs = v),
+                  value: prefs.matches,
+                  onChanged: (v) => set(prefs.copyWith(matches: v)),
                 ),
                 const SizedBox(height: 8),
                 _NotifToggle(
                   title: 'Mes événements',
                   subtitle: "Rappel la veille et 1 h avant ; changement d'heure ou de lieu.",
-                  value: _events,
-                  onChanged: (v) => setState(() => _events = v),
+                  value: prefs.events,
+                  onChanged: (v) => set(prefs.copyWith(events: v)),
                 ),
                 const SizedBox(height: 8),
                 _NotifToggle(
                   title: 'Annonces du bureau',
                   subtitle: 'Nouvelles annonces importantes.',
-                  value: _annonces,
-                  onChanged: (v) => setState(() => _annonces = v),
+                  value: prefs.announcements,
+                  onChanged: (v) => set(prefs.copyWith(announcements: v)),
                 ),
                 const SizedBox(height: 8),
                 _NotifToggle(
                   title: 'Ma cotisation',
                   subtitle: "7 jours avant l'échéance, puis en cas de retard.",
-                  value: _cotisation,
-                  onChanged: (v) => setState(() => _cotisation = v),
+                  value: prefs.dues,
+                  onChanged: (v) => set(prefs.copyWith(dues: v)),
                 ),
                 const SizedBox(height: 8),
                 _NotifToggle(
                   title: 'Anniversaires du jour',
                   subtitle: 'Un rappel le matin quand un membre fête son anniversaire.',
-                  value: _anniversaires,
-                  onChanged: (v) => setState(() => _anniversaires = v),
+                  value: prefs.birthdays,
+                  onChanged: (v) => set(prefs.copyWith(birthdays: v)),
                 ),
                 const SizedBox(height: 12),
                 const Text(
@@ -134,6 +200,9 @@ class _Header extends StatelessWidget {
 }
 
 class _PermissionBanner extends StatelessWidget {
+  const _PermissionBanner({required this.onActivate});
+  final VoidCallback onActivate;
+
   @override
   Widget build(BuildContext context) {
     return Container(
@@ -164,7 +233,7 @@ class _PermissionBanner extends StatelessWidget {
             shape: const StadiumBorder(),
             child: InkWell(
               customBorder: const StadiumBorder(),
-              onTap: () {},
+              onTap: onActivate,
               child: const SizedBox(
                 height: 48,
                 child: Padding(

@@ -66,15 +66,17 @@ void main() {
     final match = SupabaseRows.match({
       'id': 'm1',
       'competition': 'Premier League',
-      'opponent': 'Liverpool',
-      'home': true,
+      'home_team': 'Manchester United',
+      'away_team': 'Liverpool',
       'kickoff_at': '2027-01-10T16:30:00Z',
       'status': 'finished',
-      'goals_for': 2,
-      'goals_against': 1,
+      'home_score': 2,
+      'away_score': 1,
     });
     expect(match.status, MatchStatus.finished);
     expect(match.goalsFor, 2);
+    expect(match.opponent, 'Liverpool');
+    expect(match.home, isTrue);
 
     final payment = SupabaseRows.payment({
       'id': 'p1',

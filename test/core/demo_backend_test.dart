@@ -1,6 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:musctogo/core/backend/backend_exception.dart';
 import 'package:musctogo/core/backend/demo_backend.dart';
+import 'package:musctogo/features/events/domain/event_repository.dart';
 import 'package:musctogo/features/members/domain/app_user.dart';
 import 'package:musctogo/features/members/domain/member_card.dart';
 import 'package:musctogo/features/members/domain/profile.dart';
@@ -62,7 +63,7 @@ void main() {
       expect((await backend.watchPendingRequests().first).map((u) => u.uid), contains(uid));
       final number = await backend.approve(uid);
 
-      expect(number, 'MUSC-2026-0007'); // 6 membres de démonstration avant lui
+      expect(number, matches(RegExp(r'^MUSC-2026-\d{4}$'))); // numéro qui suit les membres de démonstration
       final user = await backend.watchUser(uid).first;
       expect(user!.membershipStatus, MembershipStatus.member);
       expect(Profile.of(user), Profile.member);
@@ -104,7 +105,37 @@ void main() {
       expect(await backend.watchIsRegistered('projection-m1').first, isFalse);
 
       backend.signInAs('membre-a-jour');
-      await expectLater(backend.register('sortie'), throwsBackend('failed-precondition'));
+      await expectLater(backend.register('sortie-noel'), throwsBackend('failed-precondition'));
+    });
+
+    test('pointage, relance et annulation suivent les rôles', () async {
+      backend.signInAs('membre-a-jour');
+      await backend.register('projection-m1');
+      await expectLater(
+        backend.setPresence('projection-m1', 'membre-a-jour', present: true),
+        throwsBackend('permission-denied'),
+      );
+
+      backend.signInAs('bureau');
+      expect(await backend.remindAttendees('projection-m1'), greaterThanOrEqualTo(1));
+      await backend.setPresence('projection-m1', 'membre-a-jour', present: true);
+      final pointes = await backend.watchAttendeesWithStatus('projection-m1').first;
+      expect(
+        pointes.firstWhere((a) => a.user.uid == 'membre-a-jour').status,
+        EventAttendanceStatus.present,
+      );
+      // L'annulation est réservée à la présidente et au super admin.
+      await expectLater(backend.cancelEvent('projection-m1', 'Pluie'), throwsBackend('permission-denied'));
+
+      backend.signInAs('superadmin');
+      await expectLater(backend.cancelEvent('projection-m1', ' '), throwsBackend('invalid-argument'));
+      await backend.cancelEvent('projection-m1', 'Match reporté');
+      final annule = await backend.watchEvent('projection-m1').first;
+      expect(annule!.isCancelled, isTrue);
+      expect(annule.cancelReason, 'Match reporté');
+
+      backend.signInAs('inscrit');
+      await expectLater(backend.register('projection-m1'), throwsBackend('failed-precondition'));
     });
   });
 

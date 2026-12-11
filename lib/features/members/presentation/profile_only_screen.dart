@@ -8,6 +8,7 @@ import '../../../app/routes.dart';
 import '../../../app/theme.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../auth/presentation/auth_widgets.dart';
+import '../../notifications/application/notification_host.dart';
 import '../domain/app_user.dart';
 
 const _whiteBars = SystemUiOverlayStyle(
@@ -43,7 +44,7 @@ class ProfileOnlyScreen extends ConsumerWidget {
     }
 
     Future<void> signOut() async {
-      await ref.read(authRepositoryProvider).signOut();
+      await signOutAndForgetDevice(ref);
       if (context.mounted) context.go(Routes.welcome);
     }
 

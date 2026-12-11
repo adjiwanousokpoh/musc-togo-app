@@ -45,11 +45,20 @@ class _MainShellState extends State<MainShell> {
         backgroundColor: Colors.white,
         body: Stack(
           children: [
-            widget.child,
+            // Ajoute un padding bas pour que le contenu ne passe pas derrière
+            // le menu flottant ni la barre système du téléphone.
+            MediaQuery(
+              data: MediaQuery.of(context).copyWith(
+                padding: MediaQuery.of(context).padding.copyWith(
+                  bottom: MediaQuery.of(context).padding.bottom + 76 + 20 + 8,
+                ),
+              ),
+              child: widget.child,
+            ),
             Positioned(
               left: 16,
               right: 16,
-              bottom: 20,
+              bottom: 20 + MediaQuery.of(context).padding.bottom,
               child: _BottomTabBar(
                 currentIndex: currentIndex,
                 onTap: (i) {

@@ -44,6 +44,9 @@ enum Profile {
   /// Nommer ou retirer les rôles (décision du 10 déc. : président et super admin).
   bool get canManageRoles => this == Profile.president || this == Profile.superadmin;
 
+  /// Annuler un événement (décision du 11 déc. : présidence et super admin).
+  bool get canCancelEvents => this == Profile.president || this == Profile.superadmin;
+
   /// Accès à l'espace Gestion.
   bool get hasManagementSpace => canManageTreasury || canManageClub;
 }

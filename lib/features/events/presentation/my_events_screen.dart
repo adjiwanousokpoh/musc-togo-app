@@ -114,7 +114,7 @@ class _EventsList extends StatelessWidget {
     }
 
     return ListView(
-      padding: const EdgeInsets.fromLTRB(24, 8, 24, 32),
+      padding: EdgeInsets.fromLTRB(24, 8, 24, 32 + MediaQuery.of(context).padding.bottom),
       children: [
         Row(
           children: [
@@ -231,7 +231,11 @@ class _EventRow extends StatelessWidget {
                   ),
                 ),
                 const SizedBox(width: 8),
-                _StatusChip(status: entry.status, isPast: !date.isAfter(DateTime.now())),
+                _StatusChip(
+                  status: entry.status,
+                  isPast: !date.isAfter(DateTime.now()),
+                  cancelled: event.isCancelled,
+                ),
               ],
             ),
           ),
@@ -242,13 +246,16 @@ class _EventRow extends StatelessWidget {
 }
 
 class _StatusChip extends StatelessWidget {
-  const _StatusChip({required this.status, required this.isPast});
+  const _StatusChip({required this.status, required this.isPast, this.cancelled = false});
   final EventAttendanceStatus status;
   final bool isPast;
+  final bool cancelled;
 
   @override
   Widget build(BuildContext context) {
-    final (background, foreground, label) = switch (status) {
+    final (background, foreground, label) = cancelled
+        ? (const Color(0xFFFCE7E7), const Color(0xFF9B1117), 'Annulé')
+        : switch (status) {
       EventAttendanceStatus.registered => (const Color(0xFFFFF8C2), Colors.black, isPast ? 'Non pointé' : 'Inscrit'),
       EventAttendanceStatus.waiting => (const Color(0xFFF4F4F4), const Color(0xFF555555), 'En attente'),
       EventAttendanceStatus.present => (const Color(0xFFE3F3EA), const Color(0xFF00703C), 'Présent'),

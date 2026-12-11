@@ -1,6 +1,7 @@
 import '../../features/events/domain/club_event.dart';
 import '../../features/matches/domain/football_match.dart';
 import '../../features/members/domain/app_user.dart';
+import '../../features/notifications/domain/app_notification.dart';
 import '../../features/payments/domain/payment.dart';
 import '../../features/posts/domain/post.dart';
 import '../audience.dart';
@@ -64,6 +65,26 @@ abstract final class SupabaseRows {
         eventId: row['event_id'] as String?,
         type: _enum(AnnouncementType.values, row['type'], AnnouncementType.message),
         notifier: (row['notifier'] as bool?) ?? false,
+        editedAt: _date(row['edited_at']),
+      );
+
+  static AppNotification notification(Map<String, dynamic> row) => AppNotification(
+        id: row['id'] as String,
+        kind: notificationKindFrom(row['type']),
+        title: row['title'] as String,
+        body: (row['body'] as String?) ?? '',
+        link: row['link'] as String?,
+        read: (row['read'] as bool?) ?? false,
+        createdAt: _date(row['created_at'])!,
+      );
+
+  static NotificationPreferences notificationPreferences(Map<String, dynamic> row) =>
+      NotificationPreferences(
+        matches: (row['matches'] as bool?) ?? true,
+        events: (row['events'] as bool?) ?? true,
+        announcements: (row['announcements'] as bool?) ?? true,
+        dues: (row['dues'] as bool?) ?? true,
+        birthdays: (row['birthdays'] as bool?) ?? false,
       );
 
   static ClubEvent event(Map<String, dynamic> row) => ClubEvent(
@@ -78,6 +99,9 @@ abstract final class SupabaseRows {
         description: row['description'] as String?,
         imageUrl: row['image_url'] as String?,
         matchId: row['match_id'] as String?,
+        createdAt: _date(row['created_at']),
+        cancelledAt: _date(row['cancelled_at']),
+        cancelReason: row['cancel_reason'] as String?,
       );
 
   static EventType _eventType(Object? value) => switch (value) {

@@ -5,6 +5,7 @@ import '../core/backend/demo_backend.dart';
 import '../core/backend/supabase_backend.dart';
 import '../core/storage/offline_cache.dart';
 import '../core/storage/preferences.dart';
+import '../features/notifications/domain/notification_repository.dart';
 import '../features/auth/domain/auth_repository.dart';
 import '../features/events/domain/event_repository.dart';
 import '../features/matches/domain/match_repository.dart';
@@ -49,6 +50,9 @@ final eventRepositoryProvider = Provider<EventRepository>((ref) => ref.watch(_ba
 final matchRepositoryProvider = Provider<MatchRepository>((ref) => ref.watch(_backendProvider) as MatchRepository);
 final paymentRepositoryProvider =
     Provider<PaymentRepository>((ref) => ref.watch(_backendProvider) as PaymentRepository);
+
+final notificationRepositoryProvider =
+    Provider<NotificationRepository>((ref) => ref.watch(_backendProvider) as NotificationRepository);
 
 final offlineCacheProvider = Provider<OfflineCache>((ref) => OfflineCache(ref.watch(sharedPreferencesProvider)));
 

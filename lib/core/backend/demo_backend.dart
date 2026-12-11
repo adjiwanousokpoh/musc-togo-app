@@ -13,6 +13,8 @@ import '../../features/members/domain/app_user.dart';
 import '../../features/members/domain/member_card_repository.dart';
 import '../../features/members/domain/profile.dart';
 import '../../features/members/domain/user_repository.dart';
+import '../../features/notifications/domain/app_notification.dart';
+import '../../features/notifications/domain/notification_repository.dart';
 import '../../features/payments/domain/payment.dart';
 import '../../features/payments/domain/payment_repository.dart';
 import '../../features/posts/domain/post.dart';
@@ -36,7 +38,8 @@ class DemoBackend
         PostRepository,
         EventRepository,
         MatchRepository,
-        PaymentRepository {
+        PaymentRepository,
+        NotificationRepository {
   DemoBackend({
     DateTime Function()? clock,
     this.paymentDelay = const Duration(seconds: 3),
@@ -62,6 +65,9 @@ class DemoBackend
   final _attendees = <String, Set<String>>{};
   final _matches = <String, FootballMatch>{};
   final _payments = <String, Payment>{};
+  final _notifications = <String, List<AppNotification>>{};
+  final _notificationPrefs = <String, NotificationPreferences>{};
+  final _deviceTokens = <String, String>{};
   final _pendingCodes =
       <String, ({String email, int attempts, DateTime expiresAt})>{};
   int _nextMemberSequence = 1;
@@ -499,6 +505,97 @@ class DemoBackend
     return posts;
   });
 
+  @override
+  Future<String> createPost(PostInput input) async {
+    final user = _requireCurrentUser();
+    _requireProfile(_currentProfile.canManageClub);
+    _checkPostInput(input);
+    final id = 'annonce-${_now.microsecondsSinceEpoch}';
+    _posts[id] = Post(
+      id: id,
+      title: input.title.trim(),
+      body: input.body.trim(),
+      audience: Audience.members,
+      pinned: input.pinned,
+      publishedAt: _now,
+      authorUid: user.uid,
+      eventId: input.eventId,
+      type: input.type,
+      notifier: input.notifier,
+      imageUrl: input.imageUrl,
+    );
+    if (input.notifier) {
+      for (final member in _users.values.where((u) => u.membershipStatus == MembershipStatus.member)) {
+        _addNotification(
+          member.uid,
+          NotificationKind.annonce,
+          input.title.trim(),
+          input.body.trim(),
+          '/annonces/$id',
+        );
+      }
+    }
+    _notify();
+    return id;
+  }
+
+  void _checkPostInput(PostInput input) {
+    if (input.title.trim().isEmpty) {
+      throw const BackendException('invalid-argument', "Donne un titre à l'annonce.");
+    }
+  }
+
+  @override
+  Stream<PostFeed> watchFeed(Profile profile) => watchPosts(profile).map(PostFeed.new);
+
+  @override
+  Stream<Post?> watchPost(String id) => _watch(() {
+    final post = _posts[id];
+    if (post == null || !_canSee(post.audience, _currentProfile)) return null;
+    return post;
+  });
+
+  @override
+  Future<void> updatePost(String id, PostInput input) async {
+    _requireProfile(_currentProfile.canManageClub);
+    _checkPostInput(input);
+    final post = _posts[id] ??
+        (throw const BackendException('not-found', "Cette annonce n'existe plus."));
+    _posts[id] = post.copyWith(
+      title: input.title.trim(),
+      body: input.body.trim(),
+      pinned: input.pinned,
+      eventId: input.eventId,
+      type: input.type,
+      imageUrl: input.imageUrl,
+      editedAt: _now,
+    );
+    _notify();
+  }
+
+  @override
+  Future<void> setPinned(String id, {required bool pinned}) async {
+    _requireProfile(_currentProfile.canManageClub);
+    final post = _posts[id] ??
+        (throw const BackendException('not-found', "Cette annonce n'existe plus."));
+    _posts[id] = post.copyWith(pinned: pinned);
+    _notify();
+  }
+
+  @override
+  Future<void> deletePost(String id) async {
+    _requireProfile(_currentProfile.canManageClub);
+    _posts.remove(id);
+    _notify();
+  }
+
+  @override
+  Future<String> uploadPostImage(Uint8List bytes) async {
+    _requireProfile(_currentProfile.canManageClub);
+    // Pas de stockage en démo : l'annonce reste sans photo.
+    throw const BackendException('unavailable', 'Les photos ne sont pas disponibles en démonstration.');
+  }
+
   // ---------------------------------------------------------------- EventRepository
 
   @override
@@ -514,6 +611,18 @@ class DemoBackend
   });
 
   @override
+  Stream<List<ClubEvent>> watchPast(Profile profile) => _watch(() {
+    final events =
+        _events.values
+            .where(
+              (e) => _canSee(e.audience, profile) && !e.startsAt.isAfter(_now),
+            )
+            .toList()
+          ..sort((a, b) => b.startsAt.compareTo(a.startsAt));
+    return events;
+  });
+
+  @override
   Stream<List<MyEventEntry>> watchMyEvents(String userId) => _watch(() {
     _requireCurrentUser();
     _requireProfile(
@@ -524,7 +633,9 @@ class DemoBackend
         .map(
           (event) => MyEventEntry(
             event: event,
-            status: EventAttendanceStatus.registered,
+            status:
+                _attendeeStatuses[event.id]?[userId] ??
+                EventAttendanceStatus.registered,
           ),
         )
         .toList();
@@ -570,6 +681,12 @@ class DemoBackend
         _events[eventId] ??
         (throw const BackendException("not-found", "Evenement introuvable."));
     _requireProfile(_canSee(event.audience, Profile.of(user)));
+    if (event.isCancelled) {
+      throw const BackendException(
+        "failed-precondition",
+        "Cet événement est annulé.",
+      );
+    }
     if (!event.startsAt.isAfter(_now)) {
       throw const BackendException(
         "failed-precondition",
@@ -616,7 +733,116 @@ class DemoBackend
     return _users.values.where((u) => uids.contains(u.uid)).toList();
   });
 
+  final _attendeeStatuses = <String, Map<String, EventAttendanceStatus>>{};
+
   @override
+  Stream<List<AttendeeWithStatus>> watchAttendeesWithStatus(
+    String eventId,
+  ) => _watch(() {
+    _requireProfile(_currentProfile.canManageClub);
+    final uids = _attendees[eventId] ?? {};
+    final statuses = _attendeeStatuses[eventId] ?? {};
+    return _users.values
+        .where((u) => uids.contains(u.uid))
+        .map(
+          (u) => AttendeeWithStatus(
+            user: u,
+            status: statuses[u.uid] ?? EventAttendanceStatus.registered,
+          ),
+        )
+        .toList();
+  });
+
+  @override
+  Future<void> setPresence(
+    String eventId,
+    String userId, {
+    required bool present,
+  }) async {
+    _requireProfile(_currentProfile.canManageClub);
+    if (!(_attendees[eventId]?.contains(userId) ?? false)) {
+      throw const BackendException(
+        "not-found",
+        "Cette personne n'est pas inscrite à cet événement.",
+      );
+    }
+    _attendeeStatuses.putIfAbsent(eventId, () => {})[userId] = present
+        ? EventAttendanceStatus.present
+        : EventAttendanceStatus.registered;
+    _notify();
+  }
+
+  @override
+  Future<void> cancelEvent(String eventId, String reason) async {
+    _requireProfile(
+      _currentProfile == Profile.president ||
+          _currentProfile == Profile.superadmin,
+    );
+    final event =
+        _events[eventId] ??
+        (throw const BackendException("not-found", "Evenement introuvable."));
+    if (reason.trim().length < 3) {
+      throw const BackendException(
+        "invalid-argument",
+        "Indique le motif de l'annulation.",
+      );
+    }
+    if (event.isCancelled) {
+      throw const BackendException(
+        "failed-precondition",
+        "Cet événement est déjà annulé.",
+      );
+    }
+    _events[eventId] = event.copyWith(
+      cancelledAt: _now,
+      cancelReason: reason.trim(),
+    );
+    _notify();
+  }
+
+  @override
+  Future<int> remindAttendees(String eventId) async {
+    _requireProfile(_currentProfile.canManageClub);
+    final event =
+        _events[eventId] ??
+        (throw const BackendException("not-found", "Evenement introuvable."));
+    if (event.isCancelled || !event.startsAt.isAfter(_now)) {
+      throw const BackendException(
+        "failed-precondition",
+        "Cet événement n'est plus à venir.",
+      );
+    }
+    final statuses = _attendeeStatuses[eventId] ?? {};
+    return (_attendees[eventId] ?? {})
+        .where(
+          (uid) =>
+              (statuses[uid] ?? EventAttendanceStatus.registered) ==
+              EventAttendanceStatus.registered,
+        )
+        .length;
+  }
+
+  @override
+  Stream<ClubEvent?> watchEvent(String id) => _watch(() => _events[id]);
+
+  @override
+  Stream<AttendanceOverview> watchAttendanceOverview() => _watch(() {
+    final counts = <String, int>{};
+    final mine = <String, EventAttendanceStatus>{};
+    _attendees.forEach((eventId, uids) {
+      final statuses = _attendeeStatuses[eventId] ?? {};
+      for (final uid in uids) {
+        final status = statuses[uid] ?? EventAttendanceStatus.registered;
+        if (status == EventAttendanceStatus.registered ||
+            status == EventAttendanceStatus.present) {
+          counts[eventId] = (counts[eventId] ?? 0) + 1;
+        }
+        if (uid == _currentUid) mine[eventId] = status;
+      }
+    });
+    return AttendanceOverview(counts: counts, mine: mine);
+  });
+
   @override
   Future<String> uploadEventImage(String eventId, Uint8List bytes) async => '';
 
@@ -769,6 +995,83 @@ class DemoBackend
       ..sort((a, b) => b.createdAt.compareTo(a.createdAt));
     return mine;
   });
+
+  @override
+  Stream<List<Payment>> watchClubPaymentsSince(DateTime since) => _watch(() {
+    final staff = _currentProfile.hasManagementSpace;
+    final list = _payments.values
+        .where((p) => staff || p.uid == _currentUid)
+        .where((p) => p.status == PaymentStatus.succeeded && !p.createdAt.isBefore(since))
+        .toList()
+      ..sort((a, b) => b.createdAt.compareTo(a.createdAt));
+    return list;
+  });
+
+  // ---------------------------------------------------------------- NotificationRepository
+
+  /// Ajoute une notification si la personne accepte ce type (préférences).
+  void _addNotification(String uid, NotificationKind kind, String title, String body, String? link) {
+    final prefs = _notificationPrefs[uid] ?? const NotificationPreferences();
+    if (!prefs.allows(kind)) return;
+    _notifications.putIfAbsent(uid, () => []).insert(
+          0,
+          AppNotification(
+            id: _newId('notif'),
+            kind: kind,
+            title: title,
+            body: body,
+            link: link,
+            createdAt: _now,
+          ),
+        );
+  }
+
+  @override
+  Stream<List<AppNotification>> watchNotifications() => _watch(() {
+    final uid = _currentUid;
+    if (uid == null) return const <AppNotification>[];
+    return List<AppNotification>.unmodifiable(_notifications[uid] ?? const []);
+  });
+
+  @override
+  Future<void> markRead(String notificationId) async {
+    final list = _notifications[_requireCurrentUser().uid];
+    if (list == null) return;
+    final i = list.indexWhere((n) => n.id == notificationId);
+    if (i >= 0) list[i] = list[i].copyWith(read: true);
+    _notify();
+  }
+
+  @override
+  Future<void> markAllRead() async {
+    final list = _notifications[_requireCurrentUser().uid];
+    if (list == null) return;
+    for (var i = 0; i < list.length; i++) {
+      list[i] = list[i].copyWith(read: true);
+    }
+    _notify();
+  }
+
+  @override
+  Stream<NotificationPreferences> watchPreferences() => _watch(
+        () => _notificationPrefs[_currentUid] ?? const NotificationPreferences(),
+      );
+
+  @override
+  Future<void> savePreferences(NotificationPreferences preferences) async {
+    _notificationPrefs[_requireCurrentUser().uid] = preferences;
+    _notify();
+  }
+
+  @override
+  Future<void> registerDeviceToken(String token, {required String platform}) async {
+    _deviceTokens[token] = _requireCurrentUser().uid;
+  }
+
+  @override
+  Future<void> unregisterDeviceToken(String token) async {
+    _deviceTokens.remove(token);
+  }
 
   // ---------------------------------------------------------------- données de démonstration
 
