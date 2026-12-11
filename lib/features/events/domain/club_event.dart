@@ -7,6 +7,13 @@ part 'club_event.g.dart';
 
 enum EventType { screening, outing, meeting, generalAssembly, social }
 
+extension EventTypeDatabaseValue on EventType {
+  String get toDatabaseValue => switch (this) {
+        EventType.generalAssembly => 'general_assembly',
+        _ => name,
+      };
+}
+
 /// Événement du fan club (parcours §8, collection `events`).
 @freezed
 abstract class ClubEvent with _$ClubEvent {

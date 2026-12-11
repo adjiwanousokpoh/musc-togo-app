@@ -59,10 +59,11 @@ Deno.serve(async (req) => {
     return reply(400, { code: 'invalid-argument', message: 'Corps de la requête invalide.' });
   }
 
-  const validTypes = ['screening', 'outing', 'meeting', 'generalAssembly', 'social'];
+  const validTypes = ['screening', 'outing', 'meeting', 'general_assembly', 'social'];
   const validAudiences = ['public', 'members'];
   const title = typeof payload.title === 'string' ? payload.title.trim() : '';
-  const type = payload.type ?? 'generalAssembly';
+  const requestedType = payload.type ?? 'general_assembly';
+  const type = requestedType === 'generalAssembly' ? 'general_assembly' : requestedType;
   const audience = payload.audience ?? 'members';
   const startsAt = payload.starts_at;
   const endsAt = payload.ends_at;

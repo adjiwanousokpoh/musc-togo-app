@@ -25,7 +25,16 @@ import 'supabase_rows.dart';
 /// voient pas la différence.
 ///
 /// Les droits sont vérifiés par la base ; l'app ne fait qu'afficher.
-class SupabaseBackend implements AuthRepository, UserRepository, MembershipRepository, MemberCardRepository, PostRepository, EventRepository, MatchRepository, PaymentRepository {
+class SupabaseBackend
+    implements
+        AuthRepository,
+        UserRepository,
+        MembershipRepository,
+        MemberCardRepository,
+        PostRepository,
+        EventRepository,
+        MatchRepository,
+        PaymentRepository {
   SupabaseBackend(this._client);
 
   final SupabaseClient _client;
@@ -46,13 +55,28 @@ class SupabaseBackend implements AuthRepository, UserRepository, MembershipRepos
       throw _dbError(e);
     } on FunctionException catch (e) {
       final details = e.details;
-      if (details is Map && details['code'] is String && details['message'] is String) {
-        throw BackendException(details['code'] as String, details['message'] as String);
+      if (details is Map &&
+          details['code'] is String &&
+          details['message'] is String) {
+        throw BackendException(
+          details['code'] as String,
+          details['message'] as String,
+        );
       }
-      throw const BackendException("unavailable", "Le serveur ne répond pas. Réessaie plus tard.");
+      throw const BackendException(
+        "unavailable",
+        "Le serveur ne répond pas. Réessaie plus tard.",
+      );
     } on StorageException catch (e) {
-      debugPrint('[STORAGE] statusCode=${e.statusCode} message=${e.message} error=${e.error}');
-      throw BackendException("storage-error", e.message.isNotEmpty ? e.message : "Impossible d'envoyer l'image. Vérifie ta connexion.");
+      debugPrint(
+        '[STORAGE] statusCode=${e.statusCode} message=${e.message} error=${e.error}',
+      );
+      throw BackendException(
+        "storage-error",
+        e.message.isNotEmpty
+            ? e.message
+            : "Impossible d'envoyer l'image. Vérifie ta connexion.",
+      );
     } catch (e, stack) {
       debugPrint('[GUARD_UNKNOWN] ${e.runtimeType}: $e\n$stack');
       rethrow;
@@ -62,15 +86,27 @@ class SupabaseBackend implements AuthRepository, UserRepository, MembershipRepos
   static BackendException _authError(AuthException e) {
     final code = e.code ?? '';
     if (code == 'otp_expired' || e.message.toLowerCase().contains('expired')) {
-      return const BackendException("code-expired", "Ce code est incorrect ou a expiré. Demande un nouveau code.");
+      return const BackendException(
+        "code-expired",
+        "Ce code est incorrect ou a expiré. Demande un nouveau code.",
+      );
     }
     if (code.contains('rate_limit') || e.statusCode == '429') {
-      return const BackendException("too-many-attempts", "Trop d'essais. Reessaie dans quelques minutes.");
+      return const BackendException(
+        "too-many-attempts",
+        "Trop d'essais. Reessaie dans quelques minutes.",
+      );
     }
     if (code == 'email_address_invalid' || code == 'validation_failed') {
-      return const BackendException("invalid-argument", "Adresse e-mail invalide.");
+      return const BackendException(
+        "invalid-argument",
+        "Adresse e-mail invalide.",
+      );
     }
-    return const BackendException("unavailable", "Connexion impossible pour le moment. Réessaie plus tard.");
+    return const BackendException(
+      "unavailable",
+      "Connexion impossible pour le moment. Réessaie plus tard.",
+    );
   }
 
   /// Codes posés par les fonctions SQL (supabase/migrations) : 42501 droits,
@@ -85,12 +121,15 @@ class SupabaseBackend implements AuthRepository, UserRepository, MembershipRepos
       'P0001' => e.hint ?? 'failed-precondition',
       _ => 'unavailable',
     };
-    final readable = e.code != null && (e.code!.startsWith('P') || e.code == '22023' || e.code == '28000');
+    final readable =
+        e.code != null &&
+        (e.code!.startsWith('P') || e.code == '22023' || e.code == '28000');
     final message = readable
         ? e.message
         : switch (code) {
             'permission-denied' => "Tu n'as pas le droit de faire cela.",
-            'already-exists' => 'Cette information est déjà utilisée par un autre compte.',
+            'already-exists' =>
+              'Cette information est déjà utilisée par un autre compte.',
             'invalid-argument' => 'Une information saisie est invalide.',
             _ => 'Le serveur ne répond pas. Réessaie plus tard.',
           };
@@ -100,7 +139,10 @@ class SupabaseBackend implements AuthRepository, UserRepository, MembershipRepos
   /// Flux d'une requête en direct (Realtime) avec erreurs traduites.
   static Stream<T> _live<T>(Stream<T> source) => source.handleError((Object e) {
     if (e is PostgrestException) throw _dbError(e);
-    throw const BackendException("unavailable", "Connexion au serveur perdue. Nouvel essai…");
+    throw const BackendException(
+      "unavailable",
+      "Connexion au serveur perdue. Nouvel essai…",
+    );
   });
 
   // ---------------------------------------------------------------- AuthRepository
@@ -114,7 +156,9 @@ class SupabaseBackend implements AuthRepository, UserRepository, MembershipRepos
   @override
   Stream<String?> uidChanges() async* {
     yield currentUid;
-    yield* _auth.onAuthStateChange.map((state) => state.session?.user.id).distinct();
+    yield* _auth.onAuthStateChange
+        .map((state) => state.session?.user.id)
+        .distinct();
   }
 
   /// L'identifiant de vérification est l'adresse e-mail elle-même.
@@ -125,16 +169,27 @@ class SupabaseBackend implements AuthRepository, UserRepository, MembershipRepos
   });
 
   @override
-  Future<void> confirmCode({required String verificationId, required String code}) async {
+  Future<void> confirmCode({
+    required String verificationId,
+    required String code,
+  }) async {
     if (!RegExp(r'^\d{6}$').hasMatch(code)) {
-      throw const BackendException("invalid-code", "Le code contient 6 chiffres.");
+      throw const BackendException(
+        "invalid-code",
+        "Le code contient 6 chiffres.",
+      );
     }
     try {
-      await _auth.verifyOTP(email: verificationId, token: code, type: OtpType.email);
+      await _auth.verifyOTP(
+        email: verificationId,
+        token: code,
+        type: OtpType.email,
+      );
     } on AuthException catch (e) {
       // Supabase ne distingue pas un code faux d'un code expiré.
       final error = _authError(e);
-      if (error.code == 'code-expired') throw const BackendException("invalid-code", "Code incorrect.");
+      if (error.code == 'code-expired')
+        throw const BackendException("invalid-code", "Code incorrect.");
       throw error;
     }
   }
@@ -145,16 +200,35 @@ class SupabaseBackend implements AuthRepository, UserRepository, MembershipRepos
   // ---------------------------------------------------------------- UserRepository
 
   @override
-  Stream<AppUser?> watchUser(String uid) =>
-      _live(_client.from('profiles').stream(primaryKey: ['id']).eq('id', uid).map((rows) => rows.isEmpty ? null : SupabaseRows.user(rows.first)));
+  Stream<AppUser?> watchUser(String uid) => _live(
+    _client
+        .from('profiles')
+        .stream(primaryKey: ['id'])
+        .eq('id', uid)
+        .map((rows) => rows.isEmpty ? null : SupabaseRows.user(rows.first)),
+  );
 
   @override
-  Future<void> createProfile({required String uid, String? email, String? phone, required ProfileDraft draft}) => _guard(() async {
+  Future<void> createProfile({
+    required String uid,
+    String? email,
+    String? phone,
+    required ProfileDraft draft,
+  }) => _guard(() async {
     String? photoUrl;
     if (draft.photo != null) {
       // Dossier « avatars/<id>/ » : seule la personne peut y écrire (règles Storage).
       final path = '$uid/avatar-${DateTime.now().millisecondsSinceEpoch}.jpg';
-      await _client.storage.from('avatars').uploadBinary(path, draft.photo!, fileOptions: const FileOptions(contentType: 'image/jpeg', upsert: true));
+      await _client.storage
+          .from('avatars')
+          .uploadBinary(
+            path,
+            draft.photo!,
+            fileOptions: const FileOptions(
+              contentType: 'image/jpeg',
+              upsert: true,
+            ),
+          );
       photoUrl = _client.storage.from('avatars').getPublicUrl(path);
     }
     final birth = draft.birthDate;
@@ -169,7 +243,9 @@ class SupabaseBackend implements AuthRepository, UserRepository, MembershipRepos
       'photo_url': ?photoUrl,
       'sex': ?draft.sex?.name,
       'sex_visible': draft.sexVisible,
-      'birth_date': ?(birth == null ? null : '${birth.year.toString().padLeft(4, '0')}-${birth.month.toString().padLeft(2, '0')}-${birth.day.toString().padLeft(2, '0')}'),
+      'birth_date': ?(birth == null
+          ? null
+          : '${birth.year.toString().padLeft(4, '0')}-${birth.month.toString().padLeft(2, '0')}-${birth.day.toString().padLeft(2, '0')}'),
       'birth_date_visible': draft.birthDateVisible,
     });
   });
@@ -177,11 +253,16 @@ class SupabaseBackend implements AuthRepository, UserRepository, MembershipRepos
   @override
   Future<String> uploadAvatar(String uid, Uint8List bytes) => _guard(() async {
     final path = '$uid/avatar.jpg';
-    await _client.storage.from('avatars').uploadBinary(
-      path,
-      bytes,
-      fileOptions: const FileOptions(contentType: 'image/jpeg', upsert: true),
-    );
+    await _client.storage
+        .from('avatars')
+        .uploadBinary(
+          path,
+          bytes,
+          fileOptions: const FileOptions(
+            contentType: 'image/jpeg',
+            upsert: true,
+          ),
+        );
     return _client.storage.from('avatars').getPublicUrl(path);
   });
 
@@ -226,39 +307,78 @@ class SupabaseBackend implements AuthRepository, UserRepository, MembershipRepos
   }
 
   @override
-  Stream<List<AppUser>> watchAllMembers() =>
-      _live(_client.from('profiles').stream(primaryKey: ['id']).eq('membership_status', 'member').order('last_name').map((rows) => rows.map(SupabaseRows.user).toList()));
+  Stream<List<AppUser>> watchAllMembers() => _live(
+    _client
+        .from('profiles')
+        .stream(primaryKey: ['id'])
+        .eq('membership_status', 'member')
+        .order('last_name')
+        .map((rows) => rows.map(SupabaseRows.user).toList()),
+  );
 
   // ---------------------------------------------------------------- MembershipRepository
 
   @override
-  Future<void> requestMembership({required bool claimsExistingMember}) => _guard(
+  Future<void> requestMembership({required bool claimsExistingMember}) =>
+      _guard(
+        () => _client.rpc(
+          'request_membership',
+          // L'écran de demande fait accepter le règlement avant d'appeler.
+          params: {
+            'claims_existing_member': claimsExistingMember,
+            'accept_rules': true,
+          },
+        ),
+      );
+
+  @override
+  Stream<List<AppUser>> watchPendingRequests() => _live(
+    _client
+        .from('profiles')
+        .stream(primaryKey: ['id'])
+        .eq('membership_status', 'pending')
+        .map((rows) {
+          final users = rows.map(SupabaseRows.user).toList()
+            ..sort(
+              (a, b) => a.membershipRequest!.requestedAt.compareTo(
+                b.membershipRequest!.requestedAt,
+              ),
+            );
+          return users;
+        }),
+  );
+
+  @override
+  Future<String?> approve(String uid) => _guard(
+    () async => await _client.rpc(
+      'review_membership',
+      params: {'target': uid, 'decision': 'approve'},
+    ) as String?,
+  );
+
+  @override
+  Future<void> refuse(String uid, {required String reason}) => _guard(
     () => _client.rpc(
-      'request_membership',
-      // L'écran de demande fait accepter le règlement avant d'appeler.
-      params: {'claims_existing_member': claimsExistingMember, 'accept_rules': true},
+      'review_membership',
+      params: {'target': uid, 'decision': 'refuse', 'reason': reason},
     ),
   );
 
   @override
-  Stream<List<AppUser>> watchPendingRequests() => _live(
-    _client.from('profiles').stream(primaryKey: ['id']).eq('membership_status', 'pending').map((rows) {
-      final users = rows.map(SupabaseRows.user).toList()..sort((a, b) => a.membershipRequest!.requestedAt.compareTo(b.membershipRequest!.requestedAt));
-      return users;
-    }),
+  Future<void> revoke(String uid, {required String reason}) => _guard(
+    () => _client.rpc(
+      'revoke_membership',
+      params: {'target': uid, 'reason': reason},
+    ),
   );
 
   @override
-  Future<String?> approve(String uid) => _guard(() async => await _client.rpc('review_membership', params: {'target': uid, 'decision': 'approve'}) as String?);
-
-  @override
-  Future<void> refuse(String uid, {required String reason}) => _guard(() => _client.rpc('review_membership', params: {'target': uid, 'decision': 'refuse', 'reason': reason}));
-
-  @override
-  Future<void> revoke(String uid, {required String reason}) => _guard(() => _client.rpc('revoke_membership', params: {'target': uid, 'reason': reason}));
-
-  @override
-  Future<void> setRole(String uid, UserRole? role) => _guard(() => _client.rpc('set_user_role', params: {'target': uid, 'new_role': role?.name}));
+  Future<void> setRole(String uid, UserRole? role) => _guard(
+    () => _client.rpc(
+      'set_user_role',
+      params: {'target': uid, 'new_role': role?.name},
+    ),
+  );
 
   // ---------------------------------------------------------------- MemberCardRepository
 
@@ -273,11 +393,19 @@ class SupabaseBackend implements AuthRepository, UserRepository, MembershipRepos
   @override
   Stream<List<Post>> watchPosts(Profile profile) => _live(
     _client.from('annonces').stream(primaryKey: ['id']).map((rows) {
-      final posts = rows.map(SupabaseRows.post).where((p) => p.audience == Audience.public || profile.canAccessMembersArea).toList()
-        ..sort((a, b) {
-          if (a.pinned != b.pinned) return a.pinned ? -1 : 1;
-          return b.publishedAt.compareTo(a.publishedAt);
-        });
+      final posts =
+          rows
+              .map(SupabaseRows.post)
+              .where(
+                (p) =>
+                    p.audience == Audience.public ||
+                    profile.canAccessMembersArea,
+              )
+              .toList()
+            ..sort((a, b) {
+              if (a.pinned != b.pinned) return a.pinned ? -1 : 1;
+              return b.publishedAt.compareTo(a.publishedAt);
+            });
       return posts;
     }),
   );
@@ -289,52 +417,172 @@ class SupabaseBackend implements AuthRepository, UserRepository, MembershipRepos
     _client
         .from('events')
         .stream(primaryKey: ['id'])
-        .gte('starts_at', DateTime.now().toUtc().subtract(const Duration(hours: 6)).toIso8601String())
+        .gte(
+          'starts_at',
+          DateTime.now()
+              .toUtc()
+              .subtract(const Duration(hours: 6))
+              .toIso8601String(),
+        )
         .order('starts_at', ascending: true)
-        .map((rows) => rows.map(SupabaseRows.event).where((e) => e.audience == Audience.public || profile.canAccessMembersArea).toList()),
+        .map(
+          (rows) => rows
+              .map(SupabaseRows.event)
+              .where(
+                (e) =>
+                    e.audience == Audience.public ||
+                    profile.canAccessMembersArea,
+              )
+              .toList(),
+        ),
+  );
+
+  @override
+  Stream<List<MyEventEntry>> watchMyEvents(String userId) => _live(
+    _client
+        .from('event_attendees')
+        .stream(primaryKey: ['event_id', 'user_id'])
+        .eq('user_id', userId)
+        .asyncMap((_) async {
+          final rows = await _client
+              .from('event_attendees')
+              .select('status, events!inner(*)')
+              .eq('user_id', userId);
+          final entries = rows.map((row) {
+            final eventRow = Map<String, dynamic>.from(row['events'] as Map);
+            final status = EventAttendanceStatus.values.firstWhere(
+              (value) => value.name == row['status'],
+              orElse: () => EventAttendanceStatus.registered,
+            );
+            return MyEventEntry(
+              event: SupabaseRows.event(eventRow),
+              status: status,
+            );
+          }).toList();
+          entries.sort((a, b) => b.event.startsAt.compareTo(a.event.startsAt));
+          return entries;
+        }),
   );
 
   @override
   Stream<bool> watchIsRegistered(String eventId) {
     final uid = currentUid;
     if (uid == null) return Stream.value(false);
-    return _live(_client.from('event_attendees').stream(primaryKey: ['event_id', 'user_id']).eq('event_id', eventId).map((rows) => rows.any((r) => r['user_id'] == uid)));
+    return _live(
+      _client
+          .from('event_attendees')
+          .stream(primaryKey: ['event_id', 'user_id'])
+          .eq('event_id', eventId)
+          .map((rows) => rows.any((r) => r['user_id'] == uid)),
+    );
   }
 
   @override
-  Future<void> register(String eventId) => _guard(() => _client.from('event_attendees').insert({'event_id': eventId}));
+  Stream<EventAttendeeSummary> watchAttendeeSummary(String eventId) {
+    if (currentUid == null)
+      return Stream.value(const EventAttendeeSummary.empty());
+    return _live(
+      _client
+          .from('event_attendees')
+          .stream(primaryKey: ['event_id', 'user_id'])
+          .eq('event_id', eventId)
+          .asyncMap((_) async {
+            final raw = await _client.rpc(
+              'event_attendee_summary',
+              params: {'p_event_id': eventId},
+            );
+            if (raw is! Map) return const EventAttendeeSummary.empty();
+            final row = Map<String, dynamic>.from(raw);
+            final attendees = (row['attendees'] as List? ?? const [])
+                .map((item) => Map<String, dynamic>.from(item as Map))
+                .map(
+                  (item) => EventAttendeePreview(
+                    userId: item['user_id'] as String,
+                    firstName: item['first_name'] as String,
+                    lastName: item['last_name'] as String,
+                    photoUrl: item['photo_url'] as String?,
+                  ),
+                )
+                .toList();
+            final count = row['count'];
+            return EventAttendeeSummary(
+              count: count is int
+                  ? count
+                  : int.tryParse('$count') ?? attendees.length,
+              previews: attendees,
+            );
+          }),
+    );
+  }
+
+  @override
+  Future<void> register(String eventId) => _guard(() async {
+    final uid = currentUid;
+    if (uid == null)
+      throw const BackendException("unauthenticated", "Connecte-toi d'abord.");
+    await _client.from('event_attendees').insert({
+      'event_id': eventId,
+      'user_id': uid,
+    });
+  });
 
   @override
   Future<void> unregister(String eventId) => _guard(() async {
     final uid = currentUid;
-    if (uid == null) throw const BackendException("unauthenticated", "Connecte-toi d'abord.");
-    await _client.from("event_attendees").delete().eq("event_id", eventId).eq("user_id", uid);
+    if (uid == null)
+      throw const BackendException("unauthenticated", "Connecte-toi d'abord.");
+    await _client
+        .from("event_attendees")
+        .delete()
+        .eq("event_id", eventId)
+        .eq("user_id", uid);
   });
 
   @override
-  Stream<List<ClubEvent>> watchAll() =>
-      _live(_client.from("events").stream(primaryKey: ["id"]).order("starts_at", ascending: false).map((rows) => rows.map(SupabaseRows.event).toList()));
-
-  @override
-  Stream<List<AppUser>> watchAttendees(String eventId) => _live(
-    _client.from("event_attendees").stream(primaryKey: ["event_id", "user_id"]).eq("event_id", eventId).asyncMap((rows) async {
-      final ids = rows.map((row) => row['user_id'] as String).toSet();
-      if (ids.isEmpty) return <AppUser>[];
-      final data = await _client.rpc('list_all_members');
-      return (data as List).map((row) => SupabaseRows.user(Map<String, dynamic>.from(row as Map))).where((user) => ids.contains(user.uid)).toList();
-    }),
+  Stream<List<ClubEvent>> watchAll() => _live(
+    _client
+        .from("events")
+        .stream(primaryKey: ["id"])
+        .order("starts_at", ascending: false)
+        .map((rows) => rows.map(SupabaseRows.event).toList()),
   );
 
   @override
-  Future<String> uploadEventImage(String eventId, Uint8List bytes) => _guard(() async {
-    final path = '$eventId/cover.jpg';
-    await _client.storage.from('events').uploadBinary(
-      path,
-      bytes,
-      fileOptions: const FileOptions(contentType: 'image/jpeg', upsert: true),
-    );
-    return _client.storage.from('events').getPublicUrl(path);
-  });
+  Stream<List<AppUser>> watchAttendees(String eventId) => _live(
+    _client
+        .from("event_attendees")
+        .stream(primaryKey: ["event_id", "user_id"])
+        .eq("event_id", eventId)
+        .asyncMap((rows) async {
+          final ids = rows.map((row) => row['user_id'] as String).toSet();
+          if (ids.isEmpty) return <AppUser>[];
+          final data = await _client.rpc('list_all_members');
+          return (data as List)
+              .map(
+                (row) =>
+                    SupabaseRows.user(Map<String, dynamic>.from(row as Map)),
+              )
+              .where((user) => ids.contains(user.uid))
+              .toList();
+        }),
+  );
+
+  @override
+  Future<String> uploadEventImage(String eventId, Uint8List bytes) =>
+      _guard(() async {
+        final path = '$eventId/cover.jpg';
+        await _client.storage
+            .from('events')
+            .uploadBinary(
+              path,
+              bytes,
+              fileOptions: const FileOptions(
+                contentType: 'image/jpeg',
+                upsert: true,
+              ),
+            );
+        return _client.storage.from('events').getPublicUrl(path);
+      });
 
   @override
   Future<ClubEvent> createEvent(ClubEventInput input) => _guard(() async {
@@ -343,22 +591,41 @@ class SupabaseBackend implements AuthRepository, UserRepository, MembershipRepos
   });
 
   @override
-  Future<void> updateEvent(String eventId, ClubEventInput input) => _guard(() async {
-        final rows = await _client.from("events").update(input.toRow()).eq("id", eventId).select('id');
-        if (rows.isEmpty) throw const BackendException('not-found', 'Cet événement n’existe plus.');
+  Future<void> updateEvent(String eventId, ClubEventInput input) =>
+      _guard(() async {
+        final rows = await _client
+            .from("events")
+            .update(input.toRow())
+            .eq("id", eventId)
+            .select('id');
+        if (rows.isEmpty)
+          throw const BackendException(
+            'not-found',
+            'Cet événement n’existe plus.',
+          );
       });
 
   @override
   Future<void> deleteEvent(String eventId) => _guard(() async {
-        final rows = await _client.from("events").delete().eq("id", eventId).select('id');
-        if (rows.isEmpty) throw const BackendException('not-found', 'Cet événement n’existe plus.');
-      });
+    final rows = await _client
+        .from("events")
+        .delete()
+        .eq("id", eventId)
+        .select('id');
+    if (rows.isEmpty)
+      throw const BackendException('not-found', 'Cet événement n’existe plus.');
+  });
 
   // ---------------------------------------------------------------- MatchRepository
 
   @override
-  Stream<List<FootballMatch>> watchMatches() =>
-      _live(_client.from('matches').stream(primaryKey: ['id']).order('kickoff_at', ascending: true).map((rows) => rows.map(SupabaseRows.match).toList()));
+  Stream<List<FootballMatch>> watchMatches() => _live(
+    _client
+        .from('matches')
+        .stream(primaryKey: ['id'])
+        .order('kickoff_at', ascending: true)
+        .map((rows) => rows.map(SupabaseRows.match).toList()),
+  );
 
   @override
   Future<void> syncMatches() => _guard(() async {
@@ -370,19 +637,36 @@ class SupabaseBackend implements AuthRepository, UserRepository, MembershipRepos
   /// Mobile Money arrive en V2 (décision du 9 déc.) : en V1, le trésorier
   /// enregistre les cotisations payées en espèces.
   @override
-  Future<String> initiateDuesPayment({required PaymentMethod method, required String payerPhone}) =>
-      Future.error(const BackendException('unavailable', 'Le paiement Mobile Money arrive bientôt. En attendant, règle ta cotisation auprès du trésorier.'));
+  Future<String> initiateDuesPayment({
+    required PaymentMethod method,
+    required String payerPhone,
+  }) => Future.error(
+    const BackendException(
+      'unavailable',
+      'Le paiement Mobile Money arrive bientôt. En attendant, règle ta cotisation auprès du trésorier.',
+    ),
+  );
 
   @override
-  Stream<Payment?> watchPayment(String paymentId) =>
-      _live(_client.from('payments').stream(primaryKey: ['id']).eq('id', paymentId).map((rows) => rows.isEmpty ? null : SupabaseRows.payment(rows.first)));
+  Stream<Payment?> watchPayment(String paymentId) => _live(
+    _client
+        .from('payments')
+        .stream(primaryKey: ['id'])
+        .eq('id', paymentId)
+        .map((rows) => rows.isEmpty ? null : SupabaseRows.payment(rows.first)),
+  );
 
   @override
   Stream<List<Payment>> watchMyPayments() {
     final uid = currentUid;
     if (uid == null) return Stream.value(const []);
     return _live(
-      _client.from('payments').stream(primaryKey: ['id']).eq('user_id', uid).order('created_at', ascending: false).map((rows) => rows.map(SupabaseRows.payment).toList()),
+      _client
+          .from('payments')
+          .stream(primaryKey: ['id'])
+          .eq('user_id', uid)
+          .order('created_at', ascending: false)
+          .map((rows) => rows.map(SupabaseRows.payment).toList()),
     );
   }
 }

@@ -15,6 +15,10 @@ import '../../posts/domain/post.dart';
 import '../domain/app_user.dart';
 import '../domain/profile.dart';
 
+final _dashboardEventRegistrationProvider = StreamProvider.autoDispose.family<bool, String>(
+  (ref, eventId) => ref.watch(eventRepositoryProvider).watchIsRegistered(eventId),
+);
+
 class DashboardScreen extends ConsumerStatefulWidget {
   const DashboardScreen({super.key});
 
@@ -937,7 +941,7 @@ class _EventsSection extends StatelessWidget {
           padding: const EdgeInsets.symmetric(horizontal: 24),
           child: Column(
             children: [
-              _SectionHeader(title: 'Prochaines activités', onSeeAll: () {}),
+              _SectionHeader(title: 'Prochaines activités', onSeeAll: () => context.go(Routes.events)),
               const SizedBox(height: 16),
               ...events.take(2).map((e) => Padding(
                     padding: const EdgeInsets.only(bottom: 16),
@@ -951,11 +955,19 @@ class _EventsSection extends StatelessWidget {
   }
 }
 
-class _EventCard extends StatelessWidget {
+class _EventCard extends ConsumerStatefulWidget {
   const _EventCard({required this.event});
   final ClubEvent event;
 
-  String get _typeLabel => switch (event.type) {
+  @override
+  ConsumerState<_EventCard> createState() => _EventCardState();
+}
+
+class _EventCardState extends ConsumerState<_EventCard> {
+  bool _working = false;
+  bool? _registeredOverride;
+
+  String get _typeLabel => switch (widget.event.type) {
         EventType.screening => 'Projection',
         EventType.outing => 'Sortie',
         EventType.meeting => 'Réunion',
@@ -963,66 +975,112 @@ class _EventCard extends StatelessWidget {
         EventType.social => 'Rencontre',
       };
 
+  Future<void> _toggleParticipation(bool registered) async {
+    setState(() => _working = true);
+    try {
+      final repository = ref.read(eventRepositoryProvider);
+      if (registered) {
+        await repository.unregister(widget.event.id);
+      } else {
+        await repository.register(widget.event.id);
+      }
+      if (!mounted) return;
+      setState(() => _registeredOverride = !registered);
+      ref.invalidate(_dashboardEventRegistrationProvider(widget.event.id));
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(registered ? 'Ta participation est annulée.' : 'C\'est noté, tu es inscrit !'),
+          behavior: SnackBarBehavior.floating,
+          backgroundColor: registered ? MuscColors.black : MuscColors.green,
+        ),
+      );
+    } catch (error) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(error.toString()),
+          behavior: SnackBarBehavior.floating,
+          backgroundColor: MuscColors.redDark,
+        ),
+      );
+    } finally {
+      if (mounted) setState(() => _working = false);
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
+    final event = widget.event;
     final dateStr = DateFormat('E. d MMM. à HH:mm', 'fr_FR').format(event.startsAt);
+    final registrationAsync = ref.watch(_dashboardEventRegistrationProvider(event.id));
+    final registered = _registeredOverride ?? registrationAsync.value ?? false;
 
-    return Container(
-      decoration: BoxDecoration(
-        color: MuscColors.black,
+    return Material(
+      color: MuscColors.black,
+      borderRadius: BorderRadius.circular(24),
+      child: InkWell(
         borderRadius: BorderRadius.circular(24),
-      ),
-      padding: const EdgeInsets.all(16),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
+        onTap: () => context.push(Routes.eventDetail, extra: event),
+        child: Container(
+          padding: const EdgeInsets.all(16),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Container(
-                width: 40,
-                height: 40,
-                decoration: const BoxDecoration(shape: BoxShape.circle, color: Color(0xFFC4161C)),
-                alignment: Alignment.center,
-                child: const Text('BU', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: Colors.white, fontFamily: MuscFonts.text)),
+              Row(
+                children: [
+                  Container(
+                    width: 40,
+                    height: 40,
+                    decoration: const BoxDecoration(shape: BoxShape.circle, color: Color(0xFFC4161C)),
+                    alignment: Alignment.center,
+                    child: const Text('BU', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: Colors.white, fontFamily: MuscFonts.text)),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        const Text('Le bureau', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: Colors.white, fontFamily: MuscFonts.text)),
+                        const SizedBox(height: 2),
+                        Text(_typeLabel, style: TextStyle(fontSize: 13, color: Colors.white.withValues(alpha: 0.75), fontFamily: MuscFonts.text)),
+                      ],
+                    ),
+                  ),
+                ],
               ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    const Text('Le bureau', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: Colors.white, fontFamily: MuscFonts.text)),
-                    const SizedBox(height: 2),
-                    Text(_typeLabel, style: TextStyle(fontSize: 13, color: Colors.white.withValues(alpha: 0.75), fontFamily: MuscFonts.text)),
-                  ],
+              const SizedBox(height: 12),
+              Text(
+                event.title,
+                style: const TextStyle(fontSize: 16, height: 1.45, color: Colors.white, fontFamily: MuscFonts.text),
+              ),
+              const SizedBox(height: 4),
+              Text(
+                '$dateStr • ${event.location}',
+                style: TextStyle(fontSize: 13, color: Colors.white.withValues(alpha: 0.75), fontFamily: MuscFonts.text),
+              ),
+              const SizedBox(height: 12),
+              SizedBox(
+                width: double.infinity,
+                height: 48,
+                child: ElevatedButton(
+                  onPressed: _working ? null : () => _toggleParticipation(registered),
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: registered ? MuscColors.green : MuscColors.yellow,
+                    foregroundColor: registered ? Colors.white : Colors.black,
+                    shape: const StadiumBorder(),
+                    elevation: 0,
+                  ),
+                  child: _working
+                      ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2))
+                      : Text(
+                          registered ? 'Je ne viens plus' : 'Je viens',
+                          style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700, fontFamily: MuscFonts.text),
+                        ),
                 ),
               ),
             ],
           ),
-          const SizedBox(height: 12),
-          Text(
-            event.title,
-            style: const TextStyle(fontSize: 16, height: 1.45, color: Colors.white, fontFamily: MuscFonts.text),
-          ),
-          const SizedBox(height: 4),
-          Text(
-            '$dateStr • ${event.location}',
-            style: TextStyle(fontSize: 13, color: Colors.white.withValues(alpha: 0.75), fontFamily: MuscFonts.text),
-          ),
-          const SizedBox(height: 12),
-          Container(
-            height: 48,
-            padding: const EdgeInsets.symmetric(horizontal: 20),
-            decoration: BoxDecoration(
-              color: MuscColors.yellow,
-              borderRadius: BorderRadius.circular(24),
-            ),
-            alignment: Alignment.center,
-            child: const Text(
-              'Je viens',
-              style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: Colors.black, fontFamily: MuscFonts.text),
-            ),
-          ),
-        ],
+        ),
       ),
     );
   }

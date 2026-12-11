@@ -64,7 +64,7 @@ Deno.serve(async (req) => {
     return reply(400, { code: 'invalid-argument', message: 'Identifiant de l’événement manquant.' });
   }
 
-  const validTypes = ['screening', 'outing', 'meeting', 'generalAssembly', 'social'];
+  const validTypes = ['screening', 'outing', 'meeting', 'general_assembly', 'social'];
   const validAudiences = ['public', 'members'];
   const updates: Record<string, unknown> = {};
 
@@ -76,10 +76,11 @@ Deno.serve(async (req) => {
     updates.title = title;
   }
   if (payload.type !== undefined) {
-    if (!validTypes.includes(payload.type)) {
+    const type = payload.type === 'generalAssembly' ? 'general_assembly' : payload.type;
+    if (!validTypes.includes(type)) {
       return reply(400, { code: 'invalid-argument', message: 'Type d’événement invalide.' });
     }
-    updates.type = payload.type;
+    updates.type = type;
   }
   if (payload.audience !== undefined) {
     if (!validAudiences.includes(payload.audience)) {

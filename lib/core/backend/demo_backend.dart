@@ -27,8 +27,21 @@ import 'backend_exception.dart';
 /// profils, mêmes refus, mêmes numéros de membre, carte signée en Ed25519,
 /// paiement Mobile Money simulé. Les comptes de démonstration sont ceux de
 /// functions/scripts/seed.ts ; le code reçu par e-mail est toujours [demoCode].
-class DemoBackend implements AuthRepository, UserRepository, MembershipRepository, MemberCardRepository, PostRepository, EventRepository, MatchRepository, PaymentRepository {
-  DemoBackend({DateTime Function()? clock, this.paymentDelay = const Duration(seconds: 3), bool seed = true}) : _clock = clock ?? DateTime.now {
+class DemoBackend
+    implements
+        AuthRepository,
+        UserRepository,
+        MembershipRepository,
+        MemberCardRepository,
+        PostRepository,
+        EventRepository,
+        MatchRepository,
+        PaymentRepository {
+  DemoBackend({
+    DateTime Function()? clock,
+    this.paymentDelay = const Duration(seconds: 3),
+    bool seed = true,
+  }) : _clock = clock ?? DateTime.now {
     if (seed) _seed();
   }
 
@@ -49,7 +62,8 @@ class DemoBackend implements AuthRepository, UserRepository, MembershipRepositor
   final _attendees = <String, Set<String>>{};
   final _matches = <String, FootballMatch>{};
   final _payments = <String, Payment>{};
-  final _pendingCodes = <String, ({String email, int attempts, DateTime expiresAt})>{};
+  final _pendingCodes =
+      <String, ({String email, int attempts, DateTime expiresAt})>{};
   int _nextMemberSequence = 1;
   int _nextId = 1;
   String? _currentUid;
@@ -86,18 +100,33 @@ class DemoBackend implements AuthRepository, UserRepository, MembershipRepositor
   AppUser _requireCurrentUser() {
     final uid = _currentUid;
     final user = uid == null ? null : _users[uid];
-    if (uid == null) throw const BackendException("unauthenticated", "Connecte-toi pour continuer.");
-    if (user == null) throw const BackendException("failed-precondition", "Complète ton profil pour continuer.");
+    if (uid == null)
+      throw const BackendException(
+        "unauthenticated",
+        "Connecte-toi pour continuer.",
+      );
+    if (user == null)
+      throw const BackendException(
+        "failed-precondition",
+        "Complète ton profil pour continuer.",
+      );
     return user;
   }
 
-  Profile get _currentProfile => Profile.of(_currentUid == null ? null : _users[_currentUid]);
+  Profile get _currentProfile =>
+      Profile.of(_currentUid == null ? null : _users[_currentUid]);
 
   void _requireProfile(bool allowed) {
-    if (!allowed) throw const BackendException('permission-denied', "Tu n'as pas les droits pour cette action.");
+    if (!allowed)
+      throw const BackendException(
+        'permission-denied',
+        "Tu n'as pas les droits pour cette action.",
+      );
   }
 
-  AppUser _requireUser(String uid) => _users[uid] ?? (throw const BackendException("not-found", "Personne introuvable."));
+  AppUser _requireUser(String uid) =>
+      _users[uid] ??
+      (throw const BackendException("not-found", "Personne introuvable."));
 
   // ---------------------------------------------------------------- AuthRepository
 
@@ -105,7 +134,8 @@ class DemoBackend implements AuthRepository, UserRepository, MembershipRepositor
   String? get currentUid => _currentUid;
 
   @override
-  String? get currentEmail => _currentUid == null ? null : _users[_currentUid]?.email ?? _pendingEmail;
+  String? get currentEmail =>
+      _currentUid == null ? null : _users[_currentUid]?.email ?? _pendingEmail;
 
   /// Adresse de la dernière connexion par code (compte encore sans profil).
   String? _pendingEmail;
@@ -116,25 +146,45 @@ class DemoBackend implements AuthRepository, UserRepository, MembershipRepositor
   @override
   Future<String> sendCode(String email) async {
     final id = _newId('verif');
-    _pendingCodes[id] = (email: email, attempts: 0, expiresAt: _now.add(const Duration(minutes: 5)));
+    _pendingCodes[id] = (
+      email: email,
+      attempts: 0,
+      expiresAt: _now.add(const Duration(minutes: 5)),
+    );
     return id;
   }
 
   @override
-  Future<void> confirmCode({required String verificationId, required String code}) async {
+  Future<void> confirmCode({
+    required String verificationId,
+    required String code,
+  }) async {
     final pending = _pendingCodes[verificationId];
     if (pending == null || !_now.isBefore(pending.expiresAt)) {
       _pendingCodes.remove(verificationId);
-      throw const BackendException("code-expired", "Ce code a expiré. Demande un nouveau code.");
+      throw const BackendException(
+        "code-expired",
+        "Ce code a expiré. Demande un nouveau code.",
+      );
     }
     if (code != demoCode) {
       final attempts = pending.attempts + 1;
       if (attempts >= maxCodeAttempts) {
         _pendingCodes.remove(verificationId);
-        throw const BackendException("too-many-attempts", "Trop d'essais. Reessaie dans 15 minutes.");
+        throw const BackendException(
+          "too-many-attempts",
+          "Trop d'essais. Reessaie dans 15 minutes.",
+        );
       }
-      _pendingCodes[verificationId] = (email: pending.email, attempts: attempts, expiresAt: pending.expiresAt);
-      throw const BackendException("invalid-code", "Code incorrect. Verifie l'e-mail et reessaie.");
+      _pendingCodes[verificationId] = (
+        email: pending.email,
+        attempts: attempts,
+        expiresAt: pending.expiresAt,
+      );
+      throw const BackendException(
+        "invalid-code",
+        "Code incorrect. Verifie l'e-mail et reessaie.",
+      );
     }
     _pendingCodes.remove(verificationId);
     _pendingEmail = pending.email;
@@ -160,9 +210,15 @@ class DemoBackend implements AuthRepository, UserRepository, MembershipRepositor
   Stream<AppUser?> watchUser(String uid) => _watch(() => _users[uid]);
 
   @override
-  Future<void> createProfile({required String uid, String? email, String? phone, required ProfileDraft draft}) async {
+  Future<void> createProfile({
+    required String uid,
+    String? email,
+    String? phone,
+    required ProfileDraft draft,
+  }) async {
     if (uid != _currentUid) _requireProfile(false);
-    if (_users.containsKey(uid)) throw const BackendException("already-exists", "Ce profil existe déjà.");
+    if (_users.containsKey(uid))
+      throw const BackendException("already-exists", "Ce profil existe déjà.");
     _users[uid] = AppUser(
       uid: uid,
       email: email ?? '',
@@ -224,7 +280,10 @@ class DemoBackend implements AuthRepository, UserRepository, MembershipRepositor
 
   @override
   Stream<List<AppUser>> watchAllMembers() => _watch(() {
-    return _users.values.where((u) => u.membershipStatus == MembershipStatus.member).toList()..sort((a, b) => a.lastName.compareTo(b.lastName));
+    return _users.values
+        .where((u) => u.membershipStatus == MembershipStatus.member)
+        .toList()
+      ..sort((a, b) => a.lastName.compareTo(b.lastName));
   });
 
   // ---------------------------------------------------------------- MembershipRepository
@@ -233,14 +292,20 @@ class DemoBackend implements AuthRepository, UserRepository, MembershipRepositor
   Future<void> requestMembership({required bool claimsExistingMember}) async {
     final user = _requireCurrentUser();
     if (user.membershipStatus == MembershipStatus.pending) {
-      throw const BackendException("already-exists", "Ta demande est déjà en attente de validation.");
+      throw const BackendException(
+        "already-exists",
+        "Ta demande est déjà en attente de validation.",
+      );
     }
     if (user.membershipStatus == MembershipStatus.member) {
       throw const BackendException("already-exists", "Tu es déjà membre.");
     }
     _users[user.uid] = user.copyWith(
       membershipStatus: MembershipStatus.pending,
-      membershipRequest: MembershipRequest(requestedAt: _now, claimsExistingMember: claimsExistingMember),
+      membershipRequest: MembershipRequest(
+        requestedAt: _now,
+        claimsExistingMember: claimsExistingMember,
+      ),
       refusalReason: null,
     );
     _notify();
@@ -249,8 +314,14 @@ class DemoBackend implements AuthRepository, UserRepository, MembershipRepositor
       if (_changes.isClosed) return;
       final u = _users[user.uid];
       if (u == null || u.membershipStatus != MembershipStatus.pending) return;
-      final number = '$memberNumberPrefix-${_now.toUtc().year}-${(_nextMemberSequence++).toString().padLeft(4, '0')}';
-      _users[user.uid] = u.copyWith(membershipStatus: MembershipStatus.member, memberNumber: number, memberSince: _now, refusalReason: null);
+      final number =
+          '$memberNumberPrefix-${_now.toUtc().year}-${(_nextMemberSequence++).toString().padLeft(4, '0')}';
+      _users[user.uid] = u.copyWith(
+        membershipStatus: MembershipStatus.member,
+        memberNumber: number,
+        memberSince: _now,
+        refusalReason: null,
+      );
       _notify();
     });
   }
@@ -259,8 +330,15 @@ class DemoBackend implements AuthRepository, UserRepository, MembershipRepositor
   Stream<List<AppUser>> watchPendingRequests() {
     _requireProfile(_currentProfile.canManageClub);
     return _watch(() {
-      final pending = _users.values.where((u) => u.membershipStatus == MembershipStatus.pending).toList()
-        ..sort((a, b) => a.membershipRequest!.requestedAt.compareTo(b.membershipRequest!.requestedAt));
+      final pending =
+          _users.values
+              .where((u) => u.membershipStatus == MembershipStatus.pending)
+              .toList()
+            ..sort(
+              (a, b) => a.membershipRequest!.requestedAt.compareTo(
+                b.membershipRequest!.requestedAt,
+              ),
+            );
       return pending;
     });
   }
@@ -269,7 +347,10 @@ class DemoBackend implements AuthRepository, UserRepository, MembershipRepositor
     _requireProfile(_currentProfile.canManageClub);
     final user = _requireUser(uid);
     if (user.membershipStatus != MembershipStatus.pending) {
-      throw const BackendException("failed-precondition", "Cette demande a déjà été traitée.");
+      throw const BackendException(
+        "failed-precondition",
+        "Cette demande a déjà été traitée.",
+      );
     }
     return user;
   }
@@ -277,8 +358,15 @@ class DemoBackend implements AuthRepository, UserRepository, MembershipRepositor
   @override
   Future<String?> approve(String uid) async {
     final user = _requirePending(uid);
-    final number = user.memberNumber ?? '$memberNumberPrefix-${_now.toUtc().year}-${(_nextMemberSequence++).toString().padLeft(4, '0')}';
-    _users[uid] = user.copyWith(membershipStatus: MembershipStatus.member, memberNumber: number, memberSince: user.memberSince ?? _now, refusalReason: null);
+    final number =
+        user.memberNumber ??
+        '$memberNumberPrefix-${_now.toUtc().year}-${(_nextMemberSequence++).toString().padLeft(4, '0')}';
+    _users[uid] = user.copyWith(
+      membershipStatus: MembershipStatus.member,
+      memberNumber: number,
+      memberSince: user.memberSince ?? _now,
+      refusalReason: null,
+    );
     _notify();
     return number;
   }
@@ -287,9 +375,15 @@ class DemoBackend implements AuthRepository, UserRepository, MembershipRepositor
   Future<void> refuse(String uid, {required String reason}) async {
     final user = _requirePending(uid);
     if (reason.trim().isEmpty) {
-      throw const BackendException("invalid-argument", "Indique le motif du refus.");
+      throw const BackendException(
+        "invalid-argument",
+        "Indique le motif du refus.",
+      );
     }
-    _users[uid] = user.copyWith(membershipStatus: MembershipStatus.refused, refusalReason: reason.trim());
+    _users[uid] = user.copyWith(
+      membershipStatus: MembershipStatus.refused,
+      refusalReason: reason.trim(),
+    );
     _notify();
   }
 
@@ -298,12 +392,21 @@ class DemoBackend implements AuthRepository, UserRepository, MembershipRepositor
     _requireProfile(_currentProfile.canManageClub);
     final user = _requireUser(uid);
     if (user.membershipStatus != MembershipStatus.member) {
-      throw const BackendException('failed-precondition', "Cette personne n'est pas membre.");
+      throw const BackendException(
+        'failed-precondition',
+        "Cette personne n'est pas membre.",
+      );
     }
     if (user.role == UserRole.superadmin || user.role == UserRole.president) {
-      throw const BackendException("permission-denied", "Retire d'abord le role de cette personne.");
+      throw const BackendException(
+        "permission-denied",
+        "Retire d'abord le role de cette personne.",
+      );
     }
-    _users[uid] = user.copyWith(membershipStatus: MembershipStatus.none, role: null);
+    _users[uid] = user.copyWith(
+      membershipStatus: MembershipStatus.none,
+      role: null,
+    );
     _notify();
   }
 
@@ -311,20 +414,37 @@ class DemoBackend implements AuthRepository, UserRepository, MembershipRepositor
   Future<void> setRole(String uid, UserRole? role) async {
     _requireProfile(_currentProfile.canManageRoles);
     if (role == UserRole.superadmin) {
-      throw const BackendException("permission-denied", "Le rôle de super administrateur ne se donne pas ici.");
+      throw const BackendException(
+        "permission-denied",
+        "Le rôle de super administrateur ne se donne pas ici.",
+      );
     }
     if (role == UserRole.president && _currentProfile != Profile.superadmin) {
-      throw const BackendException("permission-denied", "Seul le super administrateur nomme le président.");
+      throw const BackendException(
+        "permission-denied",
+        "Seul le super administrateur nomme le président.",
+      );
     }
     if (uid == _currentUid) {
-      throw const BackendException("failed-precondition", "Tu ne peux pas changer ton propre rôle.");
+      throw const BackendException(
+        "failed-precondition",
+        "Tu ne peux pas changer ton propre rôle.",
+      );
     }
     final user = _requireUser(uid);
     if (user.membershipStatus != MembershipStatus.member) {
-      throw const BackendException("failed-precondition", "Un role ne peut etre donne qu'a un membre.");
+      throw const BackendException(
+        "failed-precondition",
+        "Un role ne peut etre donne qu'a un membre.",
+      );
     }
-    if (user.role == UserRole.superadmin || (user.role == UserRole.president && _currentProfile != Profile.superadmin)) {
-      throw const BackendException("permission-denied", "Tu ne peux pas changer le rôle de cette personne.");
+    if (user.role == UserRole.superadmin ||
+        (user.role == UserRole.president &&
+            _currentProfile != Profile.superadmin)) {
+      throw const BackendException(
+        "permission-denied",
+        "Tu ne peux pas changer le rôle de cette personne.",
+      );
     }
     _users[uid] = user.copyWith(role: role);
     _notify();
@@ -335,8 +455,12 @@ class DemoBackend implements AuthRepository, UserRepository, MembershipRepositor
   @override
   Future<String> fetchCardToken() async {
     final user = _requireCurrentUser();
-    if (user.membershipStatus != MembershipStatus.member || user.memberNumber == null) {
-      throw const BackendException("failed-precondition", "Ta carte sera disponible une fois ton adhésion validée.");
+    if (user.membershipStatus != MembershipStatus.member ||
+        user.memberNumber == null) {
+      throw const BackendException(
+        "failed-precondition",
+        "Ta carte sera disponible une fois ton adhésion validée.",
+      );
     }
     final issuedAt = _now.millisecondsSinceEpoch;
     final payload = {
@@ -349,22 +473,29 @@ class DemoBackend implements AuthRepository, UserRepository, MembershipRepositor
       'iat': issuedAt,
       'exp': issuedAt + const Duration(days: 400).inMilliseconds,
     };
-    final body = base64Url.encode(utf8.encode(jsonEncode(payload))).replaceAll('=', '');
-    final signature = await Ed25519().sign(ascii.encode(body), keyPair: await _cardKeyPair);
+    final body = base64Url
+        .encode(utf8.encode(jsonEncode(payload)))
+        .replaceAll('=', '');
+    final signature = await Ed25519().sign(
+      ascii.encode(body),
+      keyPair: await _cardKeyPair,
+    );
     return '$body.${base64Url.encode(signature.bytes).replaceAll('=', '')}';
   }
 
   // ---------------------------------------------------------------- PostRepository
 
-  bool _canSee(Audience audience, Profile profile) => audience == Audience.public || profile.canAccessMembersArea;
+  bool _canSee(Audience audience, Profile profile) =>
+      audience == Audience.public || profile.canAccessMembersArea;
 
   @override
   Stream<List<Post>> watchPosts(Profile profile) => _watch(() {
-    final posts = _posts.values.where((p) => _canSee(p.audience, profile)).toList()
-      ..sort((a, b) {
-        if (a.pinned != b.pinned) return a.pinned ? -1 : 1;
-        return b.publishedAt.compareTo(a.publishedAt);
-      });
+    final posts =
+        _posts.values.where((p) => _canSee(p.audience, profile)).toList()
+          ..sort((a, b) {
+            if (a.pinned != b.pinned) return a.pinned ? -1 : 1;
+            return b.publishedAt.compareTo(a.publishedAt);
+          });
     return posts;
   });
 
@@ -372,27 +503,93 @@ class DemoBackend implements AuthRepository, UserRepository, MembershipRepositor
 
   @override
   Stream<List<ClubEvent>> watchUpcoming(Profile profile) => _watch(() {
-    final events = _events.values.where((e) => _canSee(e.audience, profile) && e.startsAt.isAfter(_now)).toList()..sort((a, b) => a.startsAt.compareTo(b.startsAt));
+    final events =
+        _events.values
+            .where(
+              (e) => _canSee(e.audience, profile) && e.startsAt.isAfter(_now),
+            )
+            .toList()
+          ..sort((a, b) => a.startsAt.compareTo(b.startsAt));
     return events;
   });
 
   @override
-  Stream<bool> watchIsRegistered(String eventId) => _watch(() => _currentUid != null && (_attendees[eventId]?.contains(_currentUid) ?? false));
+  Stream<List<MyEventEntry>> watchMyEvents(String userId) => _watch(() {
+    _requireCurrentUser();
+    _requireProfile(
+      userId == _currentUid && _currentProfile.canAccessMembersArea,
+    );
+    final entries = _events.values
+        .where((event) => _attendees[event.id]?.contains(userId) ?? false)
+        .map(
+          (event) => MyEventEntry(
+            event: event,
+            status: EventAttendanceStatus.registered,
+          ),
+        )
+        .toList();
+    entries.sort((a, b) => b.event.startsAt.compareTo(a.event.startsAt));
+    return entries;
+  });
+
+  @override
+  Stream<bool> watchIsRegistered(String eventId) => _watch(
+    () =>
+        _currentUid != null &&
+        (_attendees[eventId]?.contains(_currentUid) ?? false),
+  );
+
+  @override
+  Stream<EventAttendeeSummary> watchAttendeeSummary(String eventId) =>
+      _watch(() {
+        final userIds = _attendees[eventId] ?? <String>{};
+        final attendees = userIds
+            .map((id) => _users[id])
+            .whereType<AppUser>()
+            .toList();
+        return EventAttendeeSummary(
+          count: userIds.length,
+          previews: attendees
+              .take(3)
+              .map(
+                (user) => EventAttendeePreview(
+                  userId: user.uid,
+                  firstName: user.firstName,
+                  lastName: user.lastName,
+                  photoUrl: user.photoUrl,
+                ),
+              )
+              .toList(),
+        );
+      });
 
   @override
   Future<void> register(String eventId) async {
     final user = _requireCurrentUser();
-    final event = _events[eventId] ?? (throw const BackendException("not-found", "Evenement introuvable."));
+    final event =
+        _events[eventId] ??
+        (throw const BackendException("not-found", "Evenement introuvable."));
     _requireProfile(_canSee(event.audience, Profile.of(user)));
     if (!event.startsAt.isAfter(_now)) {
-      throw const BackendException("failed-precondition", "Les inscriptions sont fermées pour cet événement.");
+      throw const BackendException(
+        "failed-precondition",
+        "Les inscriptions sont fermées pour cet événement.",
+      );
     }
     if (!event.isFree) {
-      throw const BackendException("failed-precondition", "Cet evenement est payant : l'inscription passe par le paiement.");
+      throw const BackendException(
+        "failed-precondition",
+        "Cet evenement est payant : l'inscription passe par le paiement.",
+      );
     }
     final attendees = _attendees.putIfAbsent(eventId, () => <String>{});
-    if (event.capacity > 0 && attendees.length >= event.capacity && !attendees.contains(user.uid)) {
-      throw const BackendException("resource-exhausted", "Il n'y a plus de place pour cet evenement.");
+    if (event.capacity > 0 &&
+        attendees.length >= event.capacity &&
+        !attendees.contains(user.uid)) {
+      throw const BackendException(
+        "resource-exhausted",
+        "Il n'y a plus de place pour cet evenement.",
+      );
     }
     attendees.add(user.uid);
     _notify();
@@ -408,7 +605,8 @@ class DemoBackend implements AuthRepository, UserRepository, MembershipRepositor
   @override
   Stream<List<ClubEvent>> watchAll() => _watch(() {
     _requireProfile(_currentProfile.canManageClub);
-    return _events.values.toList()..sort((a, b) => b.startsAt.compareTo(a.startsAt));
+    return _events.values.toList()
+      ..sort((a, b) => b.startsAt.compareTo(a.startsAt));
   });
 
   @override
@@ -446,10 +644,14 @@ class DemoBackend implements AuthRepository, UserRepository, MembershipRepositor
   Future<void> updateEvent(String id, ClubEventInput input) async {
     _requireProfile(_currentProfile.canManageClub);
     final existing = _events[id];
-    if (existing == null) throw const BackendException("not-found", "Evenement introuvable.");
+    if (existing == null)
+      throw const BackendException("not-found", "Evenement introuvable.");
     final attendeeCount = _attendees[id]?.length ?? 0;
     if (input.capacity > 0 && input.capacity < attendeeCount) {
-      throw BackendException("failed-precondition", "Il y a déjà $attendeeCount inscrits ; augmente le nombre de places.");
+      throw BackendException(
+        "failed-precondition",
+        "Il y a déjà $attendeeCount inscrits ; augmente le nombre de places.",
+      );
     }
     _events[id] = existing.copyWith(
       title: input.title,
@@ -475,7 +677,11 @@ class DemoBackend implements AuthRepository, UserRepository, MembershipRepositor
   // ---------------------------------------------------------------- MatchRepository
 
   @override
-  Stream<List<FootballMatch>> watchMatches() => _watch(() => _matches.values.toList()..sort((a, b) => a.kickoffAt.compareTo(b.kickoffAt)));
+  Stream<List<FootballMatch>> watchMatches() => _watch(
+    () =>
+        _matches.values.toList()
+          ..sort((a, b) => a.kickoffAt.compareTo(b.kickoffAt)),
+  );
 
   @override
   Future<void> syncMatches() async {}
@@ -483,32 +689,70 @@ class DemoBackend implements AuthRepository, UserRepository, MembershipRepositor
   // ---------------------------------------------------------------- PaymentRepository
 
   @override
-  Future<String> initiateDuesPayment({required PaymentMethod method, required String payerPhone}) async {
+  Future<String> initiateDuesPayment({
+    required PaymentMethod method,
+    required String payerPhone,
+  }) async {
     final user = _requireCurrentUser();
     _requireProfile(Profile.of(user).canAccessMembersArea);
     if (!RegExp(r'^\+[1-9]\d{7,14}$').hasMatch(payerPhone)) {
-      throw const BackendException("invalid-argument", "Numéro de téléphone invalide (format +228XXXXXXXX).");
+      throw const BackendException(
+        "invalid-argument",
+        "Numéro de téléphone invalide (format +228XXXXXXXX).",
+      );
     }
     final id = _newId('pay');
-    _payments[id] = Payment(id: id, uid: user.uid, amountXof: duesAmountXof, method: method, payerPhone: payerPhone, status: PaymentStatus.pending, createdAt: _now);
+    _payments[id] = Payment(
+      id: id,
+      uid: user.uid,
+      amountXof: duesAmountXof,
+      method: method,
+      payerPhone: payerPhone,
+      status: PaymentStatus.pending,
+      createdAt: _now,
+    );
     _notify();
-    Timer(paymentDelay, () => _completePayment(id, succeeded: !payerPhone.endsWith(failingPayerSuffix)));
+    Timer(
+      paymentDelay,
+      () => _completePayment(
+        id,
+        succeeded: !payerPhone.endsWith(failingPayerSuffix),
+      ),
+    );
     return id;
   }
 
   /// Simule la notification de l'agrégateur (webhook) ; idempotent comme le serveur.
   void _completePayment(String id, {required bool succeeded}) {
     final payment = _payments[id];
-    if (payment == null || payment.status != PaymentStatus.pending || _changes.isClosed) return;
+    if (payment == null ||
+        payment.status != PaymentStatus.pending ||
+        _changes.isClosed)
+      return;
     if (!succeeded) {
-      _payments[id] = payment.copyWith(status: PaymentStatus.failed, failureReason: 'solde_insuffisant', completedAt: _now);
+      _payments[id] = payment.copyWith(
+        status: PaymentStatus.failed,
+        failureReason: 'solde_insuffisant',
+        completedAt: _now,
+      );
     } else {
       final user = _users[payment.uid]!;
       final current = user.paidUntil;
-      final start = (current != null && current.isAfter(_now) ? current : _now).toUtc();
-      final paidUntil = DateTime.utc(start.year, start.month + duesPeriodMonths, start.day, start.hour, start.minute);
+      final start = (current != null && current.isAfter(_now) ? current : _now)
+          .toUtc();
+      final paidUntil = DateTime.utc(
+        start.year,
+        start.month + duesPeriodMonths,
+        start.day,
+        start.hour,
+        start.minute,
+      );
       _users[user.uid] = user.copyWith(paidUntil: paidUntil);
-      _payments[id] = payment.copyWith(status: PaymentStatus.succeeded, coversUntil: paidUntil, completedAt: _now);
+      _payments[id] = payment.copyWith(
+        status: PaymentStatus.succeeded,
+        coversUntil: paidUntil,
+        completedAt: _now,
+      );
     }
     _notify();
   }
@@ -521,7 +765,8 @@ class DemoBackend implements AuthRepository, UserRepository, MembershipRepositor
 
   @override
   Stream<List<Payment>> watchMyPayments() => _watch(() {
-    final mine = _payments.values.where((p) => p.uid == _currentUid).toList()..sort((a, b) => b.createdAt.compareTo(a.createdAt));
+    final mine = _payments.values.where((p) => p.uid == _currentUid).toList()
+      ..sort((a, b) => b.createdAt.compareTo(a.createdAt));
     return mine;
   });
 
@@ -530,7 +775,8 @@ class DemoBackend implements AuthRepository, UserRepository, MembershipRepositor
   void _seed() {
     final now = _now;
     DateTime days(int n) => now.add(Duration(days: n));
-    DateTime birthdayThisYear(int month, int day) => DateTime(now.year, month, day);
+    DateTime birthdayThisYear(int month, int day) =>
+        DateTime(now.year, month, day);
 
     void person(
       String uid,
@@ -570,11 +816,20 @@ class DemoBackend implements AuthRepository, UserRepository, MembershipRepositor
         whatsappVisible: whatsappVisible,
         membershipStatus: status,
         role: role,
-        memberNumber: isMember ? '$memberNumberPrefix-${now.toUtc().year}-${(_nextMemberSequence++).toString().padLeft(4, "0")}' : null,
+        memberNumber: isMember
+            ? '$memberNumberPrefix-${now.toUtc().year}-${(_nextMemberSequence++).toString().padLeft(4, "0")}'
+            : null,
         memberSince: isMember ? days(memberSinceDays ?? -300) : null,
         paidUntil: paidInDays == null ? null : days(paidInDays),
-        membershipRequest: status == MembershipStatus.pending ? MembershipRequest(requestedAt: days(-2), claimsExistingMember: claims) : null,
-        refusalReason: status == MembershipStatus.refused ? 'Photo de profil non conforme. Merci de mettre une photo visible.' : null,
+        membershipRequest: status == MembershipStatus.pending
+            ? MembershipRequest(
+                requestedAt: days(-2),
+                claimsExistingMember: claims,
+              )
+            : null,
+        refusalReason: status == MembershipStatus.refused
+            ? 'Photo de profil non conforme. Merci de mettre une photo visible.'
+            : null,
       );
       _emailToUid['$uid@demo.musctogo.tg'] = uid;
     }
@@ -614,7 +869,8 @@ class DemoBackend implements AuthRepository, UserRepository, MembershipRepositor
       birthDate: DateTime(1990, 7, 22),
       birthDateVisible: true,
       profession: 'Journaliste',
-      bio: 'Secrétaire du fan club. Je gère les publications et les événements.',
+      bio:
+          'Secrétaire du fan club. Je gère les publications et les événements.',
       whatsappNumber: '+22890220002',
       whatsappVisible: true,
     );
@@ -767,9 +1023,26 @@ class DemoBackend implements AuthRepository, UserRepository, MembershipRepositor
       bio: 'Fan de Rashford et de Bruno.',
     );
 
-    person('inscrit', '+22890990009', 'Folly', 'Akakpo', 'Lomé', sex: Sex.male, birthDate: DateTime(2001, 5, 20));
+    person(
+      'inscrit',
+      '+22890990009',
+      'Folly',
+      'Akakpo',
+      'Lomé',
+      sex: Sex.male,
+      birthDate: DateTime(2001, 5, 20),
+    );
 
-    person('refuse', '+22890100010', 'Sena', 'Dogbé', 'Lomé', status: MembershipStatus.refused, sex: Sex.male, birthDate: DateTime(1996, 10, 30));
+    person(
+      'refuse',
+      '+22890100010',
+      'Sena',
+      'Dogbé',
+      'Lomé',
+      status: MembershipStatus.refused,
+      sex: Sex.male,
+      birthDate: DateTime(1996, 10, 30),
+    );
 
     // Annonces
 
@@ -861,12 +1134,57 @@ class DemoBackend implements AuthRepository, UserRepository, MembershipRepositor
     // Matchs (Codex gere ce module)
 
     for (final match in [
-      FootballMatch(id: 'm1', competition: 'Premier League', opponent: 'Manchester City', home: true, kickoffAt: days(3)),
-      FootballMatch(id: 'm2', competition: 'Premier League', opponent: 'Arsenal', home: false, kickoffAt: days(-4), status: MatchStatus.finished, goalsFor: 2, goalsAgainst: 1),
-      FootballMatch(id: 'm3', competition: 'Carabao Cup', opponent: 'Tottenham', home: true, kickoffAt: days(10)),
-      FootballMatch(id: 'm4', competition: 'Premier League', opponent: 'Chelsea', home: false, kickoffAt: days(17)),
-      FootballMatch(id: 'm5', competition: 'Premier League', opponent: 'Liverpool', home: true, kickoffAt: days(-11), status: MatchStatus.finished, goalsFor: 1, goalsAgainst: 1),
-      FootballMatch(id: 'm6', competition: 'FA Cup', opponent: 'Everton', home: true, kickoffAt: days(-18), status: MatchStatus.finished, goalsFor: 3, goalsAgainst: 0),
+      FootballMatch(
+        id: 'm1',
+        competition: 'Premier League',
+        opponent: 'Manchester City',
+        home: true,
+        kickoffAt: days(3),
+      ),
+      FootballMatch(
+        id: 'm2',
+        competition: 'Premier League',
+        opponent: 'Arsenal',
+        home: false,
+        kickoffAt: days(-4),
+        status: MatchStatus.finished,
+        goalsFor: 2,
+        goalsAgainst: 1,
+      ),
+      FootballMatch(
+        id: 'm3',
+        competition: 'Carabao Cup',
+        opponent: 'Tottenham',
+        home: true,
+        kickoffAt: days(10),
+      ),
+      FootballMatch(
+        id: 'm4',
+        competition: 'Premier League',
+        opponent: 'Chelsea',
+        home: false,
+        kickoffAt: days(17),
+      ),
+      FootballMatch(
+        id: 'm5',
+        competition: 'Premier League',
+        opponent: 'Liverpool',
+        home: true,
+        kickoffAt: days(-11),
+        status: MatchStatus.finished,
+        goalsFor: 1,
+        goalsAgainst: 1,
+      ),
+      FootballMatch(
+        id: 'm6',
+        competition: 'FA Cup',
+        opponent: 'Everton',
+        home: true,
+        kickoffAt: days(-18),
+        status: MatchStatus.finished,
+        goalsFor: 3,
+        goalsAgainst: 0,
+      ),
     ]) {
       _matches[match.id] = match;
     }
@@ -1022,8 +1340,20 @@ class DemoBackend implements AuthRepository, UserRepository, MembershipRepositor
     );
 
     // Inscriptions aux evenements
-    _attendees['projection-m1'] = {'membre-a-jour', 'bureau', 'tresorier', 'membre-anniv'};
+    _attendees['projection-m1'] = {
+      'membre-a-jour',
+      'bureau',
+      'tresorier',
+      'membre-anniv',
+    };
     _attendees['sortie-kpalime'] = {'membre-a-jour', 'bureau'};
-    _attendees['ag-annuelle'] = {'superadmin', 'bureau', 'tresorier', 'membre-a-jour', 'membre-en-retard', 'membre-kara'};
+    _attendees['ag-annuelle'] = {
+      'superadmin',
+      'bureau',
+      'tresorier',
+      'membre-a-jour',
+      'membre-en-retard',
+      'membre-kara',
+    };
   }
 }

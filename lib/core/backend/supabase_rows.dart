@@ -69,7 +69,7 @@ abstract final class SupabaseRows {
   static ClubEvent event(Map<String, dynamic> row) => ClubEvent(
         id: row['id'] as String,
         title: row['title'] as String,
-        type: _enum(EventType.values, row['type'], EventType.meeting),
+        type: _eventType(row['type']),
         audience: _enum(Audience.values, row['audience'], Audience.members),
         startsAt: _date(row['starts_at'])!,
         location: (row['location'] as String?) ?? '',
@@ -79,6 +79,15 @@ abstract final class SupabaseRows {
         imageUrl: row['image_url'] as String?,
         matchId: row['match_id'] as String?,
       );
+
+  static EventType _eventType(Object? value) => switch (value) {
+        'general_assembly' || 'generalAssembly' => EventType.generalAssembly,
+        'screening' => EventType.screening,
+        'outing' => EventType.outing,
+        'social' => EventType.social,
+        'meeting' => EventType.meeting,
+        _ => EventType.meeting,
+      };
 
   static FootballMatch match(Map<String, dynamic> row) {
     final homeTeam = row['home_team'] as String;
