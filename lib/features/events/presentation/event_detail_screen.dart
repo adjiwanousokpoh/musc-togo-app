@@ -8,6 +8,10 @@ import '../../../app/routes.dart';
 import '../../../app/theme.dart';
 import '../domain/club_event.dart';
 
+final _isRegisteredProvider = StreamProvider.autoDispose.family<bool, String>(
+  (ref, eventId) => ref.watch(eventRepositoryProvider).watchIsRegistered(eventId),
+);
+
 class EventDetailScreen extends ConsumerStatefulWidget {
   const EventDetailScreen({super.key, required this.event});
   final ClubEvent event;
@@ -57,9 +61,7 @@ class _EventDetailScreenState extends ConsumerState<EventDetailScreen> {
     final isPast = event.startsAt.isBefore(DateTime.now());
     final cancelled = false; // TODO: ajouter champ `cancelled` au modèle
 
-    final registrationAsync = ref.watch(
-      StreamProvider.autoDispose((ref) => ref.watch(eventRepositoryProvider).watchIsRegistered(event.id)),
-    );
+    final registrationAsync = ref.watch(_isRegisteredProvider(event.id));
     final registered = registrationAsync.value ?? false;
 
     return Scaffold(
