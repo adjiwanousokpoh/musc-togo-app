@@ -178,8 +178,8 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
                     children: [
                       _Header(onBack: () => context.pop()),
                       const SizedBox(height: 24),
-                      Center(child: _PhotoEdit(photo: _photo, photoUrl: user.photoUrl, onTap: _pickPhoto)),
-                      const SizedBox(height: 24),
+                      _PhotoEdit(photo: _photo, photoUrl: user.photoUrl, onTap: _pickPhoto),
+                      const SizedBox(height: 20),
 
                       Row(
                         children: [
@@ -230,6 +230,11 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
                         formatters: [FilteringTextInputFormatter.digitsOnly, _DateFormatter()],
                         error: birthError,
                       ),
+                      const SizedBox(height: 6),
+                      const Text(
+                        'Tu choisis qui la voit dans Confidentialité.',
+                        style: TextStyle(fontSize: 13, height: 1.5, color: Color(0xFF555555)),
+                      ),
                       const SizedBox(height: 16),
 
                       LocationPicker(
@@ -256,6 +261,11 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
                       _FieldLabel('Bio'),
                       const SizedBox(height: 8),
                       _BioField(controller: _bio),
+                      const SizedBox(height: 6),
+                      const Text(
+                        '160 caractères au plus.',
+                        style: TextStyle(fontSize: 13, height: 1.5, color: Color(0xFF555555)),
+                      ),
                       const SizedBox(height: 16),
 
                       _FieldLabel('Numéro WhatsApp'),
@@ -374,7 +384,7 @@ class _PhotoEdit extends StatelessWidget {
       image = NetworkImage(photoUrl!);
     }
 
-    return Column(
+    return Row(
       children: [
         Container(
           width: 80,
@@ -382,25 +392,37 @@ class _PhotoEdit extends StatelessWidget {
           decoration: BoxDecoration(
             shape: BoxShape.circle,
             color: MuscColors.black,
+            boxShadow: const [BoxShadow(color: MuscColors.yellow, blurRadius: 0, spreadRadius: 3)],
             image: image != null ? DecorationImage(image: image, fit: BoxFit.cover) : null,
           ),
           alignment: Alignment.center,
           child: image == null
-              ? const Icon(Icons.person_rounded, color: Colors.white, size: 36)
+              ? const Text('Photo', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: Colors.white))
               : null,
         ),
-        const SizedBox(height: 8),
-        GestureDetector(
-          onTap: onTap,
-          child: Container(
-            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-            decoration: BoxDecoration(
-              color: MuscColors.black,
-              borderRadius: BorderRadius.circular(20),
-            ),
-            child: const Text(
-              'Changer la photo',
-              style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: Colors.white),
+        const SizedBox(width: 16),
+        Material(
+          color: MuscColors.black,
+          borderRadius: BorderRadius.circular(24),
+          child: InkWell(
+            borderRadius: BorderRadius.circular(24),
+            onTap: onTap,
+            child: const SizedBox(
+              height: 48,
+              child: Padding(
+                padding: EdgeInsets.symmetric(horizontal: 20),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Icon(Icons.camera_alt_rounded, color: MuscColors.yellow, size: 20),
+                    SizedBox(width: 8),
+                    Text(
+                      'Changer la photo',
+                      style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: Colors.white),
+                    ),
+                  ],
+                ),
+              ),
             ),
           ),
         ),
@@ -494,6 +516,8 @@ class _BioField extends StatelessWidget {
       controller: controller,
       maxLines: 4,
       maxLength: 160,
+      maxLengthEnforcement: MaxLengthEnforcement.enforced,
+      buildCounter: (_, {required currentLength, required isFocused, required maxLength}) => null,
       cursorColor: MuscColors.black,
       style: const TextStyle(fontSize: 16, color: Color(0xFF000000)),
       decoration: InputDecoration(
@@ -542,7 +566,7 @@ class _SexOption extends StatelessWidget {
         color: isSelected ? MuscColors.yellow : Colors.transparent,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(16),
-          side: isSelected ? BorderSide.none : const BorderSide(color: Color(0xFFCCCCCC), width: 1.5),
+          side: isSelected ? BorderSide.none : const BorderSide(color: Color(0x38000000), width: 1.5),
         ),
         child: InkWell(
           borderRadius: BorderRadius.circular(16),
@@ -555,7 +579,7 @@ class _SexOption extends StatelessWidget {
                 style: TextStyle(
                   fontSize: 16,
                   fontWeight: isSelected ? FontWeight.w700 : FontWeight.w400,
-                  color: isSelected ? MuscColors.black : const Color(0xFF555555),
+                  color: isSelected ? MuscColors.black : const Color(0xFF111111),
                 ),
               ),
             ),
