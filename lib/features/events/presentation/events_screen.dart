@@ -9,11 +9,37 @@ import '../../../app/theme.dart';
 import '../../../core/widgets/club_network_image.dart';
 import '../domain/club_event.dart';
 
-class EventsScreen extends ConsumerWidget {
+class EventsScreen extends ConsumerStatefulWidget {
   const EventsScreen({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<EventsScreen> createState() => _EventsScreenState();
+}
+
+class _EventsScreenState extends ConsumerState<EventsScreen> {
+  int _refreshKey = 0;
+  String _searchQuery = '';
+  DateTime? _filterDate;
+
+  Future<void> _refresh() async {
+    setState(() => _refreshKey++);
+    await Future.delayed(const Duration(milliseconds: 400));
+  }
+
+  Future<void> _pickFilterDate() async {
+    final picked = await showDatePicker(
+      context: context,
+      initialDate: _filterDate ?? DateTime.now(),
+      firstDate: DateTime(2020),
+      lastDate: DateTime.now().add(const Duration(days: 365 * 3)),
+      locale: const Locale('fr'),
+    );
+    if (!mounted) return;
+    setState(() => _filterDate = picked);
+  }
+
+  @override
+  Widget build(BuildContext context) {
     final profile = ref.watch(profileProvider);
     final canManage = profile.canManageClub;
     final user = ref.watch(currentUserProvider).value;
@@ -26,13 +52,32 @@ class EventsScreen extends ConsumerWidget {
     return Scaffold(
       backgroundColor: const Color(0xFFF6F6F6),
       body: StreamBuilder<List<ClubEvent>>(
+        key: ValueKey(_refreshKey),
         stream: canManage ? repository.watchAll() : repository.watchUpcoming(profile),
         builder: (context, snapshot) {
-          final events = snapshot.data ?? [];
           final loading = !snapshot.hasData;
           final error = snapshot.hasError;
 
-          return CustomScrollView(
+          // Tri par date puis filtres
+          var events = (snapshot.data ?? []).toList()
+            ..sort((a, b) => a.startsAt.compareTo(b.startsAt));
+          if (_searchQuery.isNotEmpty) {
+            final q = _searchQuery.toLowerCase();
+            events = events.where((e) => e.title.toLowerCase().contains(q)).toList();
+          }
+          if (_filterDate != null) {
+            events = events.where((e) =>
+              e.startsAt.year == _filterDate!.year &&
+              e.startsAt.month == _filterDate!.month &&
+              e.startsAt.day == _filterDate!.day
+            ).toList();
+          }
+
+          return RefreshIndicator(
+            onRefresh: _refresh,
+            color: MuscColors.red,
+            child: CustomScrollView(
+              physics: const AlwaysScrollableScrollPhysics(),
             slivers: [
               SliverToBoxAdapter(
                 child: _Header(
@@ -76,7 +121,12 @@ class EventsScreen extends ConsumerWidget {
                         ),
                       ),
                       const SizedBox(height: 18),
-                      _SearchBar(),
+                      _SearchBar(
+                        onChanged: (q) => setState(() => _searchQuery = q),
+                        filterDate: _filterDate,
+                        onDateFilter: _pickFilterDate,
+                        onClearDate: () => setState(() => _filterDate = null),
+                      ),
                     ],
                   ),
                 ),
@@ -120,7 +170,8 @@ class EventsScreen extends ConsumerWidget {
                 _BureauEventsList(events: events),
               const SliverToBoxAdapter(child: SizedBox(height: 120)),
             ],
-          );
+          ),
+        );
         },
       ),
     );
@@ -227,35 +278,121 @@ class _Header extends ConsumerWidget {
 
 // ── Search bar ───────────────────────────────────────────────────────────────
 
-class _SearchBar extends StatelessWidget {
+class _SearchBar extends StatefulWidget {
+  const _SearchBar({
+    required this.onChanged,
+    required this.onDateFilter,
+    required this.onClearDate,
+    this.filterDate,
+  });
+  final ValueChanged<String> onChanged;
+  final VoidCallback onDateFilter;
+  final VoidCallback onClearDate;
+  final DateTime? filterDate;
+
+  @override
+  State<_SearchBar> createState() => _SearchBarState();
+}
+
+class _SearchBarState extends State<_SearchBar> {
+  final _controller = TextEditingController();
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
   @override
   Widget build(BuildContext context) {
-    return Container(
-      height: 60,
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(30),
-        boxShadow: const [BoxShadow(color: Color(0x14000000), blurRadius: 18, offset: Offset(0, 4))],
-      ),
-      padding: const EdgeInsets.only(left: 18, right: 6),
-      child: Row(
-        children: [
-          const Icon(Icons.search, color: Color(0xFF555555), size: 20),
-          const SizedBox(width: 10),
-          const Expanded(
-            child: Text(
-              'Chercher un événement',
-              style: TextStyle(fontSize: 16, color: Color(0xFF6B6B6B), fontFamily: MuscFonts.text),
+    final hasDate = widget.filterDate != null;
+    final dateLabel = hasDate ? DateFormat('d MMM.', 'fr_FR').format(widget.filterDate!) : null;
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Container(
+          height: 60,
+          decoration: BoxDecoration(
+            color: Colors.white,
+            borderRadius: BorderRadius.circular(30),
+            boxShadow: const [BoxShadow(color: Color(0x14000000), blurRadius: 18, offset: Offset(0, 4))],
+          ),
+          padding: const EdgeInsets.only(left: 18, right: 6),
+          child: Row(
+            children: [
+              const Icon(Icons.search, color: Color(0xFF555555), size: 20),
+              const SizedBox(width: 10),
+              Expanded(
+                child: TextField(
+                  controller: _controller,
+                  onChanged: widget.onChanged,
+                  style: const TextStyle(fontSize: 16, color: Color(0xFF111111), fontFamily: MuscFonts.text),
+                  decoration: const InputDecoration(
+                    hintText: 'Chercher un événement',
+                    hintStyle: TextStyle(fontSize: 16, color: Color(0xFF6B6B6B), fontFamily: MuscFonts.text),
+                    border: InputBorder.none,
+                    isDense: true,
+                    contentPadding: EdgeInsets.zero,
+                  ),
+                ),
+              ),
+              if (_controller.text.isNotEmpty)
+                GestureDetector(
+                  onTap: () {
+                    _controller.clear();
+                    widget.onChanged('');
+                  },
+                  child: const Padding(
+                    padding: EdgeInsets.symmetric(horizontal: 8),
+                    child: Icon(Icons.close, color: Color(0xFF555555), size: 20),
+                  ),
+                ),
+              GestureDetector(
+                onTap: widget.onDateFilter,
+                child: Container(
+                  width: 48,
+                  height: 48,
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    color: hasDate ? MuscColors.red : MuscColors.yellow,
+                  ),
+                  child: Icon(
+                    Icons.calendar_today_outlined,
+                    color: hasDate ? Colors.white : Colors.black,
+                    size: 20,
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+        if (hasDate)
+          Padding(
+            padding: const EdgeInsets.only(top: 8, left: 4),
+            child: GestureDetector(
+              onTap: widget.onClearDate,
+              child: Container(
+                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                decoration: BoxDecoration(
+                  color: MuscColors.red,
+                  borderRadius: BorderRadius.circular(16),
+                ),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(
+                      dateLabel!,
+                      style: const TextStyle(fontSize: 13, color: Colors.white, fontWeight: FontWeight.w700, fontFamily: MuscFonts.text),
+                    ),
+                    const SizedBox(width: 6),
+                    const Icon(Icons.close, color: Colors.white, size: 14),
+                  ],
+                ),
+              ),
             ),
           ),
-          Container(
-            width: 48,
-            height: 48,
-            decoration: const BoxDecoration(shape: BoxShape.circle, color: MuscColors.yellow),
-            child: const Icon(Icons.calendar_today_outlined, color: Colors.black, size: 20),
-          ),
-        ],
-      ),
+      ],
     );
   }
 }

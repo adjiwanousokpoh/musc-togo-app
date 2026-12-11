@@ -172,11 +172,12 @@ class _EventFormScreenState extends ConsumerState<EventFormScreen> {
           behavior: SnackBarBehavior.floating,
         ),
       );
-    } catch (error) {
+    } catch (error, stack) {
+      debugPrint('[SAVE_EVENT] ${error.runtimeType}: $error\n$stack');
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text(error.toString()),
+          content: Text('${error.runtimeType}: $error'),
           backgroundColor: MuscColors.redDark,
           behavior: SnackBarBehavior.floating,
         ),
@@ -247,7 +248,7 @@ class _EventFormScreenState extends ConsumerState<EventFormScreen> {
                         children: [
                           if (_coverPhoto != null)
                             SizedBox(
-                              height: 200,
+                              height: 300,
                               width: double.infinity,
                               child: Image.memory(_coverPhoto!, fit: BoxFit.cover),
                             )
@@ -255,9 +256,10 @@ class _EventFormScreenState extends ConsumerState<EventFormScreen> {
                             ClubNetworkImage(
                               url: widget.event?.imageUrl,
                               width: double.infinity,
-                              height: 200,
+                              height: 300,
                               placeholder: Container(
-                                height: 200,
+                                width: double.infinity,
+                                height: 300,
                                 decoration: BoxDecoration(
                                   color: const Color(0xFFEEF1F4),
                                   borderRadius: BorderRadius.circular(28),
@@ -267,15 +269,15 @@ class _EventFormScreenState extends ConsumerState<EventFormScreen> {
                                   mainAxisAlignment: MainAxisAlignment.center,
                                   children: [
                                     Container(
-                                      width: 52,
-                                      height: 52,
+                                      width: 64,
+                                      height: 64,
                                       decoration: const BoxDecoration(shape: BoxShape.circle, color: Colors.white),
-                                      child: const Icon(Icons.image_outlined, color: Color(0xFF111111), size: 24),
+                                      child: const Icon(Icons.image_outlined, color: Color(0xFF111111), size: 28),
                                     ),
-                                    const SizedBox(height: 8),
+                                    const SizedBox(height: 10),
                                     const Text(
                                       'Ajouter une photo de couverture',
-                                      style: TextStyle(fontSize: 13, color: Color(0xFF555555), fontFamily: MuscFonts.text),
+                                      style: TextStyle(fontSize: 14, color: Color(0xFF555555), fontFamily: MuscFonts.text),
                                     ),
                                   ],
                                 ),

@@ -1,5 +1,6 @@
 import 'dart:typed_data';
 
+import 'package:flutter/foundation.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../features/auth/domain/auth_repository.dart';
@@ -49,6 +50,12 @@ class SupabaseBackend implements AuthRepository, UserRepository, MembershipRepos
         throw BackendException(details['code'] as String, details['message'] as String);
       }
       throw const BackendException("unavailable", "Le serveur ne répond pas. Réessaie plus tard.");
+    } on StorageException catch (e) {
+      debugPrint('[STORAGE] statusCode=${e.statusCode} message=${e.message} error=${e.error}');
+      throw BackendException("storage-error", e.message.isNotEmpty ? e.message : "Impossible d'envoyer l'image. Vérifie ta connexion.");
+    } catch (e, stack) {
+      debugPrint('[GUARD_UNKNOWN] ${e.runtimeType}: $e\n$stack');
+      rethrow;
     }
   }
 
