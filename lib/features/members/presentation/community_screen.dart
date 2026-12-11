@@ -35,6 +35,12 @@ class _CommunityScreenState extends ConsumerState<CommunityScreen> {
             user.role == UserRole.superadmin);
   }
 
+  bool get _isAdmin {
+    final user = ref.watch(currentUserProvider).value;
+    return user != null &&
+        (user.role == UserRole.president || user.role == UserRole.superadmin);
+  }
+
   @override
   Widget build(BuildContext context) {
     final currentUser = ref.watch(currentUserProvider).value;
@@ -243,6 +249,8 @@ class _CommunityScreenState extends ConsumerState<CommunityScreen> {
       tab: _tab,
       query: _search.text,
       currentCity: currentUser?.city,
+      isAdmin: _isAdmin,
+      currentUserUid: currentUser?.uid,
     );
   }
 }
@@ -250,11 +258,13 @@ class _CommunityScreenState extends ConsumerState<CommunityScreen> {
 // ─────────────────────────────────────────────────────────────── Member list
 
 class _MemberList extends StatelessWidget {
-  const _MemberList({required this.ref, required this.tab, required this.query, this.currentCity});
+  const _MemberList({required this.ref, required this.tab, required this.query, this.currentCity, this.isAdmin = false, this.currentUserUid});
   final WidgetRef ref;
   final int tab;
   final String query;
   final String? currentCity;
+  final bool isAdmin;
+  final String? currentUserUid;
 
   @override
   Widget build(BuildContext context) {
@@ -281,7 +291,7 @@ class _MemberList extends StatelessWidget {
           itemCount: members.length,
           itemBuilder: (context, i) => Padding(
             padding: const EdgeInsets.only(bottom: 16),
-            child: _MemberCard(member: members[i]),
+            child: _MemberCard(member: members[i], isAdmin: isAdmin, currentUserUid: currentUserUid, widgetRef: ref, allMembers: members),
           ),
         );
       },
@@ -290,8 +300,12 @@ class _MemberList extends StatelessWidget {
 }
 
 class _MemberCard extends StatelessWidget {
-  const _MemberCard({required this.member});
+  const _MemberCard({required this.member, this.isAdmin = false, this.currentUserUid, this.widgetRef, this.allMembers = const []});
   final AppUser member;
+  final bool isAdmin;
+  final String? currentUserUid;
+  final WidgetRef? widgetRef;
+  final List<AppUser> allMembers;
 
   String get _initials {
     final f = member.firstName.isNotEmpty ? member.firstName[0] : '';
@@ -334,123 +348,456 @@ class _MemberCard extends StatelessWidget {
     return Colors.black;
   }
 
+  void _showRoleSheet(BuildContext context) {
+    showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      builder: (_) => _RoleChangerSheet(member: member, ref: widgetRef!, allMembers: allMembers),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
+    final showDots = isAdmin && widgetRef != null && member.uid != currentUserUid;
+
+    Widget memberInfoRow = Row(
+      children: [
+        Container(
+          width: 52,
+          height: 52,
+          decoration: BoxDecoration(color: _avatarColor, borderRadius: BorderRadius.circular(26)),
+          alignment: Alignment.center,
+          child: Text(_initials, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: Colors.white, fontFamily: MuscFonts.text)),
+        ),
+        const SizedBox(width: 12),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(member.fullName, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: Color(0xFF111111), fontFamily: MuscFonts.text)),
+              if (member.profession != null && member.professionVisible) ...[
+                const SizedBox(height: 2),
+                Text(member.profession!, style: const TextStyle(fontSize: 13, color: Color(0xFF555555), fontFamily: MuscFonts.text)),
+              ],
+            ],
+          ),
+        ),
+        if (_roleLabel != null) ...[
+          const SizedBox(width: 8),
+          Container(
+            height: 24,
+            padding: const EdgeInsets.symmetric(horizontal: 10),
+            decoration: BoxDecoration(color: _roleChipBg(), borderRadius: BorderRadius.circular(12)),
+            alignment: Alignment.center,
+            child: Text(_roleLabel!, style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: _roleChipText(), fontFamily: MuscFonts.text)),
+          ),
+        ],
+      ],
+    );
+
+    Widget bottomRow = Row(
+      children: [
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(member.city, style: const TextStyle(fontSize: 16, color: Color(0xFF111111), fontFamily: MuscFonts.text)),
+              const SizedBox(height: 2),
+              const Text('Ville', style: TextStyle(fontSize: 13, color: Color(0xFF555555), fontFamily: MuscFonts.text)),
+            ],
+          ),
+        ),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                member.memberSince != null ? '${member.memberSince!.year}' : '—',
+                style: const TextStyle(fontSize: 16, color: Color(0xFF111111), fontFamily: MuscFonts.text),
+              ),
+              const SizedBox(height: 2),
+              const Text('Membre depuis', style: TextStyle(fontSize: 13, color: Color(0xFF555555), fontFamily: MuscFonts.text)),
+            ],
+          ),
+        ),
+        if (member.whatsappNumber != null && member.whatsappVisible)
+          GestureDetector(
+            onTap: () {
+              final cleaned = member.whatsappNumber!.replaceAll(RegExp(r'[^\d+]'), '');
+              launchUrl(Uri.parse('https://wa.me/$cleaned'));
+            },
+            child: Container(
+              width: 48, height: 48,
+              decoration: const BoxDecoration(shape: BoxShape.circle, color: MuscColors.green),
+              alignment: Alignment.center,
+              child: const Icon(Icons.chat_rounded, size: 20, color: Colors.white),
+            ),
+          )
+        else
+          const Text('Pas de WhatsApp', style: TextStyle(fontSize: 13, color: Color(0xFF555555), fontFamily: MuscFonts.text)),
+      ],
+    );
+
+    final card = Container(
+      decoration: BoxDecoration(color: const Color(0xFFF4F4F4), borderRadius: BorderRadius.circular(28)),
+      padding: const EdgeInsets.all(16),
+      child: Column(
+        children: [
+          Row(
+            children: [
+              Expanded(
+                child: GestureDetector(
+                  onTap: () => context.push(Routes.memberDetail, extra: member),
+                  child: memberInfoRow,
+                ),
+              ),
+              if (showDots) ...[
+                const SizedBox(width: 8),
+                GestureDetector(
+                  onTap: () => _showRoleSheet(context),
+                  child: Container(
+                    width: 48, height: 48,
+                    decoration: const BoxDecoration(shape: BoxShape.circle, color: Colors.white),
+                    alignment: Alignment.center,
+                    child: const Text('⋯', style: TextStyle(fontSize: 20, fontWeight: FontWeight.w700, color: Color(0xFF111111))),
+                  ),
+                ),
+              ],
+            ],
+          ),
+          const SizedBox(height: 14),
+          Container(height: 1, color: Colors.black.withValues(alpha: 0.06)),
+          const SizedBox(height: 14),
+          GestureDetector(
+            onTap: () => context.push(Routes.memberDetail, extra: member),
+            child: bottomRow,
+          ),
+        ],
+      ),
+    );
+
+    if (showDots) return card;
     return GestureDetector(
       onTap: () => context.push(Routes.memberDetail, extra: member),
-      child: Container(
-        decoration: BoxDecoration(
-          color: const Color(0xFFF4F4F4),
-          borderRadius: BorderRadius.circular(28),
+      child: card,
+    );
+  }
+}
+
+// ─────────────────────────────────────────────── Role changer bottom sheet
+
+class _RoleChangerSheet extends StatefulWidget {
+  const _RoleChangerSheet({required this.member, required this.ref, required this.allMembers});
+  final AppUser member;
+  final WidgetRef ref;
+  final List<AppUser> allMembers;
+
+  @override
+  State<_RoleChangerSheet> createState() => _RoleChangerSheetState();
+}
+
+class _RoleChangerSheetState extends State<_RoleChangerSheet> {
+  UserRole? _selected;
+
+  @override
+  void initState() {
+    super.initState();
+    _selected = widget.member.role;
+  }
+
+  String _roleLabel(UserRole? role) => switch (role) {
+    null => 'Membre',
+    UserRole.treasurer => 'Trésorier',
+    UserRole.board => 'Bureau',
+    UserRole.president => 'Président',
+    UserRole.superadmin => 'Présidente',
+  };
+
+  String _roleDesc(UserRole? role) => switch (role) {
+    null => "Accès à toute l'app",
+    UserRole.treasurer => 'Enregistre les cotisations et les dons',
+    UserRole.board => 'Crée les événements, valide les demandes',
+    UserRole.president => "Comme le bureau, plus les rôles et l'annulation",
+    UserRole.superadmin => '',
+  };
+
+  Future<void> _confirm() async {
+    if (_selected == UserRole.president) {
+      final currentPresident = widget.allMembers
+          .where((m) => m.role == UserRole.president)
+          .firstOrNull;
+      if (!mounted) return;
+      Navigator.pop(context);
+      await showModalBottomSheet(
+        context: context,
+        isScrollControlled: true,
+        backgroundColor: Colors.transparent,
+        builder: (_) => _RoleConfirmSheet(
+          member: widget.member,
+          currentPresidentName: currentPresident?.fullName,
+          ref: widget.ref,
         ),
-        padding: const EdgeInsets.all(16),
-        child: Column(
-          children: [
-            Row(
+      );
+      return;
+    }
+    Navigator.pop(context);
+    try {
+      await widget.ref.read(membershipRepositoryProvider).setRole(widget.member.uid, _selected);
+      if (!mounted) return;
+      _showSnack("${widget.member.firstName} est maintenant ${_roleLabel(_selected).toLowerCase()} ✓", success: true);
+    } catch (e) {
+      if (!mounted) return;
+      _showSnack(e.toString());
+    }
+  }
+
+  void _showSnack(String msg, {bool success = false}) {
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+      content: Text(msg, style: const TextStyle(fontFamily: MuscFonts.text)),
+      backgroundColor: success ? MuscColors.green : MuscColors.redDark,
+      behavior: SnackBarBehavior.floating,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+    ));
+  }
+
+  String get _initials {
+    final f = widget.member.firstName.isNotEmpty ? widget.member.firstName[0] : '';
+    final l = widget.member.lastName.isNotEmpty ? widget.member.lastName[0] : '';
+    return '$f$l'.toUpperCase();
+  }
+
+  Color get _avatarColor {
+    final hash = widget.member.uid.hashCode;
+    const colors = [
+      Color(0xFFC4161C), Color(0xFF6D4CC2), Color(0xFF555555),
+      Color(0xFF00703C), Color(0xFF1F5FA8), Color(0xFFA3480F),
+    ];
+    return colors[hash.abs() % colors.length];
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final roles = [null, UserRole.treasurer, UserRole.board, UserRole.president];
+    return Container(
+      decoration: const BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.vertical(top: Radius.circular(32)),
+      ),
+      padding: const EdgeInsets.fromLTRB(24, 12, 24, 32),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Center(child: Container(
+            width: 44, height: 5,
+            decoration: BoxDecoration(color: const Color(0xFFD6D6D6), borderRadius: BorderRadius.circular(3)),
+          )),
+          const SizedBox(height: 16),
+          Row(
+            children: [
+              Container(
+                width: 48, height: 48,
+                decoration: BoxDecoration(color: _avatarColor, borderRadius: BorderRadius.circular(24)),
+                alignment: Alignment.center,
+                child: Text(_initials, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: Colors.white, fontFamily: MuscFonts.text)),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text("Rôle de ${widget.member.fullName}",
+                        style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w700, color: Color(0xFF111111), fontFamily: MuscFonts.text)),
+                    const Text('Un seul rôle par personne',
+                        style: TextStyle(fontSize: 13, color: Color(0xFF555555), fontFamily: MuscFonts.text)),
+                  ],
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 8),
+          ...roles.map((role) {
+            final selected = _selected == role;
+            return GestureDetector(
+              onTap: () => setState(() => _selected = role),
+              child: Container(
+                color: Colors.transparent,
+                child: Column(
+                  children: [
+                    Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 12),
+                      child: Row(
+                        children: [
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(_roleLabel(role), style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: Color(0xFF111111), fontFamily: MuscFonts.text)),
+                                Text(_roleDesc(role), style: const TextStyle(fontSize: 13, color: Color(0xFF555555), fontFamily: MuscFonts.text)),
+                              ],
+                            ),
+                          ),
+                          Container(
+                            width: 26, height: 26,
+                            decoration: BoxDecoration(
+                              shape: BoxShape.circle,
+                              border: Border.all(
+                                color: selected ? Colors.black : const Color(0xFFBDBDBD),
+                                width: selected ? 8 : 2,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    const Divider(height: 1, color: Color(0xFFEEEEEE)),
+                  ],
+                ),
+              ),
+            );
+          }),
+          const SizedBox(height: 16),
+          GestureDetector(
+            onTap: _confirm,
+            child: Container(
+              width: double.infinity, height: 56,
+              decoration: BoxDecoration(color: MuscColors.yellow, borderRadius: BorderRadius.circular(28)),
+              alignment: Alignment.center,
+              child: Text(
+                'Confirmer : ${_roleLabel(_selected)}',
+                style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: Colors.black, fontFamily: MuscFonts.text),
+              ),
+            ),
+          ),
+          const SizedBox(height: 12),
+          Text(
+            "${widget.member.firstName} sera prévenu(e) par une notification.",
+            textAlign: TextAlign.center,
+            style: const TextStyle(fontSize: 13, color: Color(0xFF555555), fontFamily: MuscFonts.text),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+// ─────────────────────────────────────────────── Role confirm (president) sheet
+
+class _RoleConfirmSheet extends StatefulWidget {
+  const _RoleConfirmSheet({required this.member, this.currentPresidentName, required this.ref});
+  final AppUser member;
+  final String? currentPresidentName;
+  final WidgetRef ref;
+
+  @override
+  State<_RoleConfirmSheet> createState() => _RoleConfirmSheetState();
+}
+
+class _RoleConfirmSheetState extends State<_RoleConfirmSheet> {
+  bool _loading = false;
+
+  Future<void> _confirm() async {
+    setState(() => _loading = true);
+    try {
+      await widget.ref.read(membershipRepositoryProvider).setRole(widget.member.uid, UserRole.president);
+      if (!mounted) return;
+      Navigator.pop(context);
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+        content: Text("${widget.member.firstName} est maintenant président(e) ✓",
+            style: const TextStyle(fontFamily: MuscFonts.text)),
+        backgroundColor: MuscColors.green,
+        behavior: SnackBarBehavior.floating,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+      ));
+    } catch (e) {
+      if (!mounted) return;
+      setState(() => _loading = false);
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+        content: Text(e.toString(), style: const TextStyle(fontFamily: MuscFonts.text)),
+        backgroundColor: MuscColors.redDark,
+        behavior: SnackBarBehavior.floating,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+      ));
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      decoration: const BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.vertical(top: Radius.circular(32)),
+      ),
+      padding: const EdgeInsets.fromLTRB(24, 12, 24, 32),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Center(child: Container(
+            width: 44, height: 5,
+            decoration: BoxDecoration(color: const Color(0xFFD6D6D6), borderRadius: BorderRadius.circular(3)),
+          )),
+          const SizedBox(height: 20),
+          Container(
+            width: 64, height: 64,
+            decoration: const BoxDecoration(shape: BoxShape.circle, color: Color(0xFFFFE3E4)),
+            alignment: Alignment.center,
+            child: const Icon(Icons.warning_rounded, size: 30, color: MuscColors.red),
+          ),
+          const SizedBox(height: 16),
+          Text(
+            'Nommer ${widget.member.fullName} président ?',
+            textAlign: TextAlign.center,
+            style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w700, color: Color(0xFF111111), fontFamily: MuscFonts.text),
+          ),
+          const SizedBox(height: 12),
+          RichText(
+            textAlign: TextAlign.center,
+            text: TextSpan(
+              style: const TextStyle(fontSize: 16, height: 1.5, color: Color(0xFF555555), fontFamily: MuscFonts.text),
               children: [
-                Container(
-                  width: 52,
-                  height: 52,
-                  decoration: BoxDecoration(
-                    color: _avatarColor,
-                    borderRadius: BorderRadius.circular(26),
+                const TextSpan(text: 'Il pourra changer les rôles et annuler des événements. '),
+                if (widget.currentPresidentName != null) ...[
+                  TextSpan(
+                    text: '${widget.currentPresidentName} redeviendra membre du bureau',
+                    style: const TextStyle(fontWeight: FontWeight.w700, color: Color(0xFF111111)),
                   ),
-                  alignment: Alignment.center,
-                  child: Text(
-                    _initials,
-                    style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: Colors.white, fontFamily: MuscFonts.text),
-                  ),
-                ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        member.fullName,
-                        style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: Color(0xFF111111), fontFamily: MuscFonts.text),
-                      ),
-                      if (member.profession != null && member.professionVisible) ...[
-                        const SizedBox(height: 2),
-                        Text(
-                          member.profession!,
-                          style: const TextStyle(fontSize: 13, color: Color(0xFF555555), fontFamily: MuscFonts.text),
-                        ),
-                      ],
-                    ],
-                  ),
-                ),
-                if (_roleLabel != null) ...[
-                  const SizedBox(width: 8),
-                  Container(
-                    height: 24,
-                    padding: const EdgeInsets.symmetric(horizontal: 10),
-                    decoration: BoxDecoration(
-                      color: _roleChipBg(),
-                      borderRadius: BorderRadius.circular(12),
-                    ),
-                    alignment: Alignment.center,
-                    child: Text(
-                      _roleLabel!,
-                      style: TextStyle(
-                        fontSize: 13,
-                        fontWeight: FontWeight.w700,
-                        color: _roleChipText(),
-                        fontFamily: MuscFonts.text,
-                      ),
-                    ),
-                  ),
+                  const TextSpan(text: ", car le club n'a qu'un président."),
                 ],
               ],
             ),
-            const SizedBox(height: 14),
-            Container(height: 1, color: Colors.black.withValues(alpha: 0.06)),
-            const SizedBox(height: 14),
-            Row(
-              children: [
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(member.city, style: const TextStyle(fontSize: 16, color: Color(0xFF111111), fontFamily: MuscFonts.text)),
-                      const SizedBox(height: 2),
-                      const Text('Ville', style: TextStyle(fontSize: 13, color: Color(0xFF555555), fontFamily: MuscFonts.text)),
-                    ],
-                  ),
-                ),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        member.memberSince != null ? '${member.memberSince!.year}' : '—',
-                        style: const TextStyle(fontSize: 16, color: Color(0xFF111111), fontFamily: MuscFonts.text),
-                      ),
-                      const SizedBox(height: 2),
-                      const Text('Membre depuis', style: TextStyle(fontSize: 13, color: Color(0xFF555555), fontFamily: MuscFonts.text)),
-                    ],
-                  ),
-                ),
-                if (member.whatsappNumber != null && member.whatsappVisible)
-                  GestureDetector(
-                    onTap: () {
-                      final cleaned = member.whatsappNumber!.replaceAll(RegExp(r'[^\d+]'), '');
-                      launchUrl(Uri.parse('https://wa.me/$cleaned'));
-                    },
-                    child: Container(
-                      width: 48,
-                      height: 48,
-                      decoration: const BoxDecoration(shape: BoxShape.circle, color: MuscColors.green),
-                      alignment: Alignment.center,
-                      child: const Icon(Icons.chat_rounded, size: 20, color: Colors.white),
-                    ),
-                  )
-                else
-                  const Text('Pas de WhatsApp', style: TextStyle(fontSize: 13, color: Color(0xFF555555), fontFamily: MuscFonts.text)),
-              ],
+          ),
+          const SizedBox(height: 20),
+          GestureDetector(
+            onTap: _loading ? null : _confirm,
+            child: Container(
+              width: double.infinity, height: 56,
+              decoration: BoxDecoration(color: Colors.black, borderRadius: BorderRadius.circular(28)),
+              alignment: Alignment.center,
+              child: _loading
+                  ? const SizedBox(width: 24, height: 24, child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2))
+                  : const Text('Oui, nommer président', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: Colors.white, fontFamily: MuscFonts.text)),
             ),
-          ],
-        ),
+          ),
+          const SizedBox(height: 8),
+          GestureDetector(
+            onTap: () => Navigator.pop(context),
+            child: Container(
+              height: 48,
+              alignment: Alignment.center,
+              child: const Text('Annuler',
+                  style: TextStyle(fontSize: 16, decoration: TextDecoration.underline, color: Color(0xFF111111), fontFamily: MuscFonts.text)),
+            ),
+          ),
+          const SizedBox(height: 8),
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+            decoration: BoxDecoration(color: const Color(0xFFF4F4F4), borderRadius: BorderRadius.circular(18)),
+            child: const Text(
+              "Le super admin n'est pas un rôle qu'on donne : il est fixé à l'installation de l'app et n'apparaît pas dans la liste.",
+              style: TextStyle(fontSize: 13, height: 1.5, color: Color(0xFF555555), fontFamily: MuscFonts.text),
+            ),
+          ),
+        ],
       ),
     );
   }
