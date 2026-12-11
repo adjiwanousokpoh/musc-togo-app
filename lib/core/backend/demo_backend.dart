@@ -866,12 +866,64 @@ class DemoBackend implements AuthRepository, UserRepository, MembershipRepositor
     // Evenements
 
     for (final event in [
+      // ── Passés ────────────────────────────────────────────────────────────
+      ClubEvent(
+        id: 'projection-aston-villa',
+        title: 'Projection : Man United vs Aston Villa',
+        type: EventType.screening,
+        audience: Audience.members,
+        startsAt: days(-25).copyWith(hour: 15, minute: 0),
+        location: 'Tropic Bar, Lomé',
+        capacity: 60,
+        description:
+            'Man United se déplace à Villa Park pour ce choc de Premier League. '
+            'Venez supporter les Red Devils entre fans. Entrée libre pour les membres.',
+      ),
+      ClubEvent(
+        id: 'reunion-novembre',
+        title: 'Réunion mensuelle de novembre',
+        type: EventType.meeting,
+        audience: Audience.members,
+        startsAt: days(-11).copyWith(hour: 15, minute: 0),
+        location: 'Siège du club, Lomé',
+        capacity: 30,
+        description:
+            'Point sur les cotisations, bilan des activités du mois et '
+            'préparation de l\'assemblée générale de décembre.',
+      ),
+      ClubEvent(
+        id: 'sortie-plage-dec',
+        title: 'Sortie plage du club',
+        type: EventType.outing,
+        audience: Audience.members,
+        startsAt: days(-4).copyWith(hour: 9, minute: 0),
+        location: 'Plage de Lomé, départ devant le siège',
+        capacity: 40,
+        description:
+            'Journée détente entre supporters : foot sur le sable, repas partagé '
+            'et photos du club. Venez avec votre maillot.',
+      ),
+      // ── Aujourd'hui ───────────────────────────────────────────────────────
+      ClubEvent(
+        id: 'projection-bournemouth',
+        title: 'Projection : Man United vs Bournemouth',
+        type: EventType.screening,
+        audience: Audience.public,
+        startsAt: days(0).copyWith(hour: 20, minute: 0),
+        location: 'Tropic Bar, Lomé',
+        capacity: 60,
+        matchId: 'm1',
+        description:
+            'Man United reçoit Bournemouth à Old Trafford ce soir. '
+            'Entrée libre pour tous, membres et sympathisants bienvenus.',
+      ),
+      // ── À venir ───────────────────────────────────────────────────────────
       ClubEvent(
         id: 'projection-m1',
         title: 'Projection : Man United vs Manchester City',
         type: EventType.screening,
         audience: Audience.public,
-        startsAt: days(3),
+        startsAt: days(3).copyWith(hour: 16, minute: 0),
         location: 'Tropic Bar, Lomé',
         capacity: 60,
         matchId: 'm1',
@@ -880,62 +932,29 @@ class DemoBackend implements AuthRepository, UserRepository, MembershipRepositor
             'Entrée gratuite pour les membres. Réservez votre place.',
       ),
       ClubEvent(
-        id: 'projection-m3',
-        title: 'Projection : Man United vs Tottenham (Coupe)',
-        type: EventType.screening,
-        audience: Audience.members,
-        startsAt: days(10),
-        location: 'Tropic Bar, Lomé',
-        capacity: 50,
-        matchId: 'm3',
-        description: 'Demi-finale de la Carabao Cup. Réservé aux membres.',
-      ),
-      ClubEvent(
-        id: 'sortie-kpalime',
-        title: 'Sortie détente à Kpalimé',
+        id: 'sortie-noel',
+        title: 'Sortie de Noël du club',
         type: EventType.outing,
         audience: Audience.members,
-        startsAt: days(20),
+        startsAt: days(11).copyWith(hour: 9, minute: 0),
         location: 'Cascade de Kpalimé',
         capacity: 25,
         priceXof: 5000,
         description:
-            'Sortie entre supporters ! Transport en bus depuis Lomé. '
-            'Pique-nique inclus. Inscription auprès du bureau.',
+            'Sortie entre supporters pour célébrer Noël ! Transport en bus depuis Lomé. '
+            'Pique-nique inclus. Inscription auprès du bureau avant le 18 déc.',
       ),
       ClubEvent(
         id: 'ag-annuelle',
         title: 'Assemblée générale annuelle 2026',
         type: EventType.generalAssembly,
         audience: Audience.members,
-        startsAt: days(18),
+        startsAt: days(17).copyWith(hour: 15, minute: 0),
         location: 'Hôtel Onomo, Lomé',
         capacity: 100,
         description:
             'Bilan moral et financier, renouvellement du bureau, projets 2027. '
             'Présence obligatoire pour les membres du bureau. Carte de membre requise.',
-      ),
-      ClubEvent(
-        id: 'rencontre-sociale',
-        title: 'Action sociale : visite à l\'orphelinat',
-        type: EventType.social,
-        audience: Audience.members,
-        startsAt: days(25),
-        location: 'Orphelinat Espoir, Lomé',
-        capacity: 30,
-        description:
-            'Le MUSC TOGO rend visite aux enfants de l\'orphelinat Espoir. '
-            'Apportez des dons (vêtements, fournitures scolaires, jouets).',
-      ),
-      ClubEvent(
-        id: 'reunion-bureau',
-        title: 'Réunion du bureau',
-        type: EventType.meeting,
-        audience: Audience.members,
-        startsAt: days(5),
-        location: 'En ligne (WhatsApp)',
-        capacity: 10,
-        description: 'Point sur l\'organisation de l\'AG et les finances.',
       ),
     ]) {
       _events[event.id] = event;

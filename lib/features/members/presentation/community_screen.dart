@@ -17,7 +17,7 @@ class CommunityScreen extends ConsumerStatefulWidget {
 }
 
 class _CommunityScreenState extends ConsumerState<CommunityScreen> {
-  int _tab = 0; // 0 = Tous, 1 = Bureau, 2 = Ma ville
+  int _tab = 0;
   final _search = TextEditingController();
 
   @override
@@ -26,9 +26,19 @@ class _CommunityScreenState extends ConsumerState<CommunityScreen> {
     super.dispose();
   }
 
+  bool get _isBureau {
+    final user = ref.watch(currentUserProvider).value;
+    return user != null &&
+        (user.role == UserRole.board ||
+            user.role == UserRole.treasurer ||
+            user.role == UserRole.president ||
+            user.role == UserRole.superadmin);
+  }
+
   @override
   Widget build(BuildContext context) {
     final currentUser = ref.watch(currentUserProvider).value;
+    final isBureau = _isBureau;
 
     return AnnotatedRegion<SystemUiOverlayStyle>(
       value: const SystemUiOverlayStyle(
@@ -41,23 +51,15 @@ class _CommunityScreenState extends ConsumerState<CommunityScreen> {
         backgroundColor: Colors.white,
         body: SafeArea(
           child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              _buildHeader(context),
+              _buildHeader(isBureau),
               const SizedBox(height: 16),
-              _buildTabs(),
+              _buildTabs(isBureau),
               const SizedBox(height: 16),
-              if (_tab != 1) _buildSearchBar(),
-              if (_tab != 1) const SizedBox(height: 16),
-              Expanded(
-                child: _tab == 1
-                    ? _BureauOrgChart(ref: ref)
-                    : _MemberList(
-                        ref: ref,
-                        tab: _tab,
-                        query: _search.text,
-                        currentCity: currentUser?.city,
-                      ),
-              ),
+              if (_tab != 1 && _tab != 3) _buildSearchBar(),
+              if (_tab != 1 && _tab != 3) const SizedBox(height: 16),
+              Expanded(child: _buildBody(currentUser, isBureau)),
             ],
           ),
         ),
@@ -65,50 +67,60 @@ class _CommunityScreenState extends ConsumerState<CommunityScreen> {
     );
   }
 
-  Widget _buildHeader(BuildContext context) {
+  Widget _buildHeader(bool isBureau) {
     return Padding(
-      padding: const EdgeInsets.only(left: 24, right: 24, top: 8),
+      padding: const EdgeInsets.only(left: 24, right: 24, top: 48),
       child: Row(
+        crossAxisAlignment: CrossAxisAlignment.center,
         children: [
-          GestureDetector(
-            onTap: () => context.pop(),
-            child: Container(
-              width: 48,
-              height: 48,
-              decoration: const BoxDecoration(shape: BoxShape.circle, color: Colors.black),
-              alignment: Alignment.center,
-              child: const Icon(Icons.chevron_left_rounded, size: 22, color: Colors.white),
-            ),
-          ),
-          const SizedBox(width: 12),
-          const Expanded(
+          Expanded(
             child: Text(
               'Ma communauté',
-              style: TextStyle(fontSize: 24, fontWeight: FontWeight.w700, color: Color(0xFF111111), fontFamily: MuscFonts.text),
+              style: const TextStyle(
+                fontSize: 28,
+                fontWeight: FontWeight.w700,
+                height: 1.2,
+                color: Color(0xFF111111),
+                fontFamily: MuscFonts.text,
+              ),
             ),
           ),
+          if (isBureau) ...[
+            const SizedBox(width: 8),
+            Container(
+              height: 32,
+              padding: const EdgeInsets.symmetric(horizontal: 12),
+              decoration: BoxDecoration(
+                color: Colors.black,
+                borderRadius: BorderRadius.circular(16),
+              ),
+              child: const Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Icon(Icons.shield_rounded, size: 14, color: MuscColors.yellow),
+                  SizedBox(width: 6),
+                  Text(
+                    'Bureau',
+                    style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: Colors.white, fontFamily: MuscFonts.text),
+                  ),
+                ],
+              ),
+            ),
+          ],
         ],
       ),
     );
   }
 
-  Widget _buildTabs() {
+  Widget _buildTabs(bool isBureau) {
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 24),
       child: StreamBuilder<List<AppUser>>(
         stream: ref.watch(userRepositoryProvider).watchAllMembers(),
         builder: (context, snapshot) {
-          final members = snapshot.data ?? [];
-          final currentUser = ref.watch(currentUserProvider).value;
-          final bureauCount = members.where((m) => m.role != null).length;
-          final cityCount = currentUser != null
-              ? members.where((m) => m.city.toLowerCase() == currentUser.city.toLowerCase()).length
-              : 0;
-          final tabs = [
-            'TOUS (${members.length})',
-            'BUREAU ($bureauCount)',
-            'MA VILLE ($cityCount)',
-          ];
+          final tabLabels = isBureau
+              ? ['Tous', 'Bureau', 'Ma ville', null]
+              : ['Tous', 'Bureau', 'Ma ville'];
 
           return Container(
             height: 52,
@@ -118,38 +130,73 @@ class _CommunityScreenState extends ConsumerState<CommunityScreen> {
             ),
             padding: const EdgeInsets.all(4),
             child: Row(
-              children: List.generate(3, (i) {
-                final active = i == _tab;
-                return Expanded(
-                  child: GestureDetector(
-                    onTap: () => setState(() => _tab = i),
-                    child: Container(
-                      decoration: BoxDecoration(
-                        color: active ? Colors.white : Colors.transparent,
-                        borderRadius: BorderRadius.circular(22),
-                        boxShadow: active
-                            ? [BoxShadow(color: Colors.black.withValues(alpha: 0.12), blurRadius: 8, offset: const Offset(0, 2))]
-                            : null,
-                      ),
-                      alignment: Alignment.center,
-                      child: Text(
-                        tabs[i],
-                        style: TextStyle(
-                          fontSize: 13,
-                          fontWeight: FontWeight.w700,
-                          letterSpacing: 0.06 * 13,
-                          color: active ? const Color(0xFF111111) : const Color(0xFF6B7280),
-                          fontFamily: MuscFonts.text,
-                        ),
-                      ),
-                    ),
+              children: [
+                for (int i = 0; i < tabLabels.length; i++)
+                  Expanded(
+                    child: tabLabels[i] == null
+                        ? _pendingTabBuilder()
+                        : _tabPill(i, tabLabels[i]!),
                   ),
-                );
-              }),
+              ],
             ),
           );
         },
       ),
+    );
+  }
+
+  Widget _tabPill(int index, String label, {int pending = 0}) {
+    final active = _tab == index;
+    return GestureDetector(
+      onTap: () => setState(() => _tab = index),
+      child: Container(
+        decoration: BoxDecoration(
+          color: active ? Colors.white : Colors.transparent,
+          borderRadius: BorderRadius.circular(22),
+          boxShadow: active
+              ? [BoxShadow(color: Colors.black.withValues(alpha: 0.12), blurRadius: 8, offset: const Offset(0, 2))]
+              : null,
+        ),
+        alignment: Alignment.center,
+        child: Row(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Text(
+              label,
+              style: TextStyle(
+                fontSize: 13,
+                fontWeight: FontWeight.w700,
+                color: active ? const Color(0xFF111111) : const Color(0xFF6B7280),
+                fontFamily: MuscFonts.text,
+              ),
+            ),
+            if (pending > 0) ...[
+              const SizedBox(width: 4),
+              Container(
+                constraints: const BoxConstraints(minWidth: 20),
+                height: 20,
+                padding: const EdgeInsets.symmetric(horizontal: 4),
+                decoration: BoxDecoration(
+                  color: MuscColors.red,
+                  borderRadius: BorderRadius.circular(10),
+                ),
+                alignment: Alignment.center,
+                child: Text(
+                  '$pending',
+                  style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: Colors.white, fontFamily: MuscFonts.text),
+                ),
+              ),
+            ],
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _pendingTabBuilder() {
+    return StreamBuilder<List<AppUser>>(
+      stream: ref.watch(membershipRepositoryProvider).watchPendingRequests(),
+      builder: (_, snapshot) => _tabPill(3, 'Adhésions', pending: snapshot.data?.length ?? 0),
     );
   }
 
@@ -186,9 +233,21 @@ class _CommunityScreenState extends ConsumerState<CommunityScreen> {
       ),
     );
   }
+
+  Widget _buildBody(AppUser? currentUser, bool isBureau) {
+    if (_tab == 1) return _BureauOrgChart(ref: ref);
+    if (_tab == 3 && isBureau) return _PendingRequestsTab(ref: ref);
+
+    return _MemberList(
+      ref: ref,
+      tab: _tab,
+      query: _search.text,
+      currentCity: currentUser?.city,
+    );
+  }
 }
 
-// ─────────────────────────────────────── Member list (tab 0 = all, tab 2 = city)
+// ─────────────────────────────────────────────────────────────── Member list
 
 class _MemberList extends StatelessWidget {
   const _MemberList({required this.ref, required this.tab, required this.query, this.currentCity});
@@ -215,12 +274,10 @@ class _MemberList extends StatelessWidget {
           }).toList();
         }
 
-        if (members.isEmpty) {
-          return _EmptyState(query: query);
-        }
+        if (members.isEmpty) return _EmptyState(query: query);
 
         return ListView.builder(
-          padding: const EdgeInsets.symmetric(horizontal: 24),
+          padding: const EdgeInsets.fromLTRB(24, 0, 24, 100),
           itemCount: members.length,
           itemBuilder: (context, i) => Padding(
             padding: const EdgeInsets.only(bottom: 16),
@@ -256,12 +313,26 @@ class _MemberCard extends StatelessWidget {
   }
 
   String? get _roleLabel => switch (member.role) {
-        UserRole.superadmin => 'Président',
+        UserRole.superadmin => 'Présidente',
         UserRole.president => 'Président',
         UserRole.board => 'Bureau',
         UserRole.treasurer => 'Trésorier',
         null => null,
       };
+
+  Color _roleChipBg() {
+    if (member.role == UserRole.superadmin || member.role == UserRole.president) {
+      return MuscColors.green;
+    }
+    return MuscColors.yellow;
+  }
+
+  Color _roleChipText() {
+    if (member.role == UserRole.superadmin || member.role == UserRole.president) {
+      return Colors.white;
+    }
+    return Colors.black;
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -269,7 +340,7 @@ class _MemberCard extends StatelessWidget {
       onTap: () => context.push(Routes.memberDetail, extra: member),
       child: Container(
         decoration: BoxDecoration(
-          color: MuscColors.black,
+          color: const Color(0xFFF4F4F4),
           borderRadius: BorderRadius.circular(28),
         ),
         padding: const EdgeInsets.all(16),
@@ -297,26 +368,25 @@ class _MemberCard extends StatelessWidget {
                     children: [
                       Text(
                         member.fullName,
-                        style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: Colors.white, fontFamily: MuscFonts.text),
+                        style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: Color(0xFF111111), fontFamily: MuscFonts.text),
                       ),
                       if (member.profession != null && member.professionVisible) ...[
                         const SizedBox(height: 2),
                         Text(
                           member.profession!,
-                          style: TextStyle(fontSize: 13, color: Colors.white.withValues(alpha: 0.6), fontFamily: MuscFonts.text),
+                          style: const TextStyle(fontSize: 13, color: Color(0xFF555555), fontFamily: MuscFonts.text),
                         ),
                       ],
                     ],
                   ),
                 ),
-                if (_roleLabel != null)
+                if (_roleLabel != null) ...[
+                  const SizedBox(width: 8),
                   Container(
                     height: 24,
                     padding: const EdgeInsets.symmetric(horizontal: 10),
                     decoration: BoxDecoration(
-                      color: member.role == UserRole.superadmin || member.role == UserRole.president
-                          ? MuscColors.green
-                          : MuscColors.yellow,
+                      color: _roleChipBg(),
                       borderRadius: BorderRadius.circular(12),
                     ),
                     alignment: Alignment.center,
@@ -325,17 +395,16 @@ class _MemberCard extends StatelessWidget {
                       style: TextStyle(
                         fontSize: 13,
                         fontWeight: FontWeight.w700,
-                        color: member.role == UserRole.superadmin || member.role == UserRole.president
-                            ? Colors.white
-                            : Colors.black,
+                        color: _roleChipText(),
                         fontFamily: MuscFonts.text,
                       ),
                     ),
                   ),
+                ],
               ],
             ),
             const SizedBox(height: 14),
-            Container(height: 1, color: Colors.white.withValues(alpha: 0.14)),
+            Container(height: 1, color: Colors.black.withValues(alpha: 0.06)),
             const SizedBox(height: 14),
             Row(
               children: [
@@ -343,9 +412,9 @@ class _MemberCard extends StatelessWidget {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(member.city, style: const TextStyle(fontSize: 16, color: Colors.white, fontFamily: MuscFonts.text)),
+                      Text(member.city, style: const TextStyle(fontSize: 16, color: Color(0xFF111111), fontFamily: MuscFonts.text)),
                       const SizedBox(height: 2),
-                      Text('Ville', style: TextStyle(fontSize: 13, color: Colors.white.withValues(alpha: 0.6), fontFamily: MuscFonts.text)),
+                      const Text('Ville', style: TextStyle(fontSize: 13, color: Color(0xFF555555), fontFamily: MuscFonts.text)),
                     ],
                   ),
                 ),
@@ -355,26 +424,29 @@ class _MemberCard extends StatelessWidget {
                     children: [
                       Text(
                         member.memberSince != null ? '${member.memberSince!.year}' : '—',
-                        style: const TextStyle(fontSize: 16, color: Colors.white, fontFamily: MuscFonts.text),
+                        style: const TextStyle(fontSize: 16, color: Color(0xFF111111), fontFamily: MuscFonts.text),
                       ),
                       const SizedBox(height: 2),
-                      Text('Membre depuis', style: TextStyle(fontSize: 13, color: Colors.white.withValues(alpha: 0.6), fontFamily: MuscFonts.text)),
+                      const Text('Membre depuis', style: TextStyle(fontSize: 13, color: Color(0xFF555555), fontFamily: MuscFonts.text)),
                     ],
                   ),
                 ),
                 if (member.whatsappNumber != null && member.whatsappVisible)
                   GestureDetector(
-                    onTap: () => _openWhatsApp(member.whatsappNumber!),
+                    onTap: () {
+                      final cleaned = member.whatsappNumber!.replaceAll(RegExp(r'[^\d+]'), '');
+                      launchUrl(Uri.parse('https://wa.me/$cleaned'));
+                    },
                     child: Container(
-                      width: 44,
-                      height: 44,
+                      width: 48,
+                      height: 48,
                       decoration: const BoxDecoration(shape: BoxShape.circle, color: MuscColors.green),
                       alignment: Alignment.center,
                       child: const Icon(Icons.chat_rounded, size: 20, color: Colors.white),
                     ),
                   )
                 else
-                  Text('Pas de WhatsApp', style: TextStyle(fontSize: 13, color: Colors.white.withValues(alpha: 0.6), fontFamily: MuscFonts.text)),
+                  const Text('Pas de WhatsApp', style: TextStyle(fontSize: 13, color: Color(0xFF555555), fontFamily: MuscFonts.text)),
               ],
             ),
           ],
@@ -382,14 +454,9 @@ class _MemberCard extends StatelessWidget {
       ),
     );
   }
-
-  void _openWhatsApp(String number) {
-    final cleaned = number.replaceAll(RegExp(r'[^\d+]'), '');
-    launchUrl(Uri.parse('https://wa.me/$cleaned'));
-  }
 }
 
-// ─────────────────────────────────────── Bureau org chart (tab 1)
+// ─────────────────────────────────────────────────────────────── Bureau chart
 
 class _BureauOrgChart extends StatelessWidget {
   const _BureauOrgChart({required this.ref});
@@ -413,19 +480,14 @@ class _BureauOrgChart extends StatelessWidget {
         final others = bureau.where((m) => m.role != UserRole.superadmin && m.role != UserRole.president).toList();
 
         return SingleChildScrollView(
-          padding: const EdgeInsets.symmetric(horizontal: 24),
+          padding: const EdgeInsets.fromLTRB(24, 0, 24, 100),
           child: Column(
             children: [
               Container(
                 width: double.infinity,
-                padding: const EdgeInsets.all(24),
+                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 24),
                 decoration: BoxDecoration(
                   borderRadius: BorderRadius.circular(28),
-                  image: const DecorationImage(
-                    image: AssetImage('assets/dotted_bg.png'),
-                    repeat: ImageRepeat.repeat,
-                    opacity: 0.12,
-                  ),
                   color: const Color(0xFFFAFAFA),
                 ),
                 child: Column(
@@ -434,12 +496,17 @@ class _BureauOrgChart extends StatelessWidget {
                       _OrgChartItem(member: president.first, size: 88, fontSize: 28, isPresident: true),
                       if (others.isNotEmpty) ...[
                         Container(width: 2, height: 20, color: const Color(0xFFEDEDED)),
-                        Wrap(
-                          alignment: WrapAlignment.center,
-                          spacing: 16,
-                          runSpacing: 16,
-                          children: others.map((m) => _OrgChartItem(member: m, size: 76, fontSize: 22)).toList(),
+                        Row(
+                          mainAxisAlignment: MainAxisAlignment.spaceAround,
+                          children: others.take(3).map((m) => _OrgChartItem(member: m, size: 76, fontSize: 20)).toList(),
                         ),
+                        if (others.length > 3) ...[
+                          const SizedBox(height: 12),
+                          Row(
+                            mainAxisAlignment: MainAxisAlignment.spaceAround,
+                            children: others.skip(3).map((m) => _OrgChartItem(member: m, size: 76, fontSize: 20)).toList(),
+                          ),
+                        ],
                       ],
                     ],
                   ],
@@ -476,13 +543,8 @@ class _OrgChartItem extends StatelessWidget {
   Color get _bgColor {
     final hash = member.uid.hashCode;
     const colors = [
-      Color(0xFFCFF0D9),
-      Color(0xFFE3DBFA),
-      Color(0xFFFFF6A8),
-      Color(0xFFFCDDE8),
-      Color(0xFFD9ECFF),
-      Color(0xFFFFE2CC),
-      Color(0xFFEDEDED),
+      Color(0xFFCFF0D9), Color(0xFFE3DBFA), Color(0xFFFFF6A8),
+      Color(0xFFFCDDE8), Color(0xFFD9ECFF), Color(0xFFFFE2CC), Color(0xFFEDEDED),
     ];
     return colors[hash.abs() % colors.length];
   }
@@ -490,19 +552,14 @@ class _OrgChartItem extends StatelessWidget {
   Color get _textColor {
     final hash = member.uid.hashCode;
     const colors = [
-      Color(0xFF00703C),
-      Color(0xFF5B3FB3),
-      Color(0xFF6B5E00),
-      Color(0xFFC21866),
-      Color(0xFF1F5FA8),
-      Color(0xFFA3480F),
-      Color(0xFF333333),
+      Color(0xFF00703C), Color(0xFF5B3FB3), Color(0xFF6B5E00),
+      Color(0xFFC21866), Color(0xFF1F5FA8), Color(0xFFA3480F), Color(0xFF333333),
     ];
     return colors[hash.abs() % colors.length];
   }
 
   String get _roleLabel => switch (member.role) {
-        UserRole.superadmin => 'Président',
+        UserRole.superadmin => 'Présidente',
         UserRole.president => 'Président',
         UserRole.board => 'Bureau',
         UserRole.treasurer => 'Trésorier',
@@ -572,7 +629,295 @@ class _OrgChartItem extends StatelessWidget {
   }
 }
 
-// ─────────────────────────────────────── Empty state
+// ─────────────────────────────────────────────────── Pending requests (tab 3)
+
+class _PendingRequestsTab extends StatefulWidget {
+  const _PendingRequestsTab({required this.ref});
+  final WidgetRef ref;
+
+  @override
+  State<_PendingRequestsTab> createState() => _PendingRequestsTabState();
+}
+
+class _PendingRequestsTabState extends State<_PendingRequestsTab> {
+  final Set<String> _loading = {};
+
+  Future<void> _approve(AppUser user) async {
+    setState(() => _loading.add(user.uid));
+    try {
+      final number = await widget.ref.read(membershipRepositoryProvider).approve(user.uid);
+      if (!mounted) return;
+      _showSnack('${user.firstName} est maintenant membre${number != null ? ' · $number' : ''} ✓', success: true);
+    } catch (e) {
+      if (!mounted) return;
+      _showSnack(e.toString());
+    } finally {
+      if (mounted) setState(() => _loading.remove(user.uid));
+    }
+  }
+
+  Future<void> _refuse(AppUser user) async {
+    final reason = await _askReason(user);
+    if (reason == null || !mounted) return;
+    setState(() => _loading.add(user.uid));
+    try {
+      await widget.ref.read(membershipRepositoryProvider).refuse(user.uid, reason: reason);
+      if (!mounted) return;
+      _showSnack('Demande de ${user.firstName} refusée.', success: false);
+    } catch (e) {
+      if (!mounted) return;
+      _showSnack(e.toString());
+    } finally {
+      if (mounted) setState(() => _loading.remove(user.uid));
+    }
+  }
+
+  Future<String?> _askReason(AppUser user) async {
+    String reason = '';
+    return showDialog<String>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+        title: Text('Refuser ${user.firstName} ${user.lastName}',
+            style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700, fontFamily: MuscFonts.text)),
+        content: Column(mainAxisSize: MainAxisSize.min, children: [
+          const Text('Indiquez un motif (obligatoire). Le demandeur le recevra.',
+              style: TextStyle(fontSize: 14, color: Color(0xFF555555), fontFamily: MuscFonts.text)),
+          const SizedBox(height: 12),
+          TextField(
+            autofocus: true,
+            maxLines: 3,
+            decoration: InputDecoration(
+              hintText: 'Ex : informations incomplètes…',
+              border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
+              contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+            ),
+            style: const TextStyle(fontSize: 14, fontFamily: MuscFonts.text),
+            onChanged: (v) => reason = v.trim(),
+          ),
+        ]),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Annuler')),
+          TextButton(
+            onPressed: () {
+              if (reason.isEmpty) return;
+              Navigator.pop(ctx, reason);
+            },
+            child: const Text('Refuser', style: TextStyle(color: Color(0xFFC4161C))),
+          ),
+        ],
+      ),
+    );
+  }
+
+  void _showSnack(String msg, {bool success = false}) {
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+      content: Text(msg, style: const TextStyle(fontFamily: MuscFonts.text)),
+      backgroundColor: success ? MuscColors.green : MuscColors.redDark,
+      behavior: SnackBarBehavior.floating,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+    ));
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return StreamBuilder<List<AppUser>>(
+      stream: widget.ref.watch(membershipRepositoryProvider).watchPendingRequests(),
+      builder: (context, snapshot) {
+        final requests = snapshot.data ?? [];
+
+        if (requests.isEmpty) {
+          return Center(
+            child: Padding(
+              padding: const EdgeInsets.all(48),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Container(
+                    width: 72,
+                    height: 72,
+                    decoration: const BoxDecoration(shape: BoxShape.circle, color: Color(0xFFF0F0F0)),
+                    alignment: Alignment.center,
+                    child: const Icon(Icons.how_to_reg_outlined, size: 36, color: Color(0xFFAAAAAA)),
+                  ),
+                  const SizedBox(height: 20),
+                  const Text('Aucune demande en attente',
+                      style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700, color: Color(0xFF111111), fontFamily: MuscFonts.text)),
+                  const SizedBox(height: 8),
+                  const Text('Toutes les demandes ont été traitées.',
+                      textAlign: TextAlign.center,
+                      style: TextStyle(fontSize: 14, color: Color(0xFF888888), fontFamily: MuscFonts.text)),
+                ],
+              ),
+            ),
+          );
+        }
+
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 24),
+              child: RichText(
+                text: TextSpan(
+                  style: const TextStyle(fontSize: 16, color: Color(0xFF111111), fontFamily: MuscFonts.text),
+                  children: [
+                    TextSpan(
+                      text: '${requests.length} demande${requests.length > 1 ? 's' : ''} d\'adhésion',
+                      style: const TextStyle(fontWeight: FontWeight.w700),
+                    ),
+                    const TextSpan(text: " attendent une réponse. Le bureau, la présidente et le super admin peuvent répondre."),
+                  ],
+                ),
+              ),
+            ),
+            const SizedBox(height: 16),
+            Expanded(
+              child: ListView.builder(
+                padding: const EdgeInsets.fromLTRB(24, 0, 24, 100),
+                itemCount: requests.length,
+                itemBuilder: (context, i) {
+                  final user = requests[i];
+                  final isLoading = _loading.contains(user.uid);
+                  return Padding(
+                    padding: const EdgeInsets.only(bottom: 16),
+                    child: _ApplicationCard(
+                      user: user,
+                      isLoading: isLoading,
+                      onApprove: () => _approve(user),
+                      onRefuse: () => _refuse(user),
+                    ),
+                  );
+                },
+              ),
+            ),
+          ],
+        );
+      },
+    );
+  }
+}
+
+class _ApplicationCard extends StatelessWidget {
+  const _ApplicationCard({required this.user, required this.isLoading, required this.onApprove, required this.onRefuse});
+  final AppUser user;
+  final bool isLoading;
+  final VoidCallback onApprove;
+  final VoidCallback onRefuse;
+
+  String get _initials {
+    final f = user.firstName.isNotEmpty ? user.firstName[0] : '';
+    final l = user.lastName.isNotEmpty ? user.lastName[0] : '';
+    return '$f$l'.toUpperCase();
+  }
+
+  Color get _avatarColor {
+    final hash = user.uid.hashCode;
+    const colors = [
+      Color(0xFF1F5FA8), Color(0xFFA3480F), Color(0xFF555555),
+      Color(0xFF00703C), Color(0xFFC4161C), Color(0xFF6D4CC2),
+    ];
+    return colors[hash.abs() % colors.length];
+  }
+
+  String get _timeAgo {
+    final req = user.membershipRequest;
+    if (req == null) return '';
+    final diff = DateTime.now().difference(req.requestedAt);
+    if (diff.inHours < 24) return 'Il y a ${diff.inHours} h';
+    if (diff.inDays == 1) return 'Hier';
+    return 'Il y a ${diff.inDays} jours';
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      decoration: BoxDecoration(
+        color: const Color(0xFFF4F4F4),
+        borderRadius: BorderRadius.circular(28),
+      ),
+      padding: const EdgeInsets.all(16),
+      child: Column(
+        children: [
+          Row(
+            children: [
+              Container(
+                width: 52,
+                height: 52,
+                decoration: BoxDecoration(
+                  color: _avatarColor,
+                  borderRadius: BorderRadius.circular(26),
+                ),
+                alignment: Alignment.center,
+                child: Text(
+                  _initials,
+                  style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: Colors.white, fontFamily: MuscFonts.text),
+                ),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      user.fullName,
+                      style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: Color(0xFF111111), fontFamily: MuscFonts.text),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      [if (user.profession != null) user.profession!, user.city].join(', '),
+                      style: const TextStyle(fontSize: 13, color: Color(0xFF555555), fontFamily: MuscFonts.text),
+                    ),
+                  ],
+                ),
+              ),
+              Text(_timeAgo, style: const TextStyle(fontSize: 13, color: Color(0xFF555555), fontFamily: MuscFonts.text)),
+            ],
+          ),
+          const SizedBox(height: 14),
+          if (isLoading)
+            const Center(child: SizedBox(width: 24, height: 24, child: CircularProgressIndicator(strokeWidth: 2)))
+          else
+            Row(
+              children: [
+                Expanded(
+                  child: GestureDetector(
+                    onTap: onApprove,
+                    child: Container(
+                      height: 48,
+                      decoration: BoxDecoration(
+                        color: MuscColors.yellow,
+                        borderRadius: BorderRadius.circular(24),
+                      ),
+                      alignment: Alignment.center,
+                      child: const Text('Valider', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: Colors.black, fontFamily: MuscFonts.text)),
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: GestureDetector(
+                    onTap: onRefuse,
+                    child: Container(
+                      height: 48,
+                      decoration: BoxDecoration(
+                        borderRadius: BorderRadius.circular(24),
+                        border: Border.all(color: const Color(0xFFCFCFCF), width: 1.5),
+                      ),
+                      alignment: Alignment.center,
+                      child: const Text('Refuser', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: Color(0xFF111111), fontFamily: MuscFonts.text)),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+// ─────────────────────────────────────────────────────────────── Empty state
 
 class _EmptyState extends StatelessWidget {
   const _EmptyState({required this.query});
@@ -604,7 +949,7 @@ class _EmptyState extends StatelessWidget {
             if (query.isNotEmpty) ...[
               const SizedBox(height: 8),
               const Text(
-                "Verifie l'orthographe ou cherche par ville ou profession.",
+                "Vérifie l'orthographe ou cherche par ville ou profession.",
                 textAlign: TextAlign.center,
                 style: TextStyle(fontSize: 13, height: 1.5, color: Color(0xFF555555), fontFamily: MuscFonts.text),
               ),
