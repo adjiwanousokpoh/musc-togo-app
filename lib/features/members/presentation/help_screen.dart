@@ -39,14 +39,14 @@ class HelpScreen extends StatelessWidget {
                 _ContactItem(
                   icon: Icons.phone_rounded,
                   title: 'Appeler le bureau',
-                  subtitle: '+228 90 00 69 23',
-                  onTap: () => launchUrl(Uri.parse('tel:+22890006923')),
+                  subtitle: '+228 [numéro du bureau]',
+                  onTap: () => launchUrl(Uri.parse('tel:+228')),
                 ),
                 const SizedBox(height: 8),
                 _ContactItem(
                   icon: Icons.email_rounded,
-                  title: 'Ecrire au bureau',
-                  subtitle: 'musctogo@example.com',
+                  title: 'Écrire au bureau',
+                  subtitle: '[e-mail de l\'association]',
                   onTap: () => launchUrl(Uri.parse('mailto:musctogo@example.com')),
                 ),
                 const SizedBox(height: 24),
@@ -57,22 +57,23 @@ class HelpScreen extends StatelessWidget {
                 const SizedBox(height: 12),
                 const _FaqItem(
                   question: 'Comment payer ma cotisation ?',
-                  answer: "Remets ta cotisation en especes a un tresorier. Il l'enregistre dans l'app : ton statut passe a jour et tu recois ton recu.",
+                  answer: "Remets ta cotisation en espèces à un trésorier. Il l'enregistre dans l'app : ton statut passe à jour et tu reçois ton reçu.",
+                  initiallyExpanded: true,
                 ),
                 const SizedBox(height: 8),
                 const _FaqItem(
                   question: "Ma carte ne s'affiche pas",
-                  answer: 'Verifie que ta cotisation est a jour. Si le probleme persiste, contacte le bureau.',
+                  answer: 'Vérifie que ta cotisation est à jour. Si le problème persiste, contacte le bureau.',
                 ),
                 const SizedBox(height: 8),
                 const _FaqItem(
-                  question: 'Comment changer de numero ?',
-                  answer: 'Pour changer de numero de telephone, contacte le bureau. Ils mettront a jour ton compte.',
+                  question: 'Comment changer de numéro ?',
+                  answer: 'Pour changer de numéro de téléphone, contacte le bureau. Ils mettront à jour ton compte.',
                 ),
                 const SizedBox(height: 8),
                 const _FaqItem(
-                  question: 'Je ne recois pas le code',
-                  answer: 'Verifie tes spams. Si tu ne recois toujours rien, essaie avec une autre adresse e-mail ou contacte le bureau.',
+                  question: 'Je ne reçois pas le code',
+                  answer: 'Vérifie tes spams. Si tu ne reçois toujours rien, essaie avec une autre adresse e-mail ou contacte le bureau.',
                 ),
               ],
             ),
@@ -135,51 +136,48 @@ class _ContactItem extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Material(
-      color: MuscColors.black,
+      color: const Color(0xFFF4F4F4),
       borderRadius: BorderRadius.circular(36),
       child: InkWell(
         borderRadius: BorderRadius.circular(36),
         onTap: onTap,
-        child: SizedBox(
-          height: 72,
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 12),
-            child: Row(
-              children: [
-                Container(
-                  width: 48,
-                  height: 48,
-                  decoration: BoxDecoration(
-                    shape: BoxShape.circle,
-                    color: Colors.white.withValues(alpha: 0.08),
-                  ),
-                  alignment: Alignment.center,
-                  child: Icon(icon, color: MuscColors.yellow, size: 22),
+        child: Padding(
+          padding: const EdgeInsets.all(12),
+          child: Row(
+            children: [
+              Container(
+                width: 48,
+                height: 48,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  color: Colors.black.withValues(alpha: 0.06),
                 ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Column(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(title, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: Colors.white)),
-                      const SizedBox(height: 2),
-                      Text(subtitle, style: TextStyle(fontSize: 13, color: Colors.white.withValues(alpha: 0.8))),
-                    ],
-                  ),
+                alignment: Alignment.center,
+                child: Icon(icon, color: MuscColors.redDark, size: 22),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(title, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: Color(0xFF111111))),
+                    const SizedBox(height: 2),
+                    Text(subtitle, style: const TextStyle(fontSize: 13, color: Color(0xFF555555))),
+                  ],
                 ),
-                Container(
-                  width: 40,
-                  height: 40,
-                  decoration: BoxDecoration(
-                    shape: BoxShape.circle,
-                    color: Colors.white.withValues(alpha: 0.14),
-                  ),
-                  alignment: Alignment.center,
-                  child: const Icon(Icons.chevron_right_rounded, color: Colors.white, size: 20),
+              ),
+              Container(
+                width: 40,
+                height: 40,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  color: Colors.black.withValues(alpha: 0.06),
                 ),
-              ],
-            ),
+                alignment: Alignment.center,
+                child: const Icon(Icons.chevron_right_rounded, color: Color(0xFF555555), size: 18),
+              ),
+            ],
           ),
         ),
       ),
@@ -188,57 +186,76 @@ class _ContactItem extends StatelessWidget {
 }
 
 class _FaqItem extends StatefulWidget {
-  const _FaqItem({required this.question, required this.answer});
+  const _FaqItem({required this.question, required this.answer, this.initiallyExpanded = false});
   final String question;
   final String answer;
+  final bool initiallyExpanded;
 
   @override
   State<_FaqItem> createState() => _FaqItemState();
 }
 
 class _FaqItemState extends State<_FaqItem> {
-  bool _expanded = false;
+  late bool _expanded = widget.initiallyExpanded;
 
   @override
   Widget build(BuildContext context) {
-    return AnimatedContainer(
-      duration: const Duration(milliseconds: 200),
-      decoration: BoxDecoration(
-        color: MuscColors.black,
-        borderRadius: BorderRadius.circular(_expanded ? 24 : 28),
-      ),
-      clipBehavior: Clip.antiAlias,
-      child: Material(
-        color: Colors.transparent,
-        child: InkWell(
-          onTap: () => setState(() => _expanded = !_expanded),
-          child: Padding(
-            padding: const EdgeInsets.all(16),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  children: [
-                    Expanded(
-                      child: Text(
-                        widget.question,
-                        style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: Colors.white),
-                      ),
+    if (_expanded) {
+      return Container(
+        padding: const EdgeInsets.all(16),
+        decoration: BoxDecoration(
+          color: const Color(0xFFF4F4F4),
+          borderRadius: BorderRadius.circular(24),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            GestureDetector(
+              onTap: () => setState(() => _expanded = false),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      widget.question,
+                      style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: Color(0xFF111111)),
                     ),
-                    AnimatedRotation(
-                      turns: _expanded ? 0.25 : 0,
-                      duration: const Duration(milliseconds: 200),
-                      child: const Icon(Icons.chevron_right_rounded, color: Colors.white, size: 20),
-                    ),
-                  ],
-                ),
-                if (_expanded) ...[
-                  const SizedBox(height: 8),
-                  Text(
-                    widget.answer,
-                    style: TextStyle(fontSize: 13, height: 1.5, color: Colors.white.withValues(alpha: 0.85)),
+                  ),
+                  const RotatedBox(
+                    quarterTurns: 1,
+                    child: Icon(Icons.chevron_right_rounded, color: Color(0xFF111111), size: 20),
                   ),
                 ],
+              ),
+            ),
+            const SizedBox(height: 8),
+            Text(
+              widget.answer,
+              style: const TextStyle(fontSize: 13, height: 1.5, color: Color(0xFF555555)),
+            ),
+          ],
+        ),
+      );
+    }
+
+    return Material(
+      color: MuscColors.black,
+      borderRadius: BorderRadius.circular(28),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(28),
+        onTap: () => setState(() => _expanded = true),
+        child: SizedBox(
+          height: 56,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 16),
+            child: Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    widget.question,
+                    style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: Colors.white),
+                  ),
+                ),
+                const Icon(Icons.chevron_right_rounded, color: Colors.white, size: 18),
               ],
             ),
           ),

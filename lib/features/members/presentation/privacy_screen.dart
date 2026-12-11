@@ -66,35 +66,35 @@ class PrivacyScreen extends ConsumerWidget {
                 const SizedBox(height: 12),
                 _ToggleCard(
                   title: 'Mon anniversaire',
-                  subtitle: 'Jour et mois visibles des autres membres',
+                  subtitle: "Ton prénom apparaît dans « Anniversaires du jour ». L'année n'est jamais affichée.",
                   value: user.birthDateVisible,
                   onChanged: (v) => toggle('birth', v),
                 ),
                 const SizedBox(height: 8),
                 _ToggleCard(
                   title: 'Mon sexe',
-                  subtitle: 'Affiché sur ton profil public',
+                  subtitle: 'Visible sur ton profil par les membres.',
                   value: user.sexVisible,
                   onChanged: (v) => toggle('sex', v),
                 ),
                 const SizedBox(height: 8),
                 _ToggleCard(
                   title: 'Ma profession et ma bio',
-                  subtitle: 'Visibles des autres membres',
+                  subtitle: 'Visibles sur ta fiche dans Ma communauté.',
                   value: user.professionVisible,
                   onChanged: (v) => toggle('profession', v),
                 ),
                 const SizedBox(height: 8),
                 _ToggleCard(
                   title: 'Mon contact WhatsApp',
-                  subtitle: 'Les membres peuvent te contacter',
+                  subtitle: 'Affiche le bouton WhatsApp sur ta fiche. Ton numéro reste caché.',
                   value: user.whatsappVisible,
                   onChanged: (v) => toggle('whatsapp', v),
                 ),
                 const SizedBox(height: 12),
                 const Text(
-                  'Ton nom, ta photo et ta section restent toujours visibles des membres.',
-                  style: TextStyle(fontSize: 13, height: 1.5, color: Color(0xFF888888)),
+                  "Toujours visibles par les membres : ta photo, ton prénom, ton nom et ta section. Ton téléphone et ton e-mail ne sont visibles que par le bureau.",
+                  style: TextStyle(fontSize: 13, height: 1.5, color: Color(0xFF555555)),
                 ),
                 const SizedBox(height: 32),
                 const Text(
@@ -102,15 +102,18 @@ class PrivacyScreen extends ConsumerWidget {
                   style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: Color(0xFF555555)),
                 ),
                 const SizedBox(height: 12),
-                _DataMenuItem(
+                _MenuRow(
+                  icon: Icons.description_outlined,
                   title: 'Politique de confidentialité',
+                  subtitle: 'Comment le club utilise tes données',
                   onTap: () {},
                 ),
                 const SizedBox(height: 8),
-                _DataMenuItem(
+                _MenuRow(
+                  icon: Icons.delete_outline_rounded,
                   title: 'Supprimer mon compte',
+                  subtitle: 'Effacement sous 30 jours',
                   onTap: () => _showDeleteSheet(context, ref),
-                  destructive: true,
                 ),
               ],
             ),
@@ -173,10 +176,10 @@ class _ToggleCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+      padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: MuscColors.black,
-        borderRadius: BorderRadius.circular(20),
+        color: const Color(0xFFF4F4F4),
+        borderRadius: BorderRadius.circular(24),
       ),
       child: Row(
         children: [
@@ -186,17 +189,17 @@ class _ToggleCard extends StatelessWidget {
               children: [
                 Text(
                   title,
-                  style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: Colors.white),
+                  style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: Color(0xFF111111)),
                 ),
-                const SizedBox(height: 2),
+                const SizedBox(height: 4),
                 Text(
                   subtitle,
-                  style: TextStyle(fontSize: 13, color: Colors.white.withValues(alpha: 0.7)),
+                  style: const TextStyle(fontSize: 13, height: 1.4, color: Color(0xFF555555)),
                 ),
               ],
             ),
           ),
-          const SizedBox(width: 12),
+          const SizedBox(width: 16),
           _ProfileSwitch(value: value, onChanged: onChanged),
         ],
       ),
@@ -220,7 +223,7 @@ class _ProfileSwitch extends StatelessWidget {
         padding: const EdgeInsets.all(3),
         alignment: value ? Alignment.centerRight : Alignment.centerLeft,
         decoration: BoxDecoration(
-          color: value ? MuscColors.yellow : const Color(0x59FFFFFF),
+          color: value ? MuscColors.yellow : const Color(0xFFBDBDBD),
           borderRadius: BorderRadius.circular(16),
         ),
         child: Container(
@@ -236,46 +239,57 @@ class _ProfileSwitch extends StatelessWidget {
   }
 }
 
-class _DataMenuItem extends StatelessWidget {
-  const _DataMenuItem({required this.title, required this.onTap, this.destructive = false});
+class _MenuRow extends StatelessWidget {
+  const _MenuRow({required this.icon, required this.title, required this.subtitle, required this.onTap});
+  final IconData icon;
   final String title;
+  final String subtitle;
   final VoidCallback onTap;
-  final bool destructive;
 
   @override
   Widget build(BuildContext context) {
     return Material(
-      color: Colors.transparent,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(16),
-        side: BorderSide(color: destructive ? MuscColors.redDark : const Color(0xFFDDDDDD), width: 1.5),
-      ),
+      color: const Color(0xFFF4F4F4),
+      borderRadius: BorderRadius.circular(36),
       child: InkWell(
-        borderRadius: BorderRadius.circular(16),
+        borderRadius: BorderRadius.circular(36),
         onTap: onTap,
-        child: SizedBox(
-          height: 56,
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 16),
-            child: Row(
-              children: [
-                Expanded(
-                  child: Text(
-                    title,
-                    style: TextStyle(
-                      fontSize: 16,
-                      fontWeight: FontWeight.w600,
-                      color: destructive ? MuscColors.redDark : const Color(0xFF111111),
-                    ),
-                  ),
+        child: Padding(
+          padding: const EdgeInsets.all(12),
+          child: Row(
+            children: [
+              Container(
+                width: 48,
+                height: 48,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  color: Colors.black.withValues(alpha: 0.06),
                 ),
-                Icon(
-                  Icons.chevron_right_rounded,
-                  color: destructive ? MuscColors.redDark : const Color(0xFF999999),
-                  size: 20,
+                alignment: Alignment.center,
+                child: Icon(icon, color: MuscColors.redDark, size: 22),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(title, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: Color(0xFF111111))),
+                    const SizedBox(height: 2),
+                    Text(subtitle, style: const TextStyle(fontSize: 13, color: Color(0xFF555555))),
+                  ],
                 ),
-              ],
-            ),
+              ),
+              Container(
+                width: 40,
+                height: 40,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  color: Colors.black.withValues(alpha: 0.06),
+                ),
+                alignment: Alignment.center,
+                child: const Icon(Icons.chevron_right_rounded, color: Color(0xFF555555), size: 18),
+              ),
+            ],
           ),
         ),
       ),

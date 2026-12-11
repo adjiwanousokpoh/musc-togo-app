@@ -44,7 +44,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
                 _PermissionBanner(),
                 const SizedBox(height: 16),
                 const Text(
-                  'Me prevenir pour',
+                  'Me prévenir pour',
                   style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: Color(0xFF555555)),
                 ),
                 const SizedBox(height: 12),
@@ -56,7 +56,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
                 ),
                 const SizedBox(height: 8),
                 _NotifToggle(
-                  title: 'Mes evenements',
+                  title: 'Mes événements',
                   subtitle: "Rappel la veille et 1 h avant ; changement d'heure ou de lieu.",
                   value: _events,
                   onChanged: (v) => setState(() => _events = v),
@@ -71,20 +71,20 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
                 const SizedBox(height: 8),
                 _NotifToggle(
                   title: 'Ma cotisation',
-                  subtitle: "7 jours avant l'echeance, puis en cas de retard.",
+                  subtitle: "7 jours avant l'échéance, puis en cas de retard.",
                   value: _cotisation,
                   onChanged: (v) => setState(() => _cotisation = v),
                 ),
                 const SizedBox(height: 8),
                 _NotifToggle(
                   title: 'Anniversaires du jour',
-                  subtitle: 'Un rappel le matin quand un membre fete son anniversaire.',
+                  subtitle: 'Un rappel le matin quand un membre fête son anniversaire.',
                   value: _anniversaires,
                   onChanged: (v) => setState(() => _anniversaires = v),
                 ),
                 const SizedBox(height: 12),
                 const Text(
-                  "Les messages sur ta demande d'adhesion et ton compte arrivent toujours.",
+                  "Les messages sur ta demande d'adhésion et ton compte arrivent toujours.",
                   style: TextStyle(fontSize: 13, height: 1.5, color: Color(0xFF555555)),
                 ),
               ],
@@ -152,7 +152,7 @@ class _PermissionBanner extends StatelessWidget {
               const SizedBox(width: 12),
               const Expanded(
                 child: Text(
-                  'Les notifications sont desactivees sur ce telephone.',
+                  'Les notifications sont désactivées sur ce téléphone.',
                   style: TextStyle(fontSize: 16, height: 1.4, color: Colors.black),
                 ),
               ),
