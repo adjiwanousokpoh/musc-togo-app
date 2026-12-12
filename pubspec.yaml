@@ -63,6 +63,7 @@ dev_dependencies:
   build_runner: ^2.17.1
   freezed: ^4.0.3
   json_serializable: ^6.15.2
+  flutter_launcher_icons: ^0.14.4
 
 # For information on the generic Dart part of this file, see the
 # following page: https://dart.dev/tools/pub/pubspec
@@ -131,3 +132,15 @@ flutter:
   #
   # For details regarding fonts from package dependencies,
   # see https://flutter.dev/to/font-from-package
+
+# Icône de l'app (logo actuel, en attente de la décision du bureau pour le
+# Play Store : remplacer assets/images/logo.jpg puis `dart run flutter_launcher_icons`).
+flutter_launcher_icons:
+  android: true
+  ios: true
+  remove_alpha_ios: true
+  image_path: assets/images/logo.jpg
+  adaptive_icon_background: "#FFFFFF"
+  adaptive_icon_foreground: assets/images/logo.jpg
+  adaptive_icon_foreground_inset: 18
+  min_sdk_android: 26

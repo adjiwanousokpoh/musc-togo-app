@@ -2,4 +2,5 @@
 <resources>
     <!-- Rouge du splash (MuscColors.red, lib/app/theme.dart) : évite un éclair de couleur au lancement. -->
     <color name="musc_red">#C4161C</color>
+	<color name="ic_launcher_background">#FFFFFF</color>
 </resources>
