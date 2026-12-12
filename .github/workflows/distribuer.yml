@@ -1,5 +1,5 @@
 # Construit l'APK signé de MUSC TOGO et l'envoie aux testeurs.
-# Relance : Java 21 + SDK 37
+# Relance : droits Firebase App Distribution
 # Se lance à chaque envoi sur main, ou à la main (onglet Actions → Run workflow).
 # Guide : docs/DISTRIBUTION.md
 name: Distribuer l'app (testeurs)
