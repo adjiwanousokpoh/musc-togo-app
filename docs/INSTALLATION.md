@@ -80,7 +80,7 @@ flutter doctor
 - [x] SDK Android installé et licences acceptées ; `flutter doctor` : Android OK (Visual Studio absent : inutile, il ne sert qu'aux applications Windows)
 - [x] Émulateur `musctogo_pixel` créé (Pixel 6, API 36)
 - [ ] Brancher un vrai téléphone Android d'entrée de gamme (mode développeur) pour les tests
-- [ ] Créer un dépôt Git distant privé au nom du fan club (GitHub ou GitLab) et y pousser le code
-- [x] Back-end : Firebase (décision du 9 déc., voir 00-etat-du-projet.md)
+- [x] Dépôt GitHub : github.com/adjiwanousokpoh/musc-togo-app
+- [x] Back-end : Supabase (décision du 10 déc., voir 00-etat-du-projet.md) ; push : docs/NOTIFICATIONS.md
 - [ ] Faire remplir par le bureau la colonne Priorité du cahier des charges pour fixer le contenu de la V1
 - [x] Identifiant de l'application renommé en `tg.musctogo.app`

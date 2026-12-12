@@ -63,3 +63,6 @@ functions/.secret.local
 supabase/.temp/
 supabase/.branches/
 supabase/functions/.env
+
+# Configuration Firebase locale (voir docs/NOTIFICATIONS.md)
+firebase.json

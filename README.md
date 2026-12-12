@@ -16,14 +16,14 @@ Voir [docs/INSTALLATION.md](docs/INSTALLATION.md) : outils installés, configura
 ## Technologies
 
 - Flutter (application mobile et back-office web)
-- Back-end : Firebase (Auth SMS, Firestore, Storage, FCM, Cloud Functions)
-- Paiements : agrégateur Mobile Money (Flooz, T-Money)
+- Back-end : Supabase (Auth e-mail + code, PostgreSQL avec RLS, Storage, Edge Functions) ; Firebase seulement pour les notifications push (FCM), voir [docs/NOTIFICATIONS.md](docs/NOTIFICATIONS.md)
+- Paiements : V1 en espèces enregistrées par le trésorier ; Mobile Money reporté en V2
 
 ## Lancer le projet
 
 ```
 flutter pub get
-flutter run
+flutter run --flavor online -t lib/main_online.dart   # données en ligne (Supabase)
 ```
 
 Prérequis : Flutter SDK, Android SDK (via Android Studio), un téléphone Android ou un émulateur.
