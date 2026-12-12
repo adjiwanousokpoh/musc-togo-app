@@ -13,6 +13,35 @@ import { createClient } from 'npm:@supabase/supabase-js@2';
 
 type ServiceAccount = { project_id: string; client_email: string; private_key: string };
 
+// Canaux Android (mêmes identifiants que l'app, PushService) : le membre règle
+// chacun dans les réglages du téléphone.
+const CHANNEL: Record<string, string> = {
+  annonce: 'musc_annonces',
+  anniversaire: 'musc_annonces',
+  evenement: 'musc_evenements',
+  match: 'musc_evenements',
+  cotisation: 'musc_cotisations',
+  recu: 'musc_cotisations',
+  collecte: 'musc_cotisations',
+  compte: 'musc_adhesion',
+};
+
+const EMOJI: Record<string, string> = {
+  annonce: '📣', anniversaire: '🎂', match: '⚽', recu: '✅',
+  evenement: '📅', collecte: '💛', cotisation: '💳', compte: '👤',
+};
+
+/** Photo de l'annonce ou de l'événement lié, si elle existe. */
+// deno-lint-ignore no-explicit-any
+async function imageFor(supabase: any, link: string | null): Promise<string | null> {
+  const match = link?.match(/^\/(annonces|evenements)\/([0-9a-f-]{36})$/);
+  if (!match) return null;
+  const table = match[1] === 'annonces' ? 'annonces' : 'events';
+  const { data } = await supabase.from(table).select('image_url').eq('id', match[2]).maybeSingle();
+  const url = data?.image_url as string | undefined;
+  return url && url.startsWith('https://') ? url : null;
+}
+
 function reply(status: number, body: unknown): Response {
   return new Response(JSON.stringify(body), {
     status,
@@ -106,6 +135,13 @@ Deno.serve(async (request) => {
   if (tokenError) return reply(500, { error: tokenError.message });
   if (!tokens?.length) return reply(200, { sent: 0 });
 
+  // Présentation (consignes du 12 déc.) : emoji + titre court, texte ≤ 130
+  // caractères, photo pour les annonces et événements, un canal par type.
+  const kind = String(claimed.type);
+  const title = `${EMOJI[kind] ?? '🔔'} ${claimed.title}`.slice(0, 80);
+  const body = claimed.body.length > 130 ? `${claimed.body.slice(0, 129)}…` : claimed.body;
+  const image = await imageFor(supabase, claimed.link);
+
   const account = JSON.parse(rawAccount) as ServiceAccount;
   const accessToken = await googleAccessToken(account);
   const url = `https://fcm.googleapis.com/v1/projects/${account.project_id}/messages:send`;
@@ -119,11 +155,11 @@ Deno.serve(async (request) => {
       body: JSON.stringify({
         message: {
           token,
-          notification: { title: claimed.title, body: claimed.body },
-          data: { id: claimed.id, type: String(claimed.type), link: claimed.link ?? '' },
+          notification: { title, body, ...(image ? { image } : {}) },
+          data: { id: claimed.id, type: kind, link: claimed.link ?? '' },
           android: {
             priority: 'HIGH',
-            notification: { channel_id: 'musc_togo', color: '#C4161C' },
+            notification: { channel_id: CHANNEL[kind] ?? 'musc_annonces', color: '#C4161C' },
           },
         },
       }),

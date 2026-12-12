@@ -17,8 +17,7 @@ abstract final class FirebaseProject {
   static const senderId = String.fromEnvironment('FIREBASE_SENDER_ID');
   static const projectId = String.fromEnvironment('FIREBASE_PROJECT_ID');
 
-  static bool get configured =>
-      apiKey.isNotEmpty && appId.isNotEmpty && senderId.isNotEmpty && projectId.isNotEmpty;
+  static bool get configured => apiKey.isNotEmpty && appId.isNotEmpty && senderId.isNotEmpty && projectId.isNotEmpty;
 }
 
 /// Notifications système du téléphone :
@@ -30,8 +29,32 @@ abstract final class FirebaseProject {
 class PushService {
   PushService();
 
-  static const channelId = 'musc_club';
-  static const _channelName = 'Notifications du club';
+  /// Un canal Android par type (consignes du 12 déc.), mêmes identifiants
+  /// que la fonction serveur send-push : le membre règle chacun dans Android.
+  static const channels = <String, (String, String)>{
+    'musc_annonces': ('Annonces', 'Annonces du bureau et anniversaires.'),
+    'musc_evenements': ('Événements et matchs', 'Nouveaux événements, rappels et matchs.'),
+    'musc_cotisations': ('Cotisations', 'Échéances, reçus et collectes.'),
+    'musc_adhesion': ('Adhésion', 'Réponse à ta demande et changements de rôle.'),
+  };
+
+  static String channelFor(NotificationKind kind) => switch (kind) {
+    NotificationKind.annonce || NotificationKind.anniversaire => 'musc_annonces',
+    NotificationKind.evenement || NotificationKind.match => 'musc_evenements',
+    NotificationKind.cotisation || NotificationKind.recu || NotificationKind.collecte => 'musc_cotisations',
+    NotificationKind.compte => 'musc_adhesion',
+  };
+
+  static String emojiFor(NotificationKind kind) => switch (kind) {
+    NotificationKind.annonce => '📣',
+    NotificationKind.anniversaire => '🎂',
+    NotificationKind.match => '⚽',
+    NotificationKind.recu => '✅',
+    NotificationKind.evenement => '📅',
+    NotificationKind.collecte => '💛',
+    NotificationKind.cotisation => '💳',
+    NotificationKind.compte => '👤',
+  };
 
   final _local = FlutterLocalNotificationsPlugin();
   bool _ready = false;
@@ -60,22 +83,15 @@ class PushService {
       await _local.initialize(
         settings: const InitializationSettings(
           android: AndroidInitializationSettings('@mipmap/ic_launcher'),
-          iOS: DarwinInitializationSettings(
-            requestAlertPermission: false,
-            requestBadgePermission: false,
-            requestSoundPermission: false,
-          ),
+          iOS: DarwinInitializationSettings(requestAlertPermission: false, requestBadgePermission: false, requestSoundPermission: false),
         ),
         onDidReceiveNotificationResponse: (response) => _open(response.payload),
       );
-      await _android?.createNotificationChannel(
-        const AndroidNotificationChannel(
-          channelId,
-          _channelName,
-          description: 'Annonces, événements, matchs, cotisations et reçus.',
-          importance: Importance.high,
-        ),
-      );
+      for (final entry in channels.entries) {
+        await _android?.createNotificationChannel(
+          AndroidNotificationChannel(entry.key, entry.value.$1, description: entry.value.$2, importance: Importance.high),
+        );
+      }
       final launch = await _local.getNotificationAppLaunchDetails();
       if (launch?.didNotificationLaunchApp ?? false) {
         _open(launch!.notificationResponse?.payload);
@@ -150,9 +166,7 @@ class PushService {
       if (defaultTargetPlatform == TargetPlatform.android) {
         return await _android?.areNotificationsEnabled() ?? false;
       }
-      final settings = await _local
-          .resolvePlatformSpecificImplementation<IOSFlutterLocalNotificationsPlugin>()
-          ?.checkPermissions();
+      final settings = await _local.resolvePlatformSpecificImplementation<IOSFlutterLocalNotificationsPlugin>()?.checkPermissions();
       return settings?.isEnabled ?? false;
     } catch (_) {
       return false;
@@ -166,9 +180,11 @@ class PushService {
       if (defaultTargetPlatform == TargetPlatform.android) {
         await _android?.requestNotificationsPermission();
       } else {
-        await _local
-            .resolvePlatformSpecificImplementation<IOSFlutterLocalNotificationsPlugin>()
-            ?.requestPermissions(alert: true, badge: true, sound: true);
+        await _local.resolvePlatformSpecificImplementation<IOSFlutterLocalNotificationsPlugin>()?.requestPermissions(
+          alert: true,
+          badge: true,
+          sound: true,
+        );
       }
       if (_firebaseReady) await FirebaseMessaging.instance.requestPermission();
     } catch (error) {
@@ -183,13 +199,13 @@ class PushService {
     try {
       await _local.show(
         id: notification.id.hashCode & 0x7fffffff,
-        title: notification.title,
+        title: '${emojiFor(notification.kind)} ${notification.title}',
         body: notification.body.isEmpty ? null : notification.body,
         payload: notification.link,
         notificationDetails: NotificationDetails(
           android: AndroidNotificationDetails(
-            channelId,
-            _channelName,
+            channelFor(notification.kind),
+            channels[channelFor(notification.kind)]!.$1,
             importance: Importance.high,
             priority: Priority.high,
             styleInformation: BigTextStyleInformation(notification.body),

@@ -1,7 +1,6 @@
 import 'dart:async';
 
 import 'package:flutter/foundation.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
@@ -17,7 +16,9 @@ import 'push_service.dart';
 
 final pushServiceProvider = Provider<PushService>((ref) => PushService());
 
-const _promptSeenKey = 'notifications.prompt_seen';
+/// Nombre de demandes déjà faites (0, 1 ou 2) et date du « Plus tard ».
+const _promptCountKey = 'notifications.prompt_count';
+const _promptLaterKey = 'notifications.prompt_later_at';
 
 /// Se déconnecter en retirant d'abord ce téléphone des envois push.
 Future<void> signOutAndForgetDevice(WidgetRef ref) async {
@@ -115,7 +116,9 @@ class _NotificationHostState extends ConsumerState<NotificationHost> with Widget
       _pendingLink = null;
       scheduleMicrotask(() => _router.push(pending));
     }
-    if (_location == Routes.home) _maybeAskPermission();
+    // Après la création du compte (accueil membre ou profil en attente),
+    // jamais au tout premier lancement.
+    if (_location == Routes.home || _location == Routes.myProfile) _maybeAskPermission();
   }
 
   Future<void> _syncToken() async {
@@ -158,21 +161,32 @@ class _NotificationHostState extends ConsumerState<NotificationHost> with Widget
     if (_promptChecked) return;
     _promptChecked = true;
     final prefs = ref.read(sharedPreferencesProvider);
-    if (prefs.getBool(_promptSeenKey) ?? false) return;
+    final count = prefs.getInt(_promptCountKey) ?? 0;
+    if (count >= 2) return;
+    if (count == 1) {
+      // « Plus tard » : une seule autre demande, au moins un jour après.
+      final later = prefs.getInt(_promptLaterKey) ?? 0;
+      if (DateTime.now().millisecondsSinceEpoch - later < const Duration(days: 1).inMilliseconds) return;
+    }
     await Future<void>.delayed(const Duration(milliseconds: 1200));
-    if (!mounted || await _push.areEnabled()) {
-      await prefs.setBool(_promptSeenKey, true);
+    if (!mounted) return;
+    if (await _push.areEnabled()) {
+      await prefs.setInt(_promptCountKey, 2);
       return;
     }
-    await prefs.setBool(_promptSeenKey, true);
     final navigatorContext = _router.routerDelegate.navigatorKey.currentContext;
     if (navigatorContext == null || !navigatorContext.mounted) {
-      await prefs.remove(_promptSeenKey);
       _promptChecked = false;
       return;
     }
     final accept = await showNotificationPermissionSheet(navigatorContext);
-    if (accept == true) await _push.requestPermission();
+    if (accept == true) {
+      await prefs.setInt(_promptCountKey, 2);
+      await _push.requestPermission();
+    } else {
+      await prefs.setInt(_promptCountKey, count + 1);
+      await prefs.setInt(_promptLaterKey, DateTime.now().millisecondsSinceEpoch);
+    }
   }
 
   @override
@@ -193,142 +207,96 @@ class _NotificationHostState extends ConsumerState<NotificationHost> with Widget
   }
 }
 
-//// Écran « Reste au courant de tout » (maquette validée NotifAutorisation) :
-/// plein écran rouge, demandé une seule fois. Renvoie true pour « Activer ».
-Future<bool?> showNotificationPermissionSheet(BuildContext context) =>
-    Navigator.of(context).push<bool>(MaterialPageRoute(fullscreenDialog: true, builder: (_) => const _NotificationPermissionScreen()));
-
-class _NotificationPermissionScreen extends StatelessWidget {
-  const _NotificationPermissionScreen();
-
-  static const _red = Color(0xFF9B1117);
-
-  @override
-  Widget build(BuildContext context) {
+//// Feuille « Reste au courant de tout » (maquette NotifAutorisation validée
+/// le 12 déc.) : coins 36, marges 12, au-dessus de la zone système.
+Future<bool?> showNotificationPermissionSheet(BuildContext context) => showModalBottomSheet<bool>(
+  context: context,
+  isScrollControlled: true,
+  backgroundColor: Colors.transparent,
+  elevation: 0,
+  builder: (sheet) {
+    final bottom = MediaQuery.of(sheet).viewPadding.bottom;
     Widget point(String text) => Padding(
-      padding: const EdgeInsets.only(bottom: 12),
+      padding: const EdgeInsets.only(bottom: 10),
       child: Row(
         children: [
-          const Icon(Icons.check_rounded, size: 20, color: MuscColors.yellow),
+          const Icon(Icons.check_rounded, size: 20, color: MuscColors.green),
           const SizedBox(width: 12),
           Expanded(
             child: Text(
               text,
-              style: const TextStyle(fontSize: 16, color: Colors.white, fontFamily: MuscFonts.text),
+              style: const TextStyle(fontSize: 16, color: Color(0xFF111111), fontFamily: MuscFonts.text),
             ),
           ),
         ],
       ),
     );
-
-    return AnnotatedRegion<SystemUiOverlayStyle>(
-      value: const SystemUiOverlayStyle(
-        statusBarColor: Colors.transparent,
-        statusBarIconBrightness: Brightness.light,
-        statusBarBrightness: Brightness.dark,
-        systemNavigationBarColor: Colors.transparent,
-        systemNavigationBarContrastEnforced: false,
-        systemNavigationBarIconBrightness: Brightness.light,
-      ),
-      child: Scaffold(
-        backgroundColor: _red,
-        body: SafeArea(
-          child: LayoutBuilder(
-            builder: (context, constraints) => SingleChildScrollView(
-              padding: const EdgeInsets.fromLTRB(24, 24, 24, 16),
-              child: ConstrainedBox(
-                constraints: BoxConstraints(minHeight: constraints.maxHeight - 40),
-                child: IntrinsicHeight(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      const SizedBox(height: 80),
-                      Container(
-                        width: 96,
-                        height: 96,
-                        decoration: BoxDecoration(
-                          color: Colors.black,
-                          shape: BoxShape.circle,
-                          boxShadow: [BoxShadow(color: MuscColors.yellow.withValues(alpha: 0.35), spreadRadius: 8)],
-                        ),
-                        child: const Icon(Icons.notifications_none_rounded, size: 44, color: MuscColors.yellow),
-                      ),
-                      const SizedBox(height: 40),
-                      Semantics(
-                        header: true,
-                        child: const Text.rich(
-                          TextSpan(
-                            children: [
-                              TextSpan(
-                                text: 'Reste au courant\n',
-                                style: TextStyle(fontWeight: FontWeight.w300),
-                              ),
-                              TextSpan(
-                                text: 'de tout',
-                                style: TextStyle(fontWeight: FontWeight.w700),
-                              ),
-                            ],
-                          ),
-                          style: TextStyle(
-                            fontSize: 32,
-                            height: 1.15,
-                            letterSpacing: -0.5,
-                            color: Colors.white,
-                            fontFamily: MuscFonts.text,
-                          ),
-                        ),
-                      ),
-                      const SizedBox(height: 16),
-                      Text(
-                        'Active les notifications pour savoir quand ta demande est acceptée et ne rater aucun match.',
-                        style: TextStyle(
-                          fontSize: 16,
-                          height: 1.5,
-                          color: Colors.white.withValues(alpha: 0.88),
-                          fontFamily: MuscFonts.text,
-                        ),
-                      ),
-                      const SizedBox(height: 24),
-                      point('Réponse du bureau à ta demande'),
-                      point('Rappel avant chaque match et événement'),
-                      point('Annonces importantes du club'),
-                      const Spacer(),
-                      const SizedBox(height: 24),
-                      SizedBox(
-                        width: double.infinity,
-                        height: 56,
-                        child: ElevatedButton(
-                          onPressed: () => Navigator.pop(context, true),
-                          style: ElevatedButton.styleFrom(
-                            backgroundColor: MuscColors.yellow,
-                            foregroundColor: Colors.black,
-                            shape: const StadiumBorder(),
-                            elevation: 0,
-                          ),
-                          child: const Text('Activer les notifications', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
-                        ),
-                      ),
-                      const SizedBox(height: 8),
-                      SizedBox(
-                        width: double.infinity,
-                        height: 48,
-                        child: TextButton(
-                          onPressed: () => Navigator.pop(context, false),
-                          style: TextButton.styleFrom(foregroundColor: Colors.white),
-                          child: const Text(
-                            'Plus tard',
-                            style: TextStyle(fontSize: 16, decoration: TextDecoration.underline, decorationColor: Colors.white),
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
+    return Padding(
+      padding: EdgeInsets.fromLTRB(12, 0, 12, bottom + 12),
+      child: Container(
+        decoration: BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(36),
+          boxShadow: const [BoxShadow(color: Color(0x33000000), blurRadius: 30, offset: Offset(0, 10))],
+        ),
+        padding: const EdgeInsets.fromLTRB(24, 28, 24, 16),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Center(
+              child: Container(
+                width: 72,
+                height: 72,
+                decoration: const BoxDecoration(color: Color(0xFFFDECEC), shape: BoxShape.circle),
+                child: const Icon(Icons.notifications_active_outlined, size: 36, color: Color(0xFF9B1117)),
               ),
             ),
-          ),
+            const SizedBox(height: 20),
+            Semantics(
+              header: true,
+              child: const Text(
+                'Reste au courant de tout',
+                textAlign: TextAlign.center,
+                style: TextStyle(fontSize: 24, fontWeight: FontWeight.w700, color: Color(0xFF111111), fontFamily: MuscFonts.text),
+              ),
+            ),
+            const SizedBox(height: 8),
+            const Text(
+              'Active les notifications pour savoir quand ta demande est acceptée et ne rater aucun match.',
+              textAlign: TextAlign.center,
+              style: TextStyle(fontSize: 16, height: 1.5, color: Color(0xFF555555), fontFamily: MuscFonts.text),
+            ),
+            const SizedBox(height: 20),
+            point('Réponse du bureau à ta demande'),
+            point('Rappel avant chaque match et événement'),
+            point('Annonces importantes du club'),
+            const SizedBox(height: 16),
+            SizedBox(
+              height: 56,
+              child: ElevatedButton(
+                onPressed: () => Navigator.pop(sheet, true),
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: Colors.black,
+                  foregroundColor: Colors.white,
+                  shape: const StadiumBorder(),
+                  elevation: 0,
+                ),
+                child: const Text('Activer les notifications', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
+              ),
+            ),
+            const SizedBox(height: 4),
+            SizedBox(
+              height: 48,
+              child: TextButton(
+                onPressed: () => Navigator.pop(sheet, false),
+                style: TextButton.styleFrom(foregroundColor: const Color(0xFF111111)),
+                child: const Text('Plus tard', style: TextStyle(fontSize: 16, decoration: TextDecoration.underline)),
+              ),
+            ),
+          ],
         ),
       ),
     );
-  }
-}
+  },
+);

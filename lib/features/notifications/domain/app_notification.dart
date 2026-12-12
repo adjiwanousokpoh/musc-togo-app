@@ -12,10 +12,8 @@ enum NotificationKind {
   compte,
 }
 
-NotificationKind notificationKindFrom(Object? value) => NotificationKind.values.firstWhere(
-      (k) => k.name == value,
-      orElse: () => NotificationKind.annonce,
-    );
+NotificationKind notificationKindFrom(Object? value) =>
+    NotificationKind.values.firstWhere((k) => k.name == value, orElse: () => NotificationKind.annonce);
 
 /// Notification reçue par la personne connectée (centre de notifications,
 /// maquettes Notifications / NotificationsVide).
@@ -40,15 +38,8 @@ class AppNotification {
   final bool read;
   final DateTime createdAt;
 
-  AppNotification copyWith({bool? read}) => AppNotification(
-        id: id,
-        kind: kind,
-        title: title,
-        body: body,
-        link: link,
-        read: read ?? this.read,
-        createdAt: createdAt,
-      );
+  AppNotification copyWith({bool? read}) =>
+      AppNotification(id: id, kind: kind, title: title, body: body, link: link, read: read ?? this.read, createdAt: createdAt);
 }
 
 /// Ce que la personne veut recevoir (maquette ProfilNotifs). Les messages
@@ -68,13 +59,7 @@ class NotificationPreferences {
   final bool dues;
   final bool birthdays;
 
-  NotificationPreferences copyWith({
-    bool? matches,
-    bool? events,
-    bool? announcements,
-    bool? dues,
-    bool? birthdays,
-  }) =>
+  NotificationPreferences copyWith({bool? matches, bool? events, bool? announcements, bool? dues, bool? birthdays}) =>
       NotificationPreferences(
         matches: matches ?? this.matches,
         events: events ?? this.events,
@@ -85,11 +70,11 @@ class NotificationPreferences {
 
   /// Une notification de ce type est-elle voulue ?
   bool allows(NotificationKind kind) => switch (kind) {
-        NotificationKind.match => matches,
-        NotificationKind.evenement || NotificationKind.collecte => events,
-        NotificationKind.annonce => announcements,
-        NotificationKind.cotisation || NotificationKind.recu => dues,
-        NotificationKind.anniversaire => birthdays,
-        NotificationKind.compte => true,
-      };
+    NotificationKind.match => matches,
+    NotificationKind.evenement || NotificationKind.collecte => events,
+    NotificationKind.annonce => announcements,
+    NotificationKind.cotisation || NotificationKind.recu => dues,
+    NotificationKind.anniversaire => birthdays,
+    NotificationKind.compte => true,
+  };
 }
