@@ -106,8 +106,12 @@ jobs:
           fi
           echo "$FIREBASE_SERVICE_ACCOUNT" > "$RUNNER_TEMP/sa.json"
           export GOOGLE_APPLICATION_CREDENTIALS="$RUNNER_TEMP/sa.json"
-          npx -y firebase-tools@latest appdistribution:distribute \
+          set -o pipefail
+          if ! npx -y firebase-tools@latest appdistribution:distribute \
             build/app/outputs/flutter-apk/app-arm64-v8a-online-release.apk \
             --app "$FIREBASE_APP_ID" \
             --groups "testeurs" \
-            --release-notes-file notes.txt
+            --release-notes-file notes.txt 2>&1 | tee dist.log; then
+            grep -iE "error|denied|not found|invalid|permission" dist.log | tail -8 | while read -r l; do echo "::error::$l"; done
+            exit 1
+          fi
