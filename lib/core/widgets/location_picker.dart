@@ -394,22 +394,26 @@ class _CitySheetState extends State<_CitySheet> {
   var _showCustom = false;
   List<String> _cities = [];
   List<String> _filtered = [];
+  var _loading = true;
 
   @override
   void initState() {
     super.initState();
-    _cities = widget.country == 'Togo' ? LocationData.togoCities : [];
-    _filtered = _cities;
     _ctrl.addListener(_onSearch);
+    LocationData.citiesFor(widget.country).then((cities) {
+      if (!mounted) return;
+      setState(() {
+        _cities = cities;
+        _filtered = LocationData.searchCities(cities, _ctrl.text);
+        _loading = false;
+      });
+    }, onError: (_) {
+      if (mounted) setState(() => _loading = false);
+    });
   }
 
   void _onSearch() {
-    final q = _ctrl.text.toLowerCase();
-    setState(() {
-      _filtered = q.isEmpty
-          ? _cities
-          : _cities.where((c) => c.toLowerCase().contains(q)).toList();
-    });
+    setState(() => _filtered = LocationData.searchCities(_cities, _ctrl.text));
   }
 
   @override
@@ -469,13 +473,23 @@ class _CitySheetState extends State<_CitySheet> {
               ],
             ),
           ),
-          if (_cities.isNotEmpty && !_showCustom) ...[
+          if (_loading)
+            const Expanded(child: Center(child: CircularProgressIndicator()))
+          else if (_cities.isNotEmpty && !_showCustom) ...[
             Padding(
               padding: const EdgeInsets.fromLTRB(24, 16, 24, 8),
-              child: _SearchBar(controller: _ctrl, hint: 'Rechercher'),
+              child: _SearchBar(controller: _ctrl, hint: 'Rechercher parmi ${_cities.length} villes'),
             ),
             Expanded(
-              child: ListView.builder(
+              child: _filtered.isEmpty
+                  ? const Center(
+                      child: Padding(
+                        padding: EdgeInsets.all(24),
+                        child: Text('Aucune ville trouvée. Utilise « Ma ville n\'est pas dans la liste ».',
+                            textAlign: TextAlign.center, style: TextStyle(fontSize: 16, color: Color(0xFF555555))),
+                      ),
+                    )
+                  : ListView.builder(
                 padding: const EdgeInsets.symmetric(horizontal: 24),
                 itemCount: _filtered.length,
                 itemBuilder: (context, i) {
