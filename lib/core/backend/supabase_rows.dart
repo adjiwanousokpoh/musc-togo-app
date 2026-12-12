@@ -114,6 +114,20 @@ abstract final class SupabaseRows {
       };
 
   static FootballMatch match(Map<String, dynamic> row) {
+    if (row.containsKey('opponent')) {
+      return FootballMatch(
+        id: row['id'] as String,
+        competition: row['competition'] as String,
+        opponent: row['opponent'] as String,
+        home: row['home'] as bool,
+        kickoffAt: _date(row['kickoff_at'])!,
+        status: _enum(MatchStatus.values, row['status'], MatchStatus.scheduled),
+        goalsFor: row['goals_for'] as int?,
+        goalsAgainst: row['goals_against'] as int?,
+        venue: row['venue'] as String?,
+      );
+    }
+    // Ancien schéma (home_team / away_team), gardé pour compatibilité.
     final homeTeam = row['home_team'] as String;
     final awayTeam = row['away_team'] as String;
     final home = homeTeam.toLowerCase().contains('manchester united');

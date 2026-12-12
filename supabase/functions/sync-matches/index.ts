@@ -30,16 +30,22 @@ function toRow(match: Record<string, any>): Record<string, unknown> | null {
         ? 'postponed'
         : 'scheduled';
 
+  // Schéma actuel (migration app_alignment) : vu du côté de Manchester United.
+  const home = homeTeam?.id === TEAM_ID;
+  const opponent = home ? awayTeam : homeTeam;
+  const scoreOf = (v: unknown) => (Number.isInteger(v) ? v as number : null);
+  const homeScore = scoreOf(match.score?.fullTime?.home);
+  const awayScore = scoreOf(match.score?.fullTime?.away);
   return {
     id: String(match.id),
     competition: String(match.competition?.name ?? 'Compétition'),
-    home_team: String(homeTeam?.name ?? 'Équipe à confirmer'),
-    away_team: String(awayTeam?.name ?? 'Équipe à confirmer'),
+    opponent: String(opponent?.shortName ?? opponent?.name ?? 'Équipe à confirmer'),
+    home,
     kickoff_at: match.utcDate,
     venue: match.venue ?? null,
     status: normalizedStatus,
-    home_score: Number.isInteger(match.score?.fullTime?.home) ? match.score.fullTime.home : null,
-    away_score: Number.isInteger(match.score?.fullTime?.away) ? match.score.fullTime.away : null,
+    goals_for: home ? homeScore : awayScore,
+    goals_against: home ? awayScore : homeScore,
     updated_at: new Date().toISOString(),
   };
 }
@@ -48,8 +54,11 @@ Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') return reply(200, {});
   if (req.method !== 'POST') return reply(405, { message: 'Méthode non autorisée.' });
 
+  // Appel planifié par le serveur (pg_cron) : secret partagé, pas de session membre.
+  const syncSecret = Deno.env.get('MATCH_SYNC_SECRET');
+  const fromCron = !!syncSecret && req.headers.get('x-sync-secret') === syncSecret;
   const authorization = req.headers.get('Authorization') ?? '';
-  if (!authorization.startsWith('Bearer ')) return reply(401, { message: 'Connecte-toi pour actualiser les matchs.' });
+  if (!fromCron && !authorization.startsWith('Bearer ')) return reply(401, { message: 'Connecte-toi pour actualiser les matchs.' });
 
   const supabaseUrl = Deno.env.get('SUPABASE_URL');
   const anonKey = Deno.env.get('SUPABASE_ANON_KEY') ?? req.headers.get('apikey');
@@ -59,20 +68,22 @@ Deno.serve(async (req) => {
     return reply(503, { message: 'La synchronisation des matchs n’est pas encore configurée.' });
   }
 
-  const caller = createClient(supabaseUrl, anonKey, {
-    global: { headers: { Authorization: authorization } },
-    auth: { persistSession: false, autoRefreshToken: false },
-  });
-  const { data: auth, error: authError } = await caller.auth.getUser();
-  if (authError || !auth.user) return reply(401, { message: 'Session invalide. Reconnecte-toi.' });
-
   const admin = createClient(supabaseUrl, serviceKey, {
     auth: { persistSession: false, autoRefreshToken: false },
   });
-  const { data: profile, error: profileError } = await admin
-    .from('profiles').select('membership_status').eq('id', auth.user.id).maybeSingle();
-  if (profileError) return reply(500, { message: 'Impossible de vérifier ton adhésion.', debug: profileError.message });
-  if (profile?.membership_status !== 'member') return reply(403, { message: 'Cette synchronisation est réservée aux membres.' });
+  if (!fromCron) {
+    const caller = createClient(supabaseUrl, anonKey, {
+      global: { headers: { Authorization: authorization } },
+      auth: { persistSession: false, autoRefreshToken: false },
+    });
+    const { data: auth, error: authError } = await caller.auth.getUser();
+    if (authError || !auth.user) return reply(401, { message: 'Session invalide. Reconnecte-toi.' });
+
+    const { data: profile, error: profileError } = await admin
+      .from('profiles').select('membership_status').eq('id', auth.user.id).maybeSingle();
+    if (profileError) return reply(500, { message: 'Impossible de vérifier ton adhésion.', debug: profileError.message });
+    if (profile?.membership_status !== 'member') return reply(403, { message: 'Cette synchronisation est réservée aux membres.' });
+  }
 
   // Mise à jour atomique du verrou : une seule invocation sollicite le fournisseur pendant 10 minutes.
   const now = new Date();
@@ -113,7 +124,7 @@ Deno.serve(async (req) => {
   const rows = (payload.matches ?? []).map(toRow).filter((row): row is Record<string, unknown> => row !== null);
   if (rows.length > 0) {
     const { error: upsertError } = await admin.from('matches').upsert(rows, { onConflict: 'id' });
-    if (upsertError) return reply(500, { message: 'Les matchs reçus n’ont pas pu être enregistrés.' });
+    if (upsertError) return reply(500, { message: 'Les matchs reçus n’ont pas pu être enregistrés.', ...(fromCron ? { debug: upsertError.message } : {}) });
   }
   await admin.from('match_sync_state').update({ last_synced_at: now.toISOString() }).eq('id', true);
   return reply(200, { synced: true, count: rows.length, lastSyncedAt: now.toISOString() });
