@@ -27,7 +27,7 @@ Dépôt → Settings → Secrets and variables → Actions → **New repository 
 | `ANDROID_KEYSTORE_PASSWORD` | mot de passe noté dans `Cles-signature/LISEZMOI.txt` |
 | `FIREBASE_ANDROID_APP_ID` | ID d'application (étape 1.4) |
 | `FIREBASE_DISTRIBUTION_SERVICE_ACCOUNT` | tout le contenu du fichier JSON (étape 1.5) |
-| `FIREBASE_DART_DEFINES` | facultatif, pour le push : le contenu de `firebase.json` (voir NOTIFICATIONS.md) |
+| `FIREBASE_DART_DEFINES` | facultatif, pour le push : le contenu de `dart_defines.json` (voir NOTIFICATIONS.md) |
 
 Sans les secrets Firebase, le workflow construit quand même les APK (téléchargeables dans Artifacts).
 

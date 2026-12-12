@@ -12,7 +12,7 @@
 ## Activer le push (gratuit), à faire une fois
 
 1. Créer un projet sur https://console.firebase.google.com (offre Spark gratuite), puis y ajouter une application Android avec le package `tg.musctogo.app.online` (et `tg.musctogo.app` pour la prod).
-2. Noter les 4 valeurs publiques (Paramètres du projet → Général) et créer `firebase.json` à la racine de `Code/` (fichier **non versionné**) :
+2. Noter les 4 valeurs publiques (Paramètres du projet → Général) et créer `dart_defines.json` à la racine de `Code/` (fichier **non versionné**) :
    ```json
    {
      "FIREBASE_API_KEY": "...",
@@ -21,7 +21,7 @@
      "FIREBASE_PROJECT_ID": "..."
    }
    ```
-   Lancer avec : `flutter run --flavor online -t lib/main_online.dart --dart-define-from-file=firebase.json`
+   Lancer avec : `flutter run --flavor online -t lib/main_online.dart --dart-define-from-file=dart_defines.json`
 3. Compte de service : Paramètres du projet → Comptes de service → « Générer une nouvelle clé privée ». **Ne jamais mettre ce fichier dans le code ni dans Git.** L'enregistrer comme secret Supabase :
    `supabase secrets set FIREBASE_SERVICE_ACCOUNT="$(cat chemin/vers/cle.json)"`
 4. Déployer la fonction : `supabase functions deploy send-push --no-verify-jwt`
