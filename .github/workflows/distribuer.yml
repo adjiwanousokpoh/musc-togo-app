@@ -1,0 +1,104 @@
+# Construit l'APK signé de MUSC TOGO et l'envoie aux testeurs.
+# Se lance à chaque envoi sur main, ou à la main (onglet Actions → Run workflow).
+# Guide : docs/DISTRIBUTION.md
+name: Distribuer l'app (testeurs)
+
+on:
+  push:
+    branches: [main]
+    paths-ignore: ['**.md', 'docs/**']
+  workflow_dispatch:
+    inputs:
+      notes:
+        description: "Notes de version (ce qui a changé)"
+        required: false
+
+concurrency:
+  group: distribuer
+  cancel-in-progress: true
+
+jobs:
+  android:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 20
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.50.2'
+          channel: stable
+          cache: true
+
+      - name: Dépendances
+        run: flutter pub get
+
+      - name: Tests
+        run: flutter test
+
+      - name: Clé de signature (secrets GitHub)
+        env:
+          KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+        run: |
+          if [ -z "$KEYSTORE_B64" ]; then echo "::error::Secret ANDROID_KEYSTORE_BASE64 manquant (voir docs/DISTRIBUTION.md)"; exit 1; fi
+          echo "$KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/musctogo-upload.jks"
+          echo "ANDROID_KEYSTORE_PATH=$RUNNER_TEMP/musctogo-upload.jks" >> "$GITHUB_ENV"
+
+      - name: Configuration Firebase publique (facultative)
+        env:
+          FIREBASE_DART_DEFINES: ${{ secrets.FIREBASE_DART_DEFINES }}
+        run: |
+          if [ -n "$FIREBASE_DART_DEFINES" ]; then echo "$FIREBASE_DART_DEFINES" > firebase.json; else echo '{}' > firebase.json; fi
+
+      - name: Construire les APK (un par type de téléphone)
+        env:
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: musctogo
+        run: |
+          flutter build apk --release --split-per-abi \
+            --flavor online -t lib/main_online.dart \
+            --build-number=${{ github.run_number }} \
+            --dart-define-from-file=firebase.json
+          ls -la build/app/outputs/flutter-apk/
+
+      - name: Notes de version
+        run: |
+          {
+            echo "Version ${{ github.run_number }} du $(TZ=Africa/Lome date '+%d/%m/%Y %H:%M')"
+            if [ -n "${{ github.event.inputs.notes }}" ]; then echo "${{ github.event.inputs.notes }}"; fi
+            echo ""
+            echo "Changements :"
+            git log -10 --no-merges --pretty='- %s'
+          } > notes.txt
+          cat notes.txt
+
+      - name: Garder les APK sur GitHub (30 jours)
+        uses: actions/upload-artifact@v4
+        with:
+          name: musctogo-apk-${{ github.run_number }}
+          path: build/app/outputs/flutter-apk/*-release.apk
+          retention-days: 30
+
+      - name: Envoyer aux testeurs (Firebase App Distribution)
+        env:
+          FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_DISTRIBUTION_SERVICE_ACCOUNT }}
+          FIREBASE_APP_ID: ${{ secrets.FIREBASE_ANDROID_APP_ID }}
+        run: |
+          if [ -z "$FIREBASE_SERVICE_ACCOUNT" ] || [ -z "$FIREBASE_APP_ID" ]; then
+            echo "::warning::Firebase pas encore configuré : APK disponibles seulement dans les artefacts de ce run."
+            exit 0
+          fi
+          echo "$FIREBASE_SERVICE_ACCOUNT" > "$RUNNER_TEMP/sa.json"
+          export GOOGLE_APPLICATION_CREDENTIALS="$RUNNER_TEMP/sa.json"
+          npx -y firebase-tools@latest appdistribution:distribute \
+            build/app/outputs/flutter-apk/app-arm64-v8a-online-release.apk \
+            --app "$FIREBASE_APP_ID" \
+            --groups "testeurs" \
+            --release-notes-file notes.txt

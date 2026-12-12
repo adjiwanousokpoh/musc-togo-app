@@ -1,3 +1,13 @@
+import java.util.Properties
+
+// Signature des versions installables : android/key.properties en local
+// (non versionné), variables d'environnement sur GitHub Actions.
+val keyProps = Properties().apply {
+    val f = rootProject.file("key.properties")
+    if (f.exists()) f.inputStream().use { load(it) }
+}
+fun signingValue(prop: String, env: String): String? = System.getenv(env) ?: keyProps.getProperty(prop)
+
 plugins {
     id("com.android.application")
     id("dev.flutter.flutter-gradle-plugin")
@@ -48,9 +58,22 @@ android {
         }
     }
 
+    signingConfigs {
+        create("release") {
+            val store = signingValue("storeFile", "ANDROID_KEYSTORE_PATH")
+            if (store != null) {
+                storeFile = file(store)
+                storePassword = signingValue("storePassword", "ANDROID_KEYSTORE_PASSWORD")
+                keyAlias = signingValue("keyAlias", "ANDROID_KEY_ALIAS") ?: "musctogo"
+                keyPassword = signingValue("keyPassword", "ANDROID_KEYSTORE_PASSWORD")
+            }
+        }
+    }
+
     buildTypes {
         release {
-            signingConfig = signingConfigs.getByName("debug")
+            val release = signingConfigs.getByName("release")
+            signingConfig = if (release.storeFile != null) release else signingConfigs.getByName("debug")
         }
     }
 }
