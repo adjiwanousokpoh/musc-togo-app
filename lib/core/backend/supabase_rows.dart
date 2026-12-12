@@ -125,6 +125,7 @@ abstract final class SupabaseRows {
         goalsFor: row['goals_for'] as int?,
         goalsAgainst: row['goals_against'] as int?,
         venue: row['venue'] as String?,
+        opponentCrest: row['opponent_crest'] as String?,
       );
     }
     // Ancien schéma (home_team / away_team), gardé pour compatibilité.

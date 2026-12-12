@@ -18,6 +18,7 @@ abstract class FootballMatch with _$FootballMatch {
     int? goalsFor,
     int? goalsAgainst,
     String? venue,
+    String? opponentCrest,
   }) = _FootballMatch;
 
   factory FootballMatch.fromJson(Map<String, dynamic> json) => _$FootballMatchFromJson(json);

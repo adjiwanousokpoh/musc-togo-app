@@ -20,6 +20,7 @@ import '../domain/app_user.dart';
 import '../domain/profile.dart';
 import 'birthday_widgets.dart';
 import 'community_screen.dart';
+import '../../matches/presentation/team_crest.dart';
 
 // Tableau de bord v2 (maquettes Accueil2, Accueil2SansAnniv, Accueil2Retard,
 // Accueil2Bureau du 11 déc.). Même écran pour tous les rôles ; le bloc
@@ -557,7 +558,7 @@ class _MatchCard extends StatelessWidget {
               children: [
                 Expanded(child: Text(left, textAlign: TextAlign.right, style: teamStyle)),
                 const SizedBox(width: 6),
-                const _ShieldIcon(),
+                TeamCrest(isManU: match.home, url: match.opponentCrest),
                 const SizedBox(width: 6),
                 SizedBox(
                   width: 84,
@@ -591,7 +592,7 @@ class _MatchCard extends StatelessWidget {
                   ),
                 ),
                 const SizedBox(width: 6),
-                const _ShieldIcon(),
+                TeamCrest(isManU: !match.home, url: match.opponentCrest),
                 const SizedBox(width: 6),
                 Expanded(child: Text(right, style: teamStyle)),
               ],
@@ -599,21 +600,6 @@ class _MatchCard extends StatelessWidget {
           ),
         ),
       ),
-    );
-  }
-}
-
-class _ShieldIcon extends StatelessWidget {
-  const _ShieldIcon();
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      width: 36,
-      height: 36,
-      decoration: BoxDecoration(shape: BoxShape.circle, color: Colors.white.withValues(alpha: 0.1)),
-      alignment: Alignment.center,
-      child: Icon(Icons.shield_outlined, size: 20, color: Colors.white.withValues(alpha: 0.75)),
     );
   }
 }

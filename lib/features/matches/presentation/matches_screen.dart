@@ -7,6 +7,7 @@ import '../../../app/backend.dart';
 import '../../../app/routes.dart';
 import '../../../app/theme.dart';
 import '../domain/football_match.dart';
+import 'team_crest.dart';
 
 class MatchesScreen extends ConsumerStatefulWidget {
   const MatchesScreen({super.key});
@@ -149,9 +150,9 @@ class _UpcomingMatchCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final kickoffAtLome = match.kickoffAt.toUtc();
-    final dateStr = DateFormat('EEEE d MMMM', 'fr_FR').format(kickoffAtLome);
-    final timeStr = DateFormat('HH:mm').format(kickoffAtLome);
+    final kickoffLocal = match.kickoffAt.toLocal();
+    final dateStr = DateFormat('EEEE d MMMM', 'fr_FR').format(kickoffLocal);
+    final timeStr = DateFormat('HH:mm').format(kickoffLocal);
     final isLive = match.status == MatchStatus.live;
 
     return Container(
@@ -176,7 +177,7 @@ class _UpcomingMatchCard extends StatelessWidget {
               Expanded(
                 child: Column(
                   children: [
-                    _ShieldIcon(size: 48),
+                    TeamCrest(isManU: match.home, url: match.opponentCrest, size: 48),
                     const SizedBox(height: 8),
                     Text(
                       match.home ? 'Man United' : match.opponent,
@@ -206,7 +207,7 @@ class _UpcomingMatchCard extends StatelessWidget {
               Expanded(
                 child: Column(
                   children: [
-                    _ShieldIcon(size: 48),
+                    TeamCrest(isManU: !match.home, url: match.opponentCrest, size: 48),
                     const SizedBox(height: 8),
                     Text(
                       match.home ? match.opponent : 'Man United',
@@ -236,7 +237,7 @@ class _ResultMatchCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final dateStr = DateFormat('d MMM yyyy', 'fr_FR').format(match.kickoffAt.toUtc());
+    final dateStr = DateFormat('d MMM yyyy', 'fr_FR').format(match.kickoffAt.toLocal());
     final gf = match.goalsFor ?? 0;
     final ga = match.goalsAgainst ?? 0;
     final result = gf > ga ? 'V' : (gf < ga ? 'D' : 'N');
@@ -287,21 +288,3 @@ class _ResultMatchCard extends StatelessWidget {
   }
 }
 
-class _ShieldIcon extends StatelessWidget {
-  const _ShieldIcon({this.size = 36});
-  final double size;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      width: size,
-      height: size,
-      decoration: BoxDecoration(
-        shape: BoxShape.circle,
-        color: Colors.white.withValues(alpha: 0.1),
-      ),
-      alignment: Alignment.center,
-      child: Icon(Icons.shield_outlined, size: size * 0.55, color: Colors.white.withValues(alpha: 0.75)),
-    );
-  }
-}

@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../app/theme.dart';
 import '../domain/football_match.dart';
+import 'team_crest.dart';
 
 class MatchDetailScreen extends StatelessWidget {
   const MatchDetailScreen({super.key, required this.match});
@@ -32,7 +33,7 @@ class MatchDetailScreen extends StatelessWidget {
                   _InfoRow(
                     icon: Icons.calendar_today_outlined,
                     label: DateFormat("EEEE d MMMM yyyy 'à' HH:mm", 'fr_FR')
-                        .format(match.kickoffAt.toUtc()),
+                        .format(match.kickoffAt.toLocal()),
                   ),
                   if (match.status == MatchStatus.postponed) ...[
                     const SizedBox(height: 12),
@@ -71,14 +72,14 @@ class _MatchAppBar extends StatelessWidget {
           padding: const EdgeInsets.fromLTRB(24, 80, 24, 24),
           child: Row(
             children: [
-              Expanded(child: _TeamBlock(name: match.home ? 'Man United' : match.opponent, isManU: match.home)),
+              Expanded(child: _TeamBlock(name: match.home ? 'Man United' : match.opponent, isManU: match.home, crest: match.opponentCrest)),
               const SizedBox(width: 16),
               const Text(
                 'VS',
                 style: TextStyle(fontSize: 20, fontWeight: FontWeight.w700, color: Color(0xFF555555), fontFamily: MuscFonts.text),
               ),
               const SizedBox(width: 16),
-              Expanded(child: _TeamBlock(name: match.home ? match.opponent : 'Man United', isManU: !match.home)),
+              Expanded(child: _TeamBlock(name: match.home ? match.opponent : 'Man United', isManU: !match.home, crest: match.opponentCrest)),
             ],
           ),
         ),
@@ -88,29 +89,17 @@ class _MatchAppBar extends StatelessWidget {
 }
 
 class _TeamBlock extends StatelessWidget {
-  const _TeamBlock({required this.name, required this.isManU});
+  const _TeamBlock({required this.name, required this.isManU, this.crest});
   final String name;
   final bool isManU;
+  final String? crest;
 
   @override
   Widget build(BuildContext context) {
     return Column(
       mainAxisAlignment: MainAxisAlignment.center,
       children: [
-        Container(
-          width: 60,
-          height: 60,
-          decoration: BoxDecoration(
-            shape: BoxShape.circle,
-            color: isManU ? MuscColors.red.withValues(alpha: 0.2) : Colors.white.withValues(alpha: 0.1),
-          ),
-          alignment: Alignment.center,
-          child: Icon(
-            Icons.shield_outlined,
-            size: 32,
-            color: isManU ? MuscColors.red : Colors.white.withValues(alpha: 0.6),
-          ),
-        ),
+        TeamCrest(isManU: isManU, url: crest, size: 60),
         const SizedBox(height: 8),
         Text(
           name,
@@ -217,7 +206,7 @@ class _ScoreOrCountdown extends StatelessWidget {
           ),
           const SizedBox(height: 4),
           Text(
-            DateFormat("d MMMM · HH:mm", 'fr_FR').format(match.kickoffAt.toUtc()),
+            DateFormat("d MMMM · HH:mm", 'fr_FR').format(match.kickoffAt.toLocal()),
             style: const TextStyle(fontSize: 13, color: Color(0xFF777777), fontFamily: MuscFonts.text),
           ),
         ],

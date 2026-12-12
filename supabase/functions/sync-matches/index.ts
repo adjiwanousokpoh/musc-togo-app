@@ -41,6 +41,7 @@ function toRow(match: Record<string, any>): Record<string, unknown> | null {
     competition: String(match.competition?.name ?? 'Compétition'),
     opponent: String(opponent?.shortName ?? opponent?.name ?? 'Équipe à confirmer'),
     home,
+    opponent_crest: opponent?.crest ?? null,
     kickoff_at: match.utcDate,
     venue: match.venue ?? null,
     status: normalizedStatus,
